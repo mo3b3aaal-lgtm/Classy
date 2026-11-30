@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Classy | إدارة المدرس</title>
+    <meta name="description" content="تطبيق Classy لإدارة الطلاب والمجموعات والحصص والحضور والمدفوعات والتقارير." />
+    <meta property="og:title" content="Classy | إدارة المدرس" />
+    <meta property="og:description" content="تطبيق Classy لإدارة الطلاب والمجموعات والحصص والحضور والمدفوعات والتقارير." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('tm_app_theme_v1');
+          var d = t === 'dark';
+          var r = document.documentElement;
+          if (d) {
+            r.classList.add('dark');
+            r.setAttribute('data-theme', 'dark');
+            r.style.colorScheme = 'dark';
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', '#0B1829');
+          } else {
+            r.setAttribute('data-theme', 'light');
+            r.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-BSMNCmuw.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-EJb0CN5G.css">
+  </head>
+  <body class="bg-page text-navy antialiased select-none font-sans overflow-x-hidden" dir="rtl">
+    <div id="root"></div>
+  </body>
+</html>
+

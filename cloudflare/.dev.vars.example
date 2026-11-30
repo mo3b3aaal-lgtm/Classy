@@ -1,0 +1,8 @@
+# Local Wrangler development secrets (.dev.vars — DO NOT COMMIT real secrets)
+JWT_HMAC_SECRET=replace-with-32-byte-random-hex-secret
+DRIVE_TOKEN_ENCRYPTION_KEY=replace-with-64-hex-chars-or-44-char-base64-aes256-key
+BACKUP_KEK_MASTER_SECRET=replace-with-64-hex-chars-or-44-char-base64-aes256-key
+GOOGLE_OAUTH_CLIENT_ID=184120684671-ga9fqvbf12mee7fabkkgci5s0hphsave.apps.googleusercontent.com
+GOOGLE_OAUTH_CLIENT_SECRET=replace-with-google-oauth-client-secret
+GOOGLE_OAUTH_REDIRECT_URI=http://127.0.0.1:8787/api/drive/oauth/callback
+GEMINI_API_KEY=

@@ -1,0 +1,33 @@
+{
+  "appId": "com.teachermanager.app",
+  "appName": "Classy",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": [
+      "*.workers.dev",
+      "*.pages.dev",
+      "accounts.google.com",
+      "*.googleusercontent.com",
+      "*.googleapis.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#FFFFFF"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK",
+      "backgroundColor": "#FFFFFF"
+    },
+    "SplashScreen": {
+      "backgroundColor": "#FFFFFF"
+    }
+  }
+}

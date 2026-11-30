@@ -1,0 +1,46 @@
+# Classy Cloudflare Workers + D1 + R2 Configuration
+# Deployment is manual — inspect and fill in your D1 database_id before deploying.
+
+name = "classy-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+APP_VERSION = "2.2.0"
+BACKUP_SCHEMA_VERSION = "1.0"
+GOOGLE_DRIVE_FOLDER_NAME = "Classy Backups"
+DEFAULT_BACKUP_RETENTION = "30"
+ALLOWED_ORIGINS = "https://localhost,capacitor://localhost,http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000"
+
+# Bind Cloudflare D1 primary SQL database
+# Create via: npx wrangler d1 create classy-db
+# Then paste the returned database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "classy-db"
+database_id = "280d4678-7fe4-493d-99cb-bd786fde69a0"
+migrations_dir = "migrations"
+
+# Bind Cloudflare R2 binary file & image storage
+# Create via: npx wrangler r2 bucket create classy-files
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "classy-files"
+
+# Scheduled maintenance cron: clean expired file upload sessions & orphan R2 objects
+[triggers]
+crons = ["0 3 * * *"]
+
+# Optional static frontend hosting via Cloudflare Workers Assets:
+# [assets]
+# directory = "../dist"
+# binding = "ASSETS"
+
+# Required Cloudflare Worker Secrets (set via `wrangler secret put <NAME>`):
+# - JWT_HMAC_SECRET              (random 32+ byte secret for OAuth state & signed R2 upload URLs)
+# - DRIVE_TOKEN_ENCRYPTION_KEY   (32-byte base64 or hex AES-256-GCM key for Drive refresh tokens)
+# - BACKUP_KEK_MASTER_SECRET     (32-byte base64 or hex AES-256-GCM master key for cross-device backup key escrow)
+# - GOOGLE_OAUTH_CLIENT_ID       (Google Cloud OAuth 2.0 Web Client ID)
+# - GOOGLE_OAUTH_CLIENT_SECRET   (Google Cloud OAuth 2.0 Client Secret)
+# - GOOGLE_OAUTH_REDIRECT_URI    (Optional override; defaults to <requestOrigin>/api/drive/oauth/callback)
+# - GEMINI_API_KEY               (Optional server-side Gemini API key for AI teacher assistants)
