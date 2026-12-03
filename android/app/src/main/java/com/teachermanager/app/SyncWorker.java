@@ -26,7 +26,7 @@ import java.util.TimeZone;
 public class SyncWorker extends Worker {
     private static final String TAG = "TeacherManagerSync";
     private static final String PREFS_NAME = "TeacherManagerSyncPrefs";
-    private static final String DEFAULT_SERVER_URL = "https://classy-api.your-subdomain.workers.dev";
+    private static final String DEFAULT_SERVER_URL = "https://classy-api.classy-center.workers.dev";
 
     public SyncWorker(@NonNull Context context, @NonNull WorkerParameters workerParams) {
         super(context, workerParams);

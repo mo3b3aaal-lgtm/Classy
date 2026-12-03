@@ -9,7 +9,7 @@ import { Capacitor } from '@capacitor/core';
 const envWorkerUrl =
   typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_CLOUDFLARE_WORKER_URL
     ? String((import.meta as any).env.VITE_CLOUDFLARE_WORKER_URL).trim().replace(/\/+$/, '')
-    : '';
+    : 'https://classy-api.classy-center.workers.dev';
 
 export const CLOUD_CONFIG = {
   provider: 'cloudflare-workers-d1-r2' as const,

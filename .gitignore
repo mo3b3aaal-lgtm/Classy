@@ -9,3 +9,12 @@ coverage/
 cookies.txt
 *.cookie
 *.secret
+
+# Local Android SDK and generated files
+android/local.properties
+android/.gradle/
+android/**/build/
+*.jks
+*.keystore
+*.pem
+*.p12
