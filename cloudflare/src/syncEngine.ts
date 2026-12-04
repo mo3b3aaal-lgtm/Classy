@@ -40,6 +40,7 @@ export const ENTITY_CONFIG = [
   { entityType: 'payment', field: 'payments', table: 'payments' },
   { entityType: 'creditLog', field: 'creditLogs', table: 'credit_logs' },
   { entityType: 'behaviorLog', field: 'behaviorLogs', table: 'behavior_logs' },
+  { entityType: 'studentReminder', field: 'studentReminders', table: 'student_reminders' },
   { entityType: 'homeworkTest', field: 'homeworkTests', table: 'homework_tests' },
   { entityType: 'homeworkAssignment', field: 'homeworkAssignments', table: 'homework_assignments' },
   { entityType: 'homeworkQuestionResult', field: 'homeworkQuestionResults', table: 'homework_question_results' },
@@ -719,6 +720,21 @@ function validateDomainOperation(
       }
       return null;
     }
+    case 'studentReminder': {
+      if (!payload.studentId) return 'Student reminder requires studentId';
+      if (!String(payload.title || '').trim()) return 'Student reminder title is required';
+      const mode = String(payload.scheduleMode || 'fixed');
+      if (mode !== 'fixed' && mode !== 'next_lesson') {
+        return `Invalid reminder scheduleMode: ${mode}`;
+      }
+      if (mode === 'fixed' && !payload.targetDate) {
+        return 'Fixed reminder requires targetDate';
+      }
+      if (payload.status && payload.status !== 'pending' && payload.status !== 'completed') {
+        return `Invalid reminder status: ${payload.status}`;
+      }
+      return null;
+    }
     default:
       return null;
   }
@@ -987,6 +1003,39 @@ function buildDomainUpsertStatement(
           serverSeq,
           json
         );
+    case 'studentReminder': {
+      const mode = data?.scheduleMode === 'next_lesson' ? 'next_lesson' : 'fixed';
+      const status = data?.status === 'completed' ? 'completed' : 'pending';
+      return db
+        .prepare(
+          `INSERT INTO student_reminders (teacher_id, id, student_id, title, schedule_mode, target_date, target_time, scheduled_at, status, completed_at, notified_at, revision, created_at, updated_at, deleted, deleted_at, server_seq, data_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?, ?)
+           ON CONFLICT(teacher_id, id) DO UPDATE SET
+             student_id=excluded.student_id, title=excluded.title, schedule_mode=excluded.schedule_mode,
+             target_date=excluded.target_date, target_time=excluded.target_time, scheduled_at=excluded.scheduled_at,
+             status=excluded.status, completed_at=excluded.completed_at, notified_at=excluded.notified_at,
+             revision=excluded.revision, updated_at=excluded.updated_at, deleted=0, deleted_at=NULL,
+             server_seq=excluded.server_seq, data_json=excluded.data_json`
+        )
+        .bind(
+          teacherId,
+          entityId,
+          String(data?.studentId || ''),
+          String(data?.title || ''),
+          mode,
+          data?.targetDate || null,
+          data?.targetTime || null,
+          data?.scheduledAt || null,
+          status,
+          data?.completedAt || null,
+          data?.notifiedAt || null,
+          revision,
+          createdAt,
+          updatedAt,
+          serverSeq,
+          json
+        );
+    }
     case 'homeworkTest':
       return db
         .prepare(
@@ -2240,6 +2289,7 @@ export async function collectTeacherBackupSnapshot(
     payments: lists.payments.length,
     creditLogs: lists.creditLogs.length,
     behaviorLogs: lists.behaviorLogs.length,
+    studentReminders: lists.studentReminders.length,
     homeworkTests: lists.homeworkTests.length,
     homeworkAssignments: lists.homeworkAssignments.length,
     homeworkQuestionResults: lists.homeworkQuestionResults.length,
@@ -2268,6 +2318,7 @@ export async function collectTeacherBackupSnapshot(
     payments: lists.payments,
     creditLogs: lists.creditLogs,
     behaviorLogs: lists.behaviorLogs,
+    studentReminders: lists.studentReminders,
     homeworkTests: lists.homeworkTests,
     homeworkAssignments: lists.homeworkAssignments,
     homeworkQuestionResults: lists.homeworkQuestionResults,
@@ -2555,6 +2606,7 @@ export async function restoreTeacherBackupAtomically(
         payments: updatedSnap.payments,
         creditLogs: updatedSnap.creditLogs,
         behaviorLogs: updatedSnap.behaviorLogs,
+        studentReminders: updatedSnap.studentReminders,
         homeworkTests: updatedSnap.homeworkTests,
         homeworkAssignments: updatedSnap.homeworkAssignments,
         homeworkQuestionResults: updatedSnap.homeworkQuestionResults,

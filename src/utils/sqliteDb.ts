@@ -74,6 +74,7 @@ export interface SqliteFullSnapshot {
   payments: any[];
   creditLogs: any[];
   behaviorLogs: any[];
+  studentReminders: any[];
   homeworkTests: any[];
   homeworkAssignments: any[];
   homeworkQuestionResults: any[];
@@ -143,6 +144,8 @@ export function tableForEntityType(entityType: string): string | null {
       return 'credit_logs';
     case 'behaviorLog':
       return 'behavior_logs';
+    case 'studentReminder':
+      return 'student_reminders';
     case 'homeworkTest':
       return 'homework_tests';
     case 'homeworkAssignment':
@@ -310,6 +313,24 @@ const DDL_STATEMENTS = [
     data_json TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_behavior_logs_user ON behavior_logs(user_id, student_id)`,
+  `CREATE TABLE IF NOT EXISTS student_reminders (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    schedule_mode TEXT NOT NULL,
+    target_date TEXT,
+    target_time TEXT,
+    scheduled_at TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    completed_at TEXT,
+    notified_at TEXT,
+    revision INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_student_reminders_user ON student_reminders(user_id, student_id, status)`,
   `CREATE TABLE IF NOT EXISTS homework_tests (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -668,6 +689,7 @@ function applyCommandWeb(db: SqlJsDatabase, cmd: SqliteCommand, now: string): vo
         'payments',
         'credit_logs',
         'behavior_logs',
+        'student_reminders',
         'homework_tests',
         'homework_assignments',
         'homework_question_results',
@@ -1110,6 +1132,29 @@ function upsertEntityRowWeb(
         ]
       );
       break;
+    case 'studentReminder':
+      db.run(
+        `INSERT OR REPLACE INTO student_reminders (id, user_id, student_id, title, schedule_mode, target_date, target_time, scheduled_at, status, completed_at, notified_at, revision, created_at, updated_at, data_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          userId,
+          String(data.studentId || ''),
+          String(data.title || ''),
+          data.scheduleMode === 'next_lesson' ? 'next_lesson' : 'fixed',
+          data.targetDate ?? null,
+          data.targetTime ?? null,
+          data.scheduledAt ?? null,
+          data.status === 'completed' ? 'completed' : 'pending',
+          data.completedAt ?? null,
+          data.notifiedAt ?? null,
+          Number(data.revision || 1),
+          createdAt,
+          updatedAt,
+          jsonStr,
+        ]
+      );
+      break;
     case 'homeworkTest':
       db.run(
         `INSERT OR REPLACE INTO homework_tests (id, user_id, title, status, revision, created_at, updated_at, data_json)
@@ -1290,6 +1335,7 @@ function loadFullSnapshotWeb(db: SqlJsDatabase): SqliteFullSnapshot {
     payments: readJsonListWeb(db, 'payments'),
     creditLogs: readJsonListWeb(db, 'credit_logs'),
     behaviorLogs: readJsonListWeb(db, 'behavior_logs'),
+    studentReminders: readJsonListWeb(db, 'student_reminders'),
     homeworkTests: readJsonListWeb(db, 'homework_tests'),
     homeworkAssignments: readJsonListWeb(db, 'homework_assignments'),
     homeworkQuestionResults: readJsonListWeb(db, 'homework_question_results'),
@@ -1459,6 +1505,7 @@ export async function getSqliteIntegrityStats(): Promise<Record<string, number>>
     'payments',
     'credit_logs',
     'behavior_logs',
+    'student_reminders',
     'homework_tests',
     'homework_assignments',
     'homework_question_results',

@@ -24,6 +24,7 @@ import { AppIcon, AppIconName } from './ui/AppIcon';
 import { StudentAvatar } from './StudentAvatar';
 import { getStudentProgression } from '../utils/studentProgression';
 import { triggerSelectionHaptic } from '../utils/haptics';
+import { StudentRemindersSection } from './StudentRemindersSection';
 
 const STUDIO_BEHAVIOR_OPTIONS: {
   value: BehaviorRating;
@@ -973,6 +974,9 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
             className="classy-textarea"
           />
         </div>
+
+        {/* تنبيهات الطالب — Very bottom section */}
+        <StudentRemindersSection student={student} isEn={isEn} />
       </form>
     </BottomSheet>
   );

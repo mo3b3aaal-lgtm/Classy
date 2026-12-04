@@ -1,220 +1,29 @@
 import {
-  AchievementFrame,
   Attendance,
   HomeworkAssignment,
-  LevelFrameId,
   Session,
-  Student,
+  StudentAvatarId,
   StudentBehaviorLog,
   StudentProgressionLevel,
 } from '../types';
 import { db } from './storage';
+import {
+  avatarIdToTier,
+  avatarTierFromXp,
+  normalizeManualAvatarId,
+  ORDERED_STUDENT_AVATARS,
+  STUDENT_AVATAR_DEFINITIONS,
+  type StudentAvatarDefinition,
+} from './studentAvatars';
 
 export type StudentBehaviorStanding = 'exemplary' | 'positive' | 'steady' | 'needs_attention';
 
-export interface LevelFrameDefinition {
-  level: StudentProgressionLevel;
-  frameId: LevelFrameId;
-  assetSrc: string;
-  minXp: number;
-  nextLevelXp: number | null;
-  isMax: boolean;
-  holeDiameterRatio: number;
-  aspectSpanRatio: number;
-  shortLabelAr: string;
-  shortLabelEn: string;
-  titleAr: string;
-  titleEn: string;
-  descAr: string;
-  descEn: string;
-  accentHex: string;
-}
+export type LevelFrameDefinition = StudentAvatarDefinition;
 
-export const LEVEL_FRAME_DEFINITIONS: Record<StudentProgressionLevel, LevelFrameDefinition> = {
-  1: {
-    level: 1,
-    frameId: 'level_1',
-    assetSrc: '/assets/frames/level-1.png',
-    minXp: 0,
-    nextLevelXp: 45,
-    isMax: false,
-    holeDiameterRatio: 0.7333,
-    aspectSpanRatio: 1.0,
-    shortLabelAr: 'المستوى 1',
-    shortLabelEn: 'Lv. 1',
-    titleAr: 'المستوى 1 — بداية واعدة',
-    titleEn: 'Level 1 — Rising Starter',
-    descAr: 'إطار ذهبي أنيق لبداية رحلة الالتزام والتعلم',
-    descEn: 'Refined golden ring marking the start of steady commitment',
-    accentHex: '#D97706',
-  },
-  2: {
-    level: 2,
-    frameId: 'level_2',
-    assetSrc: '/assets/frames/level-2.png',
-    minXp: 45,
-    nextLevelXp: 105,
-    isMax: false,
-    holeDiameterRatio: 0.6654,
-    aspectSpanRatio: 1.0,
-    shortLabelAr: 'المستوى 2',
-    shortLabelEn: 'Lv. 2',
-    titleAr: 'المستوى 2 — طالب منتظم',
-    titleEn: 'Level 2 — Steady Learner',
-    descAr: 'طوق ذهبي مزدوج المشابك يعكس الانتظام في الحضور',
-    descEn: 'Clasped golden band reflecting consistent class attendance',
-    accentHex: '#D97706',
-  },
-  3: {
-    level: 3,
-    frameId: 'level_3',
-    assetSrc: '/assets/frames/level-3.png',
-    minXp: 105,
-    nextLevelXp: 180,
-    isMax: false,
-    holeDiameterRatio: 0.6365,
-    aspectSpanRatio: 1.0,
-    shortLabelAr: 'المستوى 3',
-    shortLabelEn: 'Lv. 3',
-    titleAr: 'المستوى 3 — مجتهد مثابر',
-    titleEn: 'Level 3 — Diligent Scholar',
-    descAr: 'إطار ذهبي مصقول يبرز المثابرة وإتمام الواجبات',
-    descEn: 'Beveled gold band honoring perseverance and homework completion',
-    accentHex: '#F59E0B',
-  },
-  4: {
-    level: 4,
-    frameId: 'level_4',
-    assetSrc: '/assets/frames/level-4.png',
-    minXp: 180,
-    nextLevelXp: 275,
-    isMax: false,
-    holeDiameterRatio: 0.6360,
-    aspectSpanRatio: 1.0,
-    shortLabelAr: 'المستوى 4',
-    shortLabelEn: 'Lv. 4',
-    titleAr: 'المستوى 4 — متقدم متفاعل',
-    titleEn: 'Level 4 — Active Achiever',
-    descAr: 'إطار ذهبي ملكي متين للتفاعل الإيجابي المستمر في الحصص',
-    descEn: 'Heavy forged royal gold ring for active class participation',
-    accentHex: '#F59E0B',
-  },
-  5: {
-    level: 5,
-    frameId: 'level_5',
-    assetSrc: '/assets/frames/level-5.png',
-    minXp: 275,
-    nextLevelXp: 390,
-    isMax: false,
-    holeDiameterRatio: 0.5596,
-    aspectSpanRatio: 1.0,
-    shortLabelAr: 'المستوى 5',
-    shortLabelEn: 'Lv. 5',
-    titleAr: 'المستوى 5 — متميز ذهبي',
-    titleEn: 'Level 5 — Golden Distinction',
-    descAr: 'زخارف ذهبية مرصعة بالألماس للطلاب المتفوقين سلوكًا وأداءً',
-    descEn: 'Diamond-set baroque filigree for distinguished conduct and study',
-    accentHex: '#B45309',
-  },
-  6: {
-    level: 6,
-    frameId: 'level_6',
-    assetSrc: '/assets/frames/level-6.png',
-    minXp: 390,
-    nextLevelXp: 530,
-    isMax: false,
-    holeDiameterRatio: 0.5129,
-    aspectSpanRatio: 1.0,
-    shortLabelAr: 'المستوى 6',
-    shortLabelEn: 'Lv. 6',
-    titleAr: 'المستوى 6 — وسام التفوق',
-    titleEn: 'Level 6 — Crest of Merit',
-    descAr: 'وسام ذهبي رباعي مرصع بأحجار الجمشت الملكية',
-    descEn: 'Four-point golden crest set with royal amethyst gems',
-    accentHex: '#7E22CE',
-  },
-  7: {
-    level: 7,
-    frameId: 'level_7',
-    assetSrc: '/assets/frames/level-7.png',
-    minXp: 530,
-    nextLevelXp: 700,
-    isMax: false,
-    holeDiameterRatio: 0.4961,
-    aspectSpanRatio: 1.055,
-    shortLabelAr: 'المستوى 7',
-    shortLabelEn: 'Lv. 7',
-    titleAr: 'المستوى 7 — إكليل الغار',
-    titleEn: 'Level 7 — Laurel Honor',
-    descAr: 'إكليل غار ذهبي متوج بالألماس رمزًا للانضباط الرفيع',
-    descEn: 'Diamond-crowned golden laurel wreath symbolizing high discipline',
-    accentHex: '#D97706',
-  },
-  8: {
-    level: 8,
-    frameId: 'level_8',
-    assetSrc: '/assets/frames/level-8.png',
-    minXp: 700,
-    nextLevelXp: 900,
-    isMax: false,
-    holeDiameterRatio: 0.4405,
-    aspectSpanRatio: 1.0,
-    shortLabelAr: 'المستوى 8',
-    shortLabelEn: 'Lv. 8',
-    titleAr: 'المستوى 8 — تاج الإشراق',
-    titleEn: 'Level 8 — Sunburst Crown',
-    descAr: 'هالة شمسية ذهبية مرصعة بالياقوت الأزرق للتميز المتواصل',
-    descEn: 'Radiant golden sunburst set with sapphires for sustained excellence',
-    accentHex: '#0284C7',
-  },
-  9: {
-    level: 9,
-    frameId: 'level_9',
-    assetSrc: '/assets/frames/level-9.png',
-    minXp: 900,
-    nextLevelXp: 1150,
-    isMax: false,
-    holeDiameterRatio: 0.4298,
-    aspectSpanRatio: 1.158,
-    shortLabelAr: 'المستوى 9',
-    shortLabelEn: 'Lv. 9',
-    titleAr: 'المستوى 9 — نخبة الأبطال',
-    titleEn: 'Level 9 — Imperial Elite',
-    descAr: 'إكليل إمبراطوري أرجواني وذهبي لصفوة الطلاب المتفوقين',
-    descEn: 'Imperial amethyst and gold laurel reserved for top-tier scholars',
-    accentHex: '#6D28D9',
-  },
-  10: {
-    level: 10,
-    frameId: 'level_10',
-    assetSrc: '/assets/frames/level-10.png',
-    minXp: 1150,
-    nextLevelXp: null,
-    isMax: true,
-    holeDiameterRatio: 0.2928,
-    aspectSpanRatio: 1.259,
-    shortLabelAr: 'المستوى MAX',
-    shortLabelEn: 'Lv. MAX',
-    titleAr: 'المستوى الأقصى MAX — أسطورة التميز',
-    titleEn: 'Level MAX — Celestial Legend',
-    descAr: 'أعلى مراتب التفوق: أجنحة سماوية متوجة بالذهب والياقوت',
-    descEn: 'Ultimate pinnacle of achievement: celestial wings crowned in gold and sapphire',
-    accentHex: '#0284C7',
-  },
-};
+export const LEVEL_FRAME_DEFINITIONS: Record<StudentProgressionLevel, StudentAvatarDefinition> =
+  STUDENT_AVATAR_DEFINITIONS;
 
-export const ORDERED_LEVEL_DEFINITIONS: LevelFrameDefinition[] = [
-  LEVEL_FRAME_DEFINITIONS[1],
-  LEVEL_FRAME_DEFINITIONS[2],
-  LEVEL_FRAME_DEFINITIONS[3],
-  LEVEL_FRAME_DEFINITIONS[4],
-  LEVEL_FRAME_DEFINITIONS[5],
-  LEVEL_FRAME_DEFINITIONS[6],
-  LEVEL_FRAME_DEFINITIONS[7],
-  LEVEL_FRAME_DEFINITIONS[8],
-  LEVEL_FRAME_DEFINITIONS[9],
-  LEVEL_FRAME_DEFINITIONS[10],
-];
+export const ORDERED_LEVEL_DEFINITIONS: StudentAvatarDefinition[] = ORDERED_STUDENT_AVATARS;
 
 export const BEHAVIOR_STANDING_LABELS: Record<
   StudentBehaviorStanding,
@@ -229,8 +38,8 @@ export const BEHAVIOR_STANDING_LABELS: Record<
 export interface StudentProgressionSummary {
   studentId: string;
   level: StudentProgressionLevel;
-  frameId: LevelFrameId;
-  frameDef: LevelFrameDefinition;
+  frameId: StudentAvatarId;
+  frameDef: StudentAvatarDefinition;
   isMaxLevel: boolean;
   totalXp: number;
   attendanceXp: number;
@@ -254,88 +63,27 @@ export interface StudentProgressionSummary {
 }
 
 export function levelFromXp(xp: number): StudentProgressionLevel {
-  const safeXp = Math.max(0, Math.round(Number(xp) || 0));
-  for (let lv = 10 as StudentProgressionLevel; lv >= 1; lv = (lv - 1) as StudentProgressionLevel) {
-    if (safeXp >= LEVEL_FRAME_DEFINITIONS[lv].minXp) {
-      return lv;
-    }
-  }
-  return 1;
+  return avatarTierFromXp(xp);
 }
 
-export function frameIdToLevel(frameId: LevelFrameId): StudentProgressionLevel {
-  const num = Number(frameId.replace('level_', ''));
-  if (num >= 1 && num <= 10) {
-    return num as StudentProgressionLevel;
-  }
-  return 1;
+export function frameIdToLevel(avatarId: StudentAvatarId): StudentProgressionLevel {
+  return avatarIdToTier(avatarId);
 }
 
-/**
- * Maps explicit manual or legacy frame identifiers to one of the 10 custom uploaded frames.
- * Returns null for 'auto', 'none', 'default', or empty values so callers know to use
- * the student's live earned Level 1..Max frame.
- */
 export function normalizeManualOrLegacyFrame(
-  rawFrame?: AchievementFrame | string | null
-): LevelFrameId | null {
-  if (!rawFrame) return null;
-  const clean = String(rawFrame).trim().toLowerCase();
-  if (!clean || clean === 'auto' || clean === 'none' || clean === 'default') {
-    return null;
-  }
-
-  switch (clean) {
-    case 'level_1':
-      return 'level_1';
-    case 'level_2':
-    case 'silver':
-    case 'silver_scholar':
-      return 'level_2';
-    case 'level_3':
-    case 'bronze_star':
-      return 'level_3';
-    case 'level_4':
-    case 'gold':
-    case 'gold_champion':
-      return 'level_4';
-    case 'level_5':
-    case 'story':
-    case 'diamond_elite':
-      return 'level_5';
-    case 'level_6':
-    case 'platinum':
-      return 'level_6';
-    case 'level_7':
-    case 'nature':
-    case 'emerald_honor':
-      return 'level_7';
-    case 'level_8':
-    case 'challenge':
-      return 'level_8';
-    case 'level_9':
-    case 'cosmic':
-    case 'star':
-      return 'level_9';
-    case 'level_10':
-    case 'level_max':
-    case 'vip':
-    case 'crown':
-    case 'champion':
-      return 'level_10';
-    default:
-      return null;
-  }
+  rawAvatar?: StudentAvatarId | string | null
+): StudentAvatarId | null {
+  return normalizeManualAvatarId(rawAvatar);
 }
 
 export function getLevelDefinitionByFrame(
-  frame?: AchievementFrame | string | null
-): LevelFrameDefinition {
-  const manual = normalizeManualOrLegacyFrame(frame);
+  avatarId?: StudentAvatarId | string | null
+): StudentAvatarDefinition {
+  const manual = normalizeManualAvatarId(avatarId);
   if (manual) {
-    return LEVEL_FRAME_DEFINITIONS[frameIdToLevel(manual)];
+    return STUDENT_AVATAR_DEFINITIONS[avatarIdToTier(manual)];
   }
-  return LEVEL_FRAME_DEFINITIONS[1];
+  return STUDENT_AVATAR_DEFINITIONS[1];
 }
 
 export function computeProgressionSummaryFromRecords(
@@ -445,7 +193,7 @@ export function computeProgressionSummaryFromRecords(
   const bonusXp = Math.round(Number(bonusPoints) || 0);
   const totalXp = Math.max(0, attendanceXp + behaviorXp + homeworkXp + bonusXp);
   const level = levelFromXp(totalXp);
-  const frameDef = LEVEL_FRAME_DEFINITIONS[level];
+  const frameDef = STUDENT_AVATAR_DEFINITIONS[level];
 
   const currentLevelMinXp = frameDef.minXp;
   const nextLevelMinXp = frameDef.nextLevelXp;
@@ -485,7 +233,7 @@ export function computeProgressionSummaryFromRecords(
   return {
     studentId,
     level,
-    frameId: frameDef.frameId,
+    frameId: frameDef.id,
     frameDef,
     isMaxLevel: frameDef.isMax,
     totalXp,
@@ -582,9 +330,6 @@ function ensureProgressionCache(): Map<string, StudentProgressionSummary> {
 const DEFAULT_STARTER_PROGRESSION: StudentProgressionSummary =
   computeProgressionSummaryFromRecords('temp', [], [], [], new Set(), 0);
 
-/**
- * O(1) lookup of a student's real-time Level 1..Max & Behavior progression summary.
- */
 export function getStudentProgression(
   studentOrId?: { id?: string; levelBonusPoints?: number } | string | null
 ): StudentProgressionSummary {
@@ -596,46 +341,66 @@ export function getStudentProgression(
   return map.get(id) || DEFAULT_STARTER_PROGRESSION;
 }
 
-/**
- * Resolves the exact custom LevelFrameId ('level_1'..'level_10') to render for a student.
- * - If explicitFrameProp is provided as a specific manual/preview frame ('level_1'..'level_10' or legacy),
- *   returns that frame (used by AchievementFrameSelector previews and manual overrides).
- * - If 'auto', 'none', 'default', or omitted, returns the student's live earned Level 1..Max frame!
- */
 export function resolveStudentLevelFrame(
   student?: {
     id?: string;
-    achievementFrame?: AchievementFrame | null;
-    avatarFrameMode?: 'auto' | 'manual';
+    avatarId?: 'auto' | StudentAvatarId | null;
+    avatarMode?: 'auto' | 'manual';
+    levelBonusPoints?: number;
   } | null,
-  explicitFrameProp?: AchievementFrame | null
-): LevelFrameId {
-  // 1. Explicit preview or prop override
-  if (explicitFrameProp !== undefined && explicitFrameProp !== null) {
-    if (
-      explicitFrameProp === 'auto' ||
-      explicitFrameProp === 'none' ||
-      explicitFrameProp === 'default'
-    ) {
-      return getStudentProgression(student).frameId;
-    }
-    const normalizedProp = normalizeManualOrLegacyFrame(explicitFrameProp);
+  explicitAvatarProp?: 'auto' | StudentAvatarId | string | null
+): StudentAvatarId {
+  if (explicitAvatarProp && explicitAvatarProp !== 'auto') {
+    const normalizedProp = normalizeManualAvatarId(explicitAvatarProp);
     if (normalizedProp) return normalizedProp;
   }
 
-  // 2. Student's stored manual override (unless mode is explicitly 'auto')
-  if (student && student.avatarFrameMode !== 'auto') {
-    const manualStored = normalizeManualOrLegacyFrame(student.achievementFrame);
+  if (student && student.avatarMode !== 'auto') {
+    const manualStored = normalizeManualAvatarId(student.avatarId);
     if (manualStored) return manualStored;
   }
 
-  // 3. Default: Automatic Level 1 -> Level Max progression from real student records
   return getStudentProgression(student).frameId;
 }
 
+export interface ResolvableAvatarStudent {
+  id?: string;
+  avatarId?: 'auto' | StudentAvatarId | null;
+  avatarMode?: 'auto' | 'manual';
+  levelBonusPoints?: number;
+}
+
 /**
- * Previews how a behavior log point delta will affect a student's XP & Level.
+ * Resolves the exact new StudentAvatarDefinition (1..12) for a student.
+ * Manual selection overrides when avatarMode !== 'auto'; otherwise uses live XP progression (1..12).
+ * Legacy old frame values are never carried over and resolve cleanly via live progression.
  */
+export function resolveStudentAvatar(
+  student?: ResolvableAvatarStudent | null,
+  explicitAvatarProp?: 'auto' | StudentAvatarId | string | null
+): StudentAvatarDefinition {
+  if (
+    explicitAvatarProp !== undefined &&
+    explicitAvatarProp !== null &&
+    explicitAvatarProp !== 'auto'
+  ) {
+    const manualFromProp = normalizeManualAvatarId(explicitAvatarProp);
+    if (manualFromProp) {
+      return STUDENT_AVATAR_DEFINITIONS[avatarIdToTier(manualFromProp)];
+    }
+  }
+
+  if (student && student.avatarMode !== 'auto') {
+    const manualStored = normalizeManualAvatarId(student.avatarId);
+    if (manualStored) {
+      return STUDENT_AVATAR_DEFINITIONS[avatarIdToTier(manualStored)];
+    }
+  }
+
+  const prog = getStudentProgression(student);
+  return STUDENT_AVATAR_DEFINITIONS[prog.level];
+}
+
 export function previewBehaviorPointsImpact(
   studentOrId: { id?: string } | string | null | undefined,
   rawPoints: number
@@ -646,7 +411,7 @@ export function previewBehaviorPointsImpact(
   projectedLevel: StudentProgressionLevel;
   leveledUp: boolean;
   leveledDown: boolean;
-  projectedFrameDef: LevelFrameDefinition;
+  projectedFrameDef: StudentAvatarDefinition;
 } {
   const current = getStudentProgression(studentOrId);
   const xpDelta = Math.round((Number(rawPoints) || 0) * 1.5);
@@ -660,13 +425,10 @@ export function previewBehaviorPointsImpact(
     projectedLevel,
     leveledUp: projectedLevel > current.level,
     leveledDown: projectedLevel < current.level,
-    projectedFrameDef: LEVEL_FRAME_DEFINITIONS[projectedLevel],
+    projectedFrameDef: STUDENT_AVATAR_DEFINITIONS[projectedLevel],
   };
 }
 
-/**
- * Maps a 0-100 progress percentage to a static Tailwind width utility class (zero inline styles).
- */
 const PROGRESS_WIDTH_CLASSES: readonly string[] = [
   'w-0',
   'w-[5%]',

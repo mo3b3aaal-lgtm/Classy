@@ -4,10 +4,8 @@ import { NavyCard } from './ui/NavyCard';
 import { ProgressRing } from './ui/ProgressRing';
 import { MintCard } from './ui/MintCard';
 import { SectionHeader } from './ui/SectionHeader';
-import { Avatar } from './ui/Avatar';
 import { StudentAvatar } from './StudentAvatar';
-import { getStudentFrameCardTheme, FrameCornerWatermark } from '../utils/frameTheme';
-import { getStudentProgression } from '../utils/studentProgression';
+import { getStudentFrameCardTheme, AvatarCardBackground } from '../utils/frameTheme';
 import { SessionTimeline } from './SessionTimeline';
 import { TeacherBoard } from './illustrations/TeacherBoard';
 import { StudentReading } from './illustrations/StudentReading';
@@ -753,16 +751,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return focusSession2.student || null;
   }, [focusSession2, students]);
 
-  const focusProgression1 = useMemo(
-    () => (focusStudent1 ? getStudentProgression(focusStudent1) : null),
-    [focusStudent1, allAttendance, sessions]
-  );
-
-  const focusProgression2 = useMemo(
-    () => (focusStudent2 ? getStudentProgression(focusStudent2) : null),
-    [focusStudent2, allAttendance, sessions]
-  );
-
   const focusFrameTheme1 = useMemo(() => {
     if (!focusSession1?.isPrivate || !focusStudent1) return null;
     return getStudentFrameCardTheme(focusStudent1);
@@ -942,9 +930,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   : ''
               }`}
             >
-              {/* Subtle frame corner watermark */}
-              {focusFrameTheme1 && (
-                <FrameCornerWatermark patternType={focusFrameTheme1.patternType} />
+              {/* Avatar-based background artwork */}
+              {focusSession1.isPrivate && focusStudent1 && (
+                <AvatarCardBackground student={focusStudent1} />
               )}
 
               <div className="relative z-10 space-y-1.5">
@@ -969,14 +957,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <p className="text-[13px] text-slate font-medium tabular-nums">
                   {focusSession1.time}
-                  {focusSession1.isPrivate && focusProgression1 && (
-                    <span>
-                      {' · '}
-                      {isEn
-                        ? focusProgression1.frameDef.shortLabelEn
-                        : focusProgression1.frameDef.shortLabelAr}
-                    </span>
-                  )}
                 </p>
               </div>
 
@@ -1020,9 +1000,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   : ''
               }`}
             >
-              {/* Subtle frame corner watermark */}
-              {focusFrameTheme2 && (
-                <FrameCornerWatermark patternType={focusFrameTheme2.patternType} />
+              {/* Avatar-based background artwork */}
+              {focusSession2.isPrivate && focusStudent2 && (
+                <AvatarCardBackground student={focusStudent2} />
               )}
 
               <div className="relative z-10 space-y-1.5">
@@ -1047,14 +1027,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <p className="text-[13px] text-slate font-medium tabular-nums">
                   {focusSession2.time}
-                  {focusSession2.isPrivate && focusProgression2 && (
-                    <span>
-                      {' · '}
-                      {isEn
-                        ? focusProgression2.frameDef.shortLabelEn
-                        : focusProgression2.frameDef.shortLabelAr}
-                    </span>
-                  )}
                 </p>
               </div>
 
@@ -1169,6 +1141,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onOpenStudentProfile={onOpenStudentProfile}
           onOpenGroupProfile={onOpenGroupProfile}
           onOpenAddSession={onOpenAddSession}
+          hideAvatarTitle={true}
         />
       </div>
 
@@ -1182,35 +1155,31 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {todayDebtors.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-            {todayDebtors.map(({ student, remaining }) => {
-              const stProg = getStudentProgression(student);
-              return (
-                <button
-                  key={student.id}
-                  type="button"
-                  onClick={() => onOpenStudentProfile(student)}
-                  className="animate-tile-stagger p-3 rounded-2xl bg-mint-soft hover:bg-mint border border-line shadow-2xs flex items-center gap-2.5 text-start cursor-pointer active:scale-[0.985] transition-transform duration-120 select-none group min-h-[72px] w-full will-change-transform"
-                >
-                  <StudentAvatar
-                    student={student}
-                    size="xs"
-                    showFrame={true}
-                    className="shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[13px] font-black text-navy truncate w-full block group-hover:text-navy/80 transition-colors">
-                      {student.name}
-                    </span>
-                    <span className="text-[11px] font-medium text-slate truncate block mt-0.5 tabular-nums">
-                      {isEn ? stProg.frameDef.shortLabelEn : stProg.frameDef.shortLabelAr}
-                      {' · '}
-                      <strong className="text-xs font-black text-navy">{remaining}</strong>{' '}
-                      {t('currency') || 'ج.م'}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+            {todayDebtors.map(({ student, remaining }) => (
+              <button
+                key={student.id}
+                type="button"
+                onClick={() => onOpenStudentProfile(student)}
+                className="animate-tile-stagger relative overflow-hidden p-3 rounded-2xl bg-mint-soft hover:bg-mint border border-line shadow-2xs flex items-center gap-2.5 text-start cursor-pointer active:scale-[0.985] transition-transform duration-120 select-none group min-h-[72px] w-full will-change-transform"
+              >
+                <AvatarCardBackground student={student} size="compact" />
+                <StudentAvatar
+                  student={student}
+                  size="xs"
+                  showFrame={true}
+                  className="shrink-0 relative z-10"
+                />
+                <div className="min-w-0 flex-1 relative z-10">
+                  <span className="text-[13px] font-black text-navy truncate w-full block group-hover:text-navy/80 transition-colors">
+                    {student.name}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate truncate block mt-0.5 tabular-nums">
+                    <strong className="text-xs font-black text-navy">{remaining}</strong>{' '}
+                    {t('currency') || 'ج.م'}
+                  </span>
+                </div>
+              </button>
+            ))}
           </div>
         ) : (
           <div className="p-3.5 rounded-2xl bg-mint-soft/40 border border-line text-center">

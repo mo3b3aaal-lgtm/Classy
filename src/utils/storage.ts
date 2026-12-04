@@ -56,6 +56,7 @@ import {
   NotificationSettings,
   NotificationStateItem,
   StudentBehaviorLog,
+  StudentReminder,
   TodayPrivateSessionItem,
   TodayStudentPrivateSummary,
   CategoryFinancialBreakdown,
@@ -410,6 +411,7 @@ const STORAGE_KEYS = {
   MONTHLY_INVOICES: 'tm_v2_monthly_invoices',
   CREDIT_LOGS: 'tm_v2_session_credit_logs',
   BEHAVIOR_LOGS: 'tm_v2_student_behavior_logs',
+  STUDENT_REMINDERS: 'tm_v2_student_reminders',
   HOMEWORK_TESTS: 'tm_v2_homework_tests',
   HOMEWORK_ASSIGNMENTS: 'tm_v2_homework_assignments',
   HOMEWORK_QUESTION_RESULTS: 'tm_v2_homework_question_results',
@@ -1691,6 +1693,18 @@ export function ensureDataMigrated(): void {
     });
     if (behaviorLogsChanged) saveList(STORAGE_KEYS.BEHAVIOR_LOGS, migratedBehaviorLogs);
 
+    // Migrate student reminders
+    const rawStudentReminders = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
+    let studentRemindersChanged = false;
+    const migratedStudentReminders = rawStudentReminders.map((r) => {
+      if (!r.userId) {
+        studentRemindersChanged = true;
+        return { ...r, userId: defaultUserId };
+      }
+      return r;
+    });
+    if (studentRemindersChanged) saveList(STORAGE_KEYS.STUDENT_REMINDERS, migratedStudentReminders);
+
     // Safe, non-destructive, idempotent cleanup of duplicated session records
     cleanupDuplicateSessions();
     syncMissingPrivateLessonRecords();
@@ -2055,6 +2069,7 @@ export function autoSyncUserAccount(userId?: string): UserAccountDataPackage {
   const allMonthlyInvoices = getListReadOnly<any>(STORAGE_KEYS.MONTHLY_INVOICES, []);
   const allCreditLogs = getListReadOnly<SessionCreditLog>(STORAGE_KEYS.CREDIT_LOGS, []);
   const allBehaviorLogs = getListReadOnly<StudentBehaviorLog>(STORAGE_KEYS.BEHAVIOR_LOGS, []);
+  const allStudentReminders = getListReadOnly<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
   const allHomeworkTests = getListReadOnly<HomeworkTest>(STORAGE_KEYS.HOMEWORK_TESTS, []);
   const allHomeworkAssignments = getListReadOnly<HomeworkAssignment>(STORAGE_KEYS.HOMEWORK_ASSIGNMENTS, []);
   const allHomeworkQuestionResults = getListReadOnly<HomeworkQuestionResult>(STORAGE_KEYS.HOMEWORK_QUESTION_RESULTS, []);
@@ -2069,6 +2084,7 @@ export function autoSyncUserAccount(userId?: string): UserAccountDataPackage {
   const userMonthlyInvoices = allMonthlyInvoices.filter((inv) => (inv.userId ? inv.userId === targetUserId : targetUserId === 'acc_master_teacher'));
   const userCreditLogs = allCreditLogs.filter((l) => (l.userId ? l.userId === targetUserId : targetUserId === 'acc_master_teacher'));
   const userBehaviorLogs = allBehaviorLogs.filter((b) => (b.userId ? b.userId === targetUserId : targetUserId === 'acc_master_teacher'));
+  const userStudentReminders = allStudentReminders.filter((r) => (r.userId ? r.userId === targetUserId : targetUserId === 'acc_master_teacher'));
   const userHomeworkTests = allHomeworkTests.filter((t) => (t.userId ? t.userId === targetUserId : targetUserId === 'acc_master_teacher'));
   const userHomeworkAssignments = allHomeworkAssignments.filter((a) => (a.userId ? a.userId === targetUserId : targetUserId === 'acc_master_teacher'));
 
@@ -2099,6 +2115,7 @@ export function autoSyncUserAccount(userId?: string): UserAccountDataPackage {
     monthlyInvoices: userMonthlyInvoices,
     creditLogs: userCreditLogs,
     behaviorLogs: userBehaviorLogs,
+    studentReminders: userStudentReminders,
     homeworkTests: userHomeworkTests,
     homeworkAssignments: userHomeworkAssignments,
     homeworkQuestionResults: userHomeworkQuestionResults,
@@ -4059,6 +4076,11 @@ export const db = {
       const studentBehaviors = behaviorLogs.filter((b) => b.studentId === id);
       studentBehaviors.forEach((b) => addDeletionTombstone('behaviorLog', b.id, activeUserId));
 
+      // 5b. Cascade tombstones for student reminders
+      const studentReminders = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
+      const thisStudentReminders = studentReminders.filter((r) => r.studentId === id);
+      thisStudentReminders.forEach((r) => addDeletionTombstone('studentReminder', r.id, activeUserId));
+
       // 6. Cascade tombstones for private sessions created exclusively for this student
       const sessions = getList<Session>(STORAGE_KEYS.SESSIONS, []);
       const privSessions = sessions.filter((s) => s.studentId === id);
@@ -4073,6 +4095,7 @@ export const db = {
       saveList(STORAGE_KEYS.PAYMENTS, payments.filter((p) => p.studentId !== id));
       saveList(STORAGE_KEYS.ATTENDANCE, attendance.filter((a) => a.studentId !== id && !privSessionIds.has(a.sessionId)));
       saveList(STORAGE_KEYS.BEHAVIOR_LOGS, behaviorLogs.filter((b) => b.studentId !== id));
+      saveList(STORAGE_KEYS.STUDENT_REMINDERS, studentReminders.filter((r) => r.studentId !== id));
       saveList(STORAGE_KEYS.SESSIONS, sessions.filter((s) => s.studentId !== id));
 
       recordMutationAndScheduleSync(activeUserId);
@@ -5972,6 +5995,170 @@ export const db = {
     performFullSync(activeUserId, false).catch(() => {});
   },
 
+  // ==========================================
+  // 7.3 Student-Specific Reminders (تنبيهات الطالب)
+  // ==========================================
+
+  getStudentReminders: (userId?: string): StudentReminder[] => {
+    const currentUserId = userId || getActiveUserId();
+    const all = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
+    return all.filter((r) => (r.userId ? r.userId === currentUserId : currentUserId === 'acc_master_teacher'));
+  },
+
+  getRemindersForStudent: (studentId: string, userId?: string): StudentReminder[] => {
+    return db
+      .getStudentReminders(userId)
+      .filter((r) => r.studentId === studentId)
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+  },
+
+  saveStudentReminder: (
+    reminder: Omit<StudentReminder, 'id' | 'createdAt'> & { id?: string; createdAt?: string }
+  ): StudentReminder => {
+    return runInSqliteScope(() => {
+      const activeUserId = reminder.userId || getActiveUserId();
+      const now = new Date().toISOString();
+      const existingList = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
+      const reminderId =
+        reminder.id || `srem_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const existing = existingList.find((r) => r.id === reminderId);
+
+      const scheduleChanged =
+        existing &&
+        (existing.scheduleMode !== reminder.scheduleMode ||
+          existing.targetDate !== reminder.targetDate ||
+          existing.targetTime !== reminder.targetTime ||
+          existing.title !== reminder.title ||
+          existing.notes !== reminder.notes);
+
+      const nextRecord: StudentReminder = {
+        ...existing,
+        ...reminder,
+        id: reminderId,
+        userId: activeUserId,
+        studentId: String(reminder.studentId || existing?.studentId || ''),
+        title: String(reminder.title || '').trim(),
+        notes: reminder.notes !== undefined ? String(reminder.notes).trim() || undefined : existing?.notes,
+        scheduleMode: reminder.scheduleMode === 'next_lesson' ? 'next_lesson' : 'fixed',
+        status: reminder.status === 'completed' ? 'completed' : 'pending',
+        notifiedAt:
+          reminder.notifiedAt !== undefined
+            ? reminder.notifiedAt
+            : scheduleChanged || reminder.status === 'pending'
+            ? null
+            : existing?.notifiedAt ?? null,
+        completedAt:
+          reminder.status === 'completed'
+            ? reminder.completedAt || existing?.completedAt || now
+            : null,
+        createdAt: existing?.createdAt || reminder.createdAt || now,
+        updatedAt: now,
+      };
+
+      removeDeletionTombstone('studentReminder', reminderId, activeUserId);
+      const nextList = existing
+        ? existingList.map((r) => (r.id === reminderId ? nextRecord : r))
+        : [nextRecord, ...existingList];
+      saveList(STORAGE_KEYS.STUDENT_REMINDERS, nextList);
+      recordMutationAndScheduleSync(activeUserId);
+      try {
+        notificationDomainHooks?.onScheduleChanged?.(activeUserId);
+      } catch {}
+      return nextRecord;
+    });
+  },
+
+  completeStudentReminder: (id: string, userId?: string): StudentReminder | undefined => {
+    return runInSqliteScope(() => {
+      const activeUserId = userId || getActiveUserId();
+      const now = new Date().toISOString();
+      const list = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
+      const target = list.find(
+        (r) => r.id === id && (r.userId ? r.userId === activeUserId : activeUserId === 'acc_master_teacher')
+      );
+      if (!target) return undefined;
+      const updated: StudentReminder = {
+        ...target,
+        status: 'completed',
+        completedAt: now,
+        updatedAt: now,
+      };
+      const nextList = list.map((r) => (r.id === id ? updated : r));
+      saveList(STORAGE_KEYS.STUDENT_REMINDERS, nextList);
+      recordMutationAndScheduleSync(activeUserId);
+      try {
+        notificationDomainHooks?.onScheduleChanged?.(activeUserId);
+      } catch {}
+      return updated;
+    });
+  },
+
+  reopenStudentReminder: (id: string, userId?: string): StudentReminder | undefined => {
+    return runInSqliteScope(() => {
+      const activeUserId = userId || getActiveUserId();
+      const now = new Date().toISOString();
+      const list = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
+      const target = list.find(
+        (r) => r.id === id && (r.userId ? r.userId === activeUserId : activeUserId === 'acc_master_teacher')
+      );
+      if (!target) return undefined;
+      const updated: StudentReminder = {
+        ...target,
+        status: 'pending',
+        completedAt: null,
+        notifiedAt: null,
+        updatedAt: now,
+      };
+      const nextList = list.map((r) => (r.id === id ? updated : r));
+      saveList(STORAGE_KEYS.STUDENT_REMINDERS, nextList);
+      recordMutationAndScheduleSync(activeUserId);
+      try {
+        notificationDomainHooks?.onScheduleChanged?.(activeUserId);
+      } catch {}
+      return updated;
+    });
+  },
+
+  markStudentReminderNotified: (
+    id: string,
+    notifiedAtIso?: string,
+    userId?: string
+  ): StudentReminder | undefined => {
+    return runInSqliteScope(() => {
+      const activeUserId = userId || getActiveUserId();
+      const now = notifiedAtIso || new Date().toISOString();
+      const list = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []);
+      const target = list.find(
+        (r) => r.id === id && (r.userId ? r.userId === activeUserId : activeUserId === 'acc_master_teacher')
+      );
+      if (!target) return undefined;
+      if (target.notifiedAt === now) return target;
+      const updated: StudentReminder = {
+        ...target,
+        notifiedAt: now,
+        updatedAt: now,
+      };
+      const nextList = list.map((r) => (r.id === id ? updated : r));
+      saveList(STORAGE_KEYS.STUDENT_REMINDERS, nextList);
+      recordMutationAndScheduleSync(activeUserId);
+      return updated;
+    });
+  },
+
+  deleteStudentReminder: (id: string, userId?: string): void => {
+    const activeUserId = userId || getActiveUserId();
+    runInSqliteScope(() => {
+      addDeletionTombstone('studentReminder', id, activeUserId);
+      const list = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []).filter((r) => r.id !== id);
+      saveList(STORAGE_KEYS.STUDENT_REMINDERS, list);
+      recordMutationAndScheduleSync(activeUserId);
+      try {
+        notificationDomainHooks?.onScheduleChanged?.(activeUserId);
+      } catch {}
+    });
+    performFullSync(activeUserId, false).catch(() => {});
+  },
+
 
   // ==========================================
   // 8. Advanced Financial Engine & Ledger Calculations
@@ -7477,6 +7664,7 @@ export const db = {
       payments: db.getPayments(activeUserId),
       creditLogs: db.getCreditLogs(activeUserId),
       behaviorLogs: db.getBehaviorLogs(activeUserId),
+      studentReminders: db.getStudentReminders(activeUserId),
       homeworkTests: db.getHomeworkTests(activeUserId),
       homeworkAssignments: db.getHomeworkAssignments(activeUserId),
       homeworkQuestionResults: db.getHomeworkQuestionResults(),
@@ -7689,6 +7877,7 @@ export const db = {
         mergeEntityList('monthlyInvoice', STORAGE_KEYS.MONTHLY_INVOICES, dataToRestore.monthlyInvoices);
         const restoredCreditLogs = mergeEntityList('creditLog', STORAGE_KEYS.CREDIT_LOGS, dataToRestore.creditLogs);
         mergeEntityList('behaviorLog', STORAGE_KEYS.BEHAVIOR_LOGS, dataToRestore.behaviorLogs);
+        mergeEntityList('studentReminder', STORAGE_KEYS.STUDENT_REMINDERS, dataToRestore.studentReminders);
         mergeEntityList('homeworkTest', STORAGE_KEYS.HOMEWORK_TESTS, dataToRestore.homeworkTests);
         mergeEntityList('homeworkAssignment', STORAGE_KEYS.HOMEWORK_ASSIGNMENTS, dataToRestore.homeworkAssignments);
 
@@ -7808,6 +7997,11 @@ export const db = {
           const existing = getList<StudentBehaviorLog>(STORAGE_KEYS.BEHAVIOR_LOGS, []).filter((b) => b.userId !== activeUserId);
           const imported = data.behaviorLogs.map((b: StudentBehaviorLog) => ({ ...b, userId: activeUserId }));
           saveList(STORAGE_KEYS.BEHAVIOR_LOGS, [...imported, ...existing]);
+        }
+        if (Array.isArray(data.studentReminders)) {
+          const existing = getList<StudentReminder>(STORAGE_KEYS.STUDENT_REMINDERS, []).filter((r) => r.userId !== activeUserId);
+          const imported = data.studentReminders.map((r: StudentReminder) => ({ ...r, userId: activeUserId }));
+          saveList(STORAGE_KEYS.STUDENT_REMINDERS, [...imported, ...existing]);
         }
         if (Array.isArray(data.homeworkTests)) {
           const existing = getList<HomeworkTest>(STORAGE_KEYS.HOMEWORK_TESTS, []).filter((t) => t.userId !== activeUserId);
@@ -8400,6 +8594,7 @@ export const db = {
         filterUser(STORAGE_KEYS.MONTHLY_INVOICES);
         filterUser(STORAGE_KEYS.CREDIT_LOGS);
         filterUser(STORAGE_KEYS.BEHAVIOR_LOGS);
+        filterUser(STORAGE_KEYS.STUDENT_REMINDERS);
         filterUser(STORAGE_KEYS.HOMEWORK_TESTS);
         filterUser(STORAGE_KEYS.HOMEWORK_ASSIGNMENTS);
         saveList(STORAGE_KEYS.HOMEWORK_QUESTION_RESULTS, []);
@@ -8727,6 +8922,24 @@ export const db = {
     await runInSqliteScopeAsync(() => db.deletePayment(id));
   },
 
+  saveStudentReminderAsync: async (
+    reminder: Omit<StudentReminder, 'id' | 'createdAt'> & { id?: string; createdAt?: string }
+  ): Promise<StudentReminder> => {
+    return runInSqliteScopeAsync(() => db.saveStudentReminder(reminder));
+  },
+
+  completeStudentReminderAsync: async (id: string, userId?: string): Promise<StudentReminder | undefined> => {
+    return runInSqliteScopeAsync(() => db.completeStudentReminder(id, userId));
+  },
+
+  reopenStudentReminderAsync: async (id: string, userId?: string): Promise<StudentReminder | undefined> => {
+    return runInSqliteScopeAsync(() => db.reopenStudentReminder(id, userId));
+  },
+
+  deleteStudentReminderAsync: async (id: string, userId?: string): Promise<void> => {
+    await runInSqliteScopeAsync(() => db.deleteStudentReminder(id, userId));
+  },
+
   saveTeacherProfileAsync: async (profile: TeacherProfile, userId?: string): Promise<void> => {
     await runInSqliteScopeAsync(() => db.saveTeacherProfile(profile, userId));
   },
@@ -8894,6 +9107,7 @@ export async function applyDriveRestoredPackage(
         filterOtherUser(STORAGE_KEYS.MONTHLY_INVOICES);
         filterOtherUser(STORAGE_KEYS.CREDIT_LOGS);
         filterOtherUser(STORAGE_KEYS.BEHAVIOR_LOGS);
+        filterOtherUser(STORAGE_KEYS.STUDENT_REMINDERS);
         filterOtherUser(STORAGE_KEYS.HOMEWORK_TESTS);
         filterOtherUser(STORAGE_KEYS.HOMEWORK_ASSIGNMENTS);
         filterOtherUser(STORAGE_KEYS.HOMEWORK_QUESTION_RESULTS);

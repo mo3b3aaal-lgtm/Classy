@@ -1,8 +1,5 @@
 /**
- * CLASSY — Custom Golden Level-Up Student Frames CSS (Level 1 -> Level MAX)
- *
- * Clean, lightweight container, hover, and dropdown rules supporting the 10 custom
- * uploaded PNG frames without double-ring box-shadows or legacy inline SVG overrides.
+ * CLASSY — Unified 12-Level Student Avatar CSS (Level 1 -> Level 12 MAX)
  */
 
 .gaming-frame-root {
@@ -24,30 +21,6 @@
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Level 1..10 subtle aura variables */
-.frame-level_1,
-.frame-level_2,
-.frame-level_3,
-.frame-level_4 {
-  --frame-glow-color: rgba(245, 158, 11, 0.25);
-}
-
-.frame-level_5,
-.frame-level_7 {
-  --frame-glow-color: rgba(217, 119, 6, 0.34);
-}
-
-.frame-level_6,
-.frame-level_9 {
-  --frame-glow-color: rgba(126, 34, 206, 0.34);
-}
-
-.frame-level_8,
-.frame-level_10 {
-  --frame-glow-color: rgba(14, 165, 233, 0.38);
-}
-
-/* Interactive subtle scale on hover/press (compositor-only transform) */
 .gaming-frame-interactive {
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -61,7 +34,6 @@
   transform: scale3d(0.97, 0.97, 1);
 }
 
-/* Selector dropdown option micro-motion */
 .frame-dropdown-option {
   transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, border-color 150ms ease;
 }

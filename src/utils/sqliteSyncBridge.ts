@@ -59,6 +59,7 @@ export const ENTITY_STORAGE_KEY_MAP: Record<string, SyncEntityType> = {
   tm_v2_payments: 'payment',
   tm_v2_session_credit_logs: 'creditLog',
   tm_v2_student_behavior_logs: 'behaviorLog',
+  tm_v2_student_reminders: 'studentReminder',
   tm_v2_homework_tests: 'homeworkTest',
   tm_v2_homework_assignments: 'homeworkAssignment',
   tm_v2_homework_question_results: 'homeworkQuestionResult',
@@ -76,6 +77,7 @@ export const SNAPSHOT_KEY_MAP: Record<string, keyof SqliteFullSnapshot> = {
   tm_v2_payments: 'payments',
   tm_v2_session_credit_logs: 'creditLogs',
   tm_v2_student_behavior_logs: 'behaviorLogs',
+  tm_v2_student_reminders: 'studentReminders',
   tm_v2_homework_tests: 'homeworkTests',
   tm_v2_homework_assignments: 'homeworkAssignments',
   tm_v2_homework_question_results: 'homeworkQuestionResults',
@@ -601,6 +603,7 @@ export async function executeControlledBackendTransition(
     enqueueCollection('payment', snapshot.payments);
     enqueueCollection('creditLog', snapshot.creditLogs);
     enqueueCollection('behaviorLog', snapshot.behaviorLogs);
+    enqueueCollection('studentReminder', snapshot.studentReminders);
     enqueueCollection('homeworkTest', snapshot.homeworkTests);
     enqueueCollection('homeworkAssignment', snapshot.homeworkAssignments);
     enqueueCollection('homeworkQuestionResult', snapshot.homeworkQuestionResults);
@@ -686,6 +689,7 @@ async function runLegacyMigrationIfNeeded(
   const lsPayments = readLegacyJsonArray('tm_v2_payments');
   const lsCreditLogs = readLegacyJsonArray('tm_v2_session_credit_logs');
   const lsBehaviorLogs = readLegacyJsonArray('tm_v2_student_behavior_logs');
+  const lsStudentReminders = readLegacyJsonArray('tm_v2_student_reminders');
   const lsHwTests = readLegacyJsonArray('tm_v2_homework_tests');
   const lsHwAssignments = readLegacyJsonArray('tm_v2_homework_assignments');
   const lsHwResults = readLegacyJsonArray('tm_v2_homework_question_results');
@@ -747,6 +751,7 @@ async function runLegacyMigrationIfNeeded(
   const mergedPayments = dedupeMergeById(lsPayments, snapshot.payments, 'acc_master_teacher');
   const mergedCreditLogs = dedupeMergeById(lsCreditLogs, snapshot.creditLogs, 'acc_master_teacher');
   const mergedBehaviorLogs = dedupeMergeById(lsBehaviorLogs, snapshot.behaviorLogs, 'acc_master_teacher');
+  const mergedStudentReminders = dedupeMergeById(lsStudentReminders, snapshot.studentReminders || [], 'acc_master_teacher');
   const mergedHwTests = dedupeMergeById(lsHwTests, snapshot.homeworkTests, 'acc_master_teacher');
   const mergedHwAssignments = dedupeMergeById(lsHwAssignments, snapshot.homeworkAssignments, 'acc_master_teacher');
 
@@ -782,6 +787,7 @@ async function runLegacyMigrationIfNeeded(
       payments: mergedPayments,
       creditLogs: mergedCreditLogs,
       behaviorLogs: mergedBehaviorLogs,
+      studentReminders: mergedStudentReminders,
       homeworkTests: mergedHwTests,
       homeworkAssignments: mergedHwAssignments,
       homeworkQuestionResults: mergedHwResults,
@@ -819,6 +825,7 @@ async function runLegacyMigrationIfNeeded(
   pushEntityBatch('payment', mergedPayments);
   pushEntityBatch('creditLog', mergedCreditLogs);
   pushEntityBatch('behaviorLog', mergedBehaviorLogs);
+  pushEntityBatch('studentReminder', mergedStudentReminders);
   pushEntityBatch('homeworkTest', mergedHwTests);
   pushEntityBatch('homeworkAssignment', mergedHwAssignments);
   pushEntityBatch('homeworkQuestionResult', mergedHwResults);

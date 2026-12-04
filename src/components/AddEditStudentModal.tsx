@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Student, Group, BillingMode, BillingType, AchievementFrame, Enrollment } from '../types';
+import { Student, Group, BillingMode, BillingType, StudentAvatarId, Enrollment } from '../types';
 import { db, getActiveUserId } from '../utils/storage';
 import { compressImage } from '../utils/imageCompressor';
 import {
@@ -8,8 +8,8 @@ import {
   queueOfflineOrUploadFile,
 } from '../utils/fileStorage';
 import { StudentAvatar } from './StudentAvatar';
-import { AchievementFrameSelector } from './AchievementFrameSelector';
-import { normalizeManualOrLegacyFrame } from '../utils/studentProgression';
+import { StudentAvatarSelector } from './StudentAvatarSelector';
+import { normalizeManualAvatarId } from '../utils/studentAvatars';
 import { GRADE_STAGES, ALL_GRADE_OPTIONS, getStageByGrade, getLocalizedStageName } from '../utils/stages';
 import { useTranslation } from '../utils/i18n';
 import { SegmentedControl } from './ui/SegmentedControl';
@@ -76,7 +76,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
   const [parentPhone, setParentPhone] = useState('');
   const [avatarColor, setAvatarColor] = useState('navy');
   const [profilePhoto, setProfilePhoto] = useState<string | undefined>(undefined);
-  const [achievementFrame, setAchievementFrame] = useState<AchievementFrame | undefined>('auto');
+  const [avatarId, setAvatarId] = useState<'auto' | StudentAvatarId>('auto');
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false);
   const [notes, setNotes] = useState('');
 
@@ -134,16 +134,14 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
       setParentPhone(editingStudent.parentPhone || '');
       setAvatarColor(editingStudent.avatarColor || 'navy');
       setProfilePhoto(editingStudent.profilePhoto);
-      const isEditingAuto =
-        editingStudent.avatarFrameMode === 'auto' ||
-        !editingStudent.achievementFrame ||
-        editingStudent.achievementFrame === 'auto' ||
-        editingStudent.achievementFrame === 'none' ||
-        editingStudent.achievementFrame === 'default';
-      setAchievementFrame(
-        isEditingAuto
+      const isEditingAvatarAuto =
+        editingStudent.avatarMode === 'auto' ||
+        !editingStudent.avatarId ||
+        editingStudent.avatarId === 'auto';
+      setAvatarId(
+        isEditingAvatarAuto
           ? 'auto'
-          : normalizeManualOrLegacyFrame(editingStudent.achievementFrame) || 'auto'
+          : normalizeManualAvatarId(editingStudent.avatarId) || 'auto'
       );
       setNotes(editingStudent.notes || '');
 
@@ -251,7 +249,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
       setParentPhone('');
       setAvatarColor('navy');
       setProfilePhoto(undefined);
-      setAchievementFrame('auto');
+      setAvatarId('auto');
       setNotes('');
       setSubscriptionMode(defaultGroupId ? 'group' : 'group');
       setSelectedGroupIds(defaultGroupId ? [defaultGroupId] : []);
@@ -423,20 +421,10 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
         : photoChangedRef.current
         ? undefined
         : editingStudent?.profilePhotoFileId,
-      achievementFrame:
-        !achievementFrame ||
-        achievementFrame === 'auto' ||
-        achievementFrame === 'none' ||
-        achievementFrame === 'default'
-          ? 'auto'
-          : achievementFrame,
-      avatarFrameMode:
-        !achievementFrame ||
-        achievementFrame === 'auto' ||
-        achievementFrame === 'none' ||
-        achievementFrame === 'default'
-          ? 'auto'
-          : 'manual',
+      avatarId: !avatarId || avatarId === 'auto' ? 'auto' : avatarId,
+      avatarMode: !avatarId || avatarId === 'auto' ? 'auto' : 'manual',
+      achievementFrame: !avatarId || avatarId === 'auto' ? 'auto' : avatarId,
+      avatarFrameMode: !avatarId || avatarId === 'auto' ? 'auto' : 'manual',
       notes: notes.trim() || undefined,
       scheduleDays: canonicalDays,
       scheduleTime: primaryScheduleTime,
@@ -724,18 +712,15 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
                   name: name || t('newStudent'),
                   avatarColor,
                   profilePhoto,
-                  achievementFrame: achievementFrame || 'auto',
-                  avatarFrameMode:
-                    !achievementFrame ||
-                    achievementFrame === 'auto' ||
-                    achievementFrame === 'none' ||
-                    achievementFrame === 'default'
-                      ? 'auto'
-                      : 'manual',
+                  profilePhotoFileId:
+                    photoRemovedRef.current || photoChangedRef.current
+                      ? undefined
+                      : editingStudent?.profilePhotoFileId,
+                  avatarId,
+                  avatarMode: !avatarId || avatarId === 'auto' ? 'auto' : 'manual',
                 } as Student}
-                achievementFrame={achievementFrame || 'auto'}
+                avatarId={avatarId}
                 size="xl"
-                showFrame={true}
               />
             </div>
 
@@ -774,13 +759,18 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
           </div>
 
           <div className="pt-2.5 border-t border-line">
-            <AchievementFrameSelector
-              selectedFrame={achievementFrame}
-              onSelectFrame={(frame) => setAchievementFrame(frame)}
+            <StudentAvatarSelector
+              selectedAvatarId={avatarId}
+              onSelectAvatar={(nextAvatar) => setAvatarId(nextAvatar)}
               studentId={editingStudent?.id}
               studentName={name}
-              profilePhoto={profilePhoto}
               avatarColor={avatarColor}
+              profilePhoto={profilePhoto}
+              profilePhotoFileId={
+                photoRemovedRef.current || photoChangedRef.current
+                  ? undefined
+                  : editingStudent?.profilePhotoFileId
+              }
             />
           </div>
         </div>

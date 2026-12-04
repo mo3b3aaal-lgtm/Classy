@@ -14,42 +14,27 @@ export type PaymentMethod = 'cash' | 'vodafone_cash' | 'instapay' | 'bank_transf
 export type MonthBillStatus = 'unpaid' | 'partially_paid' | 'fully_paid';
 export type BillStatus = 'paid' | 'partial' | 'unpaid';
 
-export type StudentProgressionLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type StudentProgressionLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
-export type LevelFrameId =
-  | 'level_1'
-  | 'level_2'
-  | 'level_3'
-  | 'level_4'
-  | 'level_5'
-  | 'level_6'
-  | 'level_7'
-  | 'level_8'
-  | 'level_9'
-  | 'level_10';
+export type StudentAvatarTier = StudentProgressionLevel;
 
-export type AchievementFrame =
-  | 'auto'
-  | LevelFrameId
-  | 'level_max'
-  | 'none'
-  | 'default'
-  | 'silver'
-  | 'gold'
-  | 'platinum'
-  | 'vip'
-  | 'story'
-  | 'challenge'
-  | 'nature'
-  | 'cosmic'
-  | 'bronze_star'
-  | 'silver_scholar'
-  | 'gold_champion'
-  | 'diamond_elite'
-  | 'emerald_honor'
-  | 'crown'
-  | 'star'
-  | 'champion';
+export type StudentAvatarId =
+  | 'avatar_1'
+  | 'avatar_2'
+  | 'avatar_3'
+  | 'avatar_4'
+  | 'avatar_5'
+  | 'avatar_6'
+  | 'avatar_7'
+  | 'avatar_8'
+  | 'avatar_9'
+  | 'avatar_10'
+  | 'avatar_11'
+  | 'avatar_12';
+
+export type LevelFrameId = StudentAvatarId;
+
+export type AchievementFrame = 'auto' | StudentAvatarId | string;
 
 // Behavior Logging Category & Predefined Tags
 export type BehaviorCategory = 'positive' | 'needs_improvement' | 'neutral';
@@ -86,10 +71,37 @@ export interface StudentBehaviorLog {
   revision?: number;
 }
 
+// Student-specific Personal Reminders
+export type StudentReminderScheduleMode = 'fixed' | 'next_lesson';
+export type StudentReminderStatus = 'pending' | 'completed';
+
+export interface StudentReminder {
+  id: string;
+  userId?: string;
+  studentId: string;
+  title: string;
+  notes?: string;
+  scheduleMode: StudentReminderScheduleMode;
+  targetDate?: string; // YYYY-MM-DD (Africa/Cairo wall-clock, required for mode = 'fixed')
+  targetTime?: string; // HH:MM 24h (Africa/Cairo wall-clock, required for mode = 'fixed')
+  scheduledAt?: string; // ISO UTC timestamp when computed/scheduled
+  status: StudentReminderStatus;
+  completedAt?: string | null;
+  notifiedAt?: string | null;
+  lastResolvedLessonDate?: string;
+  lastResolvedLessonTime?: string;
+  lastResolvedLessonGroupId?: string;
+  lastResolvedLessonGroupName?: string;
+  lastResolvedIsPrivate?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  revision?: number;
+}
+
 // Deletion Tombstone for synchronization across devices and Cloud
 export interface DeletionTombstone {
   id: string;
-  entityType: 'student' | 'group' | 'enrollment' | 'privateLesson' | 'session' | 'attendance' | 'payment' | 'monthlyInvoice' | 'creditLog' | 'homeworkAssignment' | 'homeworkTest' | 'behaviorLog' | 'any';
+  entityType: 'student' | 'group' | 'enrollment' | 'privateLesson' | 'session' | 'attendance' | 'payment' | 'monthlyInvoice' | 'creditLog' | 'homeworkAssignment' | 'homeworkTest' | 'behaviorLog' | 'studentReminder' | 'any';
   deletedAt: string;
   userId?: string;
 }
@@ -137,6 +149,8 @@ export interface Student {
   avatarColor: string;
   profilePhoto?: string; // Local/offline compressed data URL preview
   profilePhotoFileId?: string | null; // Authoritative Cloudflare R2 file ID
+  avatarId?: 'auto' | StudentAvatarId; // الأفاتار المختار (auto أو avatar_1..avatar_12)
+  avatarMode?: 'auto' | 'manual'; // وضع اختيار الأفاتار: تلقائي حسب المستوى أو يدوي
   achievementFrame?: AchievementFrame; // إطار التميز والمستوى (auto, level_1..level_10, أو القيم السابقة للتوافق)
   avatarFrameMode?: 'auto' | 'manual'; // وضع اختيار الإطار: تلقائي حسب المستوى والسلوك أو يدوي
   levelBonusPoints?: number; // نقاط إضافية اختيارية من المعلم لدعم تقدم الطالب
@@ -793,6 +807,7 @@ export interface UserAccountDataPackage {
   monthlyInvoices?: any[];
   creditLogs?: SessionCreditLog[];
   behaviorLogs?: StudentBehaviorLog[];
+  studentReminders?: StudentReminder[];
   homeworkTests?: HomeworkTest[];
   homeworkAssignments?: HomeworkAssignment[];
   homeworkQuestionResults?: HomeworkQuestionResult[];
@@ -807,6 +822,7 @@ export interface UserAccountDataPackage {
     payments?: string[];
     creditLogs?: string[];
     behaviorLogs?: string[];
+    studentReminders?: string[];
     homeworkTests?: string[];
     homeworkAssignments?: string[];
   };
@@ -894,6 +910,7 @@ export type SyncEntityType =
   | 'payment'
   | 'creditLog'
   | 'behaviorLog'
+  | 'studentReminder'
   | 'homeworkTest'
   | 'homeworkAssignment'
   | 'homeworkQuestionResult'
@@ -1116,7 +1133,8 @@ export type NotificationType =
   | 'backup_failed'
   | 'restore_failed'
   | 'backup_completed'
-  | 'permission_denied';
+  | 'permission_denied'
+  | 'student_reminder';
 
 export type NotificationStatus = 'active' | 'resolved' | 'dismissed';
 export type NotificationPriority = 'critical' | 'high' | 'medium' | 'low';

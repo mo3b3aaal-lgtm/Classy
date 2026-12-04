@@ -9,8 +9,8 @@ import { StudentAvatar } from './StudentAvatar';
 import { MintCard } from './ui/MintCard';
 import { EmptyBox } from './illustrations/EmptyBox';
 import { db } from '../utils/storage';
-import { getStudentFrameCardTheme, FrameCornerWatermark } from '../utils/frameTheme';
-import { getStudentProgression } from '../utils/studentProgression';
+import { getStudentFrameCardTheme, AvatarCardBackground } from '../utils/frameTheme';
+import { getStudentProgression, resolveStudentAvatar } from '../utils/studentProgression';
 import { useDelayedLoading } from './ui/Skeleton';
 import { SessionTimelineSkeleton } from './skeletons/ClassySkeletons';
 
@@ -23,6 +23,7 @@ export interface SessionTimelineProps {
   selectedDateStr?: string;
   isToday?: boolean;
   isLoading?: boolean;
+  hideAvatarTitle?: boolean;
   onRecordAttendance?: (item: ScheduledClassItem) => void;
   onOpenAttendanceModal?: (session: Session) => void;
   onTapSession?: (item: ScheduledClassItem, matchingSession?: Session) => void;
@@ -52,6 +53,7 @@ const SessionTimelineComponent: React.FC<SessionTimelineProps> = ({
   selectedDateStr,
   isToday: controlledIsToday,
   isLoading = false,
+  hideAvatarTitle = false,
   findSessionForScheduleItem,
   onRecordAttendance,
   onOpenAttendanceModal,
@@ -191,6 +193,9 @@ const SessionTimelineComponent: React.FC<SessionTimelineProps> = ({
         const privateProgression = isPrivate && privateStudent
           ? getStudentProgression(privateStudent)
           : null;
+        const privateAvatar = isPrivate && privateStudent
+          ? resolveStudentAvatar(privateStudent)
+          : null;
         const frameTheme = isPrivate && privateStudent
           ? getStudentFrameCardTheme(privateStudent)
           : null;
@@ -248,9 +253,9 @@ const SessionTimelineComponent: React.FC<SessionTimelineProps> = ({
                     : 'border border-transparent shadow-mint'
                 }`}
               >
-                {/* Subtle frame corner watermark */}
-                {frameTheme && (
-                  <FrameCornerWatermark patternType={frameTheme.patternType} />
+                {/* Avatar-based background artwork */}
+                {isPrivate && privateStudent && (
+                  <AvatarCardBackground student={privateStudent} size="compact" />
                 )}
 
                 {/* Content: Student Avatar beside title & time range */}
@@ -317,8 +322,10 @@ const SessionTimelineComponent: React.FC<SessionTimelineProps> = ({
 
                     <p className="text-[13px] text-slate font-medium truncate tabular-nums">
                       {timeRange}
-                      {privateProgression && (
+                      {!hideAvatarTitle && privateProgression && privateAvatar && (
                         <span>
+                          {' · '}
+                          {isEn ? privateAvatar.nameEn : privateAvatar.nameAr}
                           {' · '}
                           {isEn
                             ? privateProgression.frameDef.shortLabelEn

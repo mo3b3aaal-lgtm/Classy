@@ -39,7 +39,8 @@ import {
   uploadFileToR2,
 } from '../utils/fileStorage';
 import { StudentAvatar } from './StudentAvatar';
-import { getStudentProgression, getProgressWidthClass } from '../utils/studentProgression';
+import { getStudentProgression, getProgressWidthClass, resolveStudentAvatar } from '../utils/studentProgression';
+import { AvatarCardBackground } from '../utils/frameTheme';
 import { RecordPrivateSessionModal } from './RecordPrivateSessionModal';
 import { parseLocalDateStr } from '../utils/localDate';
 import { QuickBehaviorLogModal } from './QuickBehaviorLogModal';
@@ -561,6 +562,10 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
   const behaviorStats = useMemo(() => calculateStudentBehaviorStats(studentBehaviorLogs), [studentBehaviorLogs]);
   const progression = useMemo(
     () => getStudentProgression(student),
+    [student, attendanceList, studentBehaviorLogs, profileDataVersion, domainRevision]
+  );
+  const avatarDef = useMemo(
+    () => resolveStudentAvatar(student),
     [student, attendanceList, studentBehaviorLogs, profileDataVersion, domainRevision]
   );
   const serviceType = useMemo(
@@ -1091,6 +1096,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
           {...headerSwipeDownGestures}
           className="p-5 border-b border-line bg-page text-navy relative overflow-hidden shrink-0 select-none cursor-grab active:cursor-grabbing"
         >
+            <AvatarCardBackground student={student} size="hero" />
 
             <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10 ${isRTL ? 'pl-10' : 'pr-10'}`}>
               <div className="flex items-center gap-3.5 min-w-0">
@@ -1141,6 +1147,10 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
 
                   <div className="flex items-center gap-1.5 text-xs text-slate font-medium flex-wrap tabular-nums">
                     <span className="font-bold text-navy">
+                      {isEn ? avatarDef.nameEn : avatarDef.nameAr}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-semibold text-navy/85">
                       {isEn ? progression.frameDef.shortLabelEn : progression.frameDef.shortLabelAr}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -1321,8 +1331,9 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
             {activeSubTab === 'overview' && (
               <div className="space-y-4">
                 {/* Level & Behavior Progression Summary */}
-                <WhiteCard className="p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                <WhiteCard className="p-4 space-y-3 relative overflow-hidden">
+                  <AvatarCardBackground student={student} />
+                  <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-3 min-w-0">
                       <StudentAvatar
                         student={student}
@@ -1332,16 +1343,16 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                       />
                       <div className="min-w-0 space-y-0.5 text-start">
                         <h3 className="font-bold text-sm text-navy truncate">
-                          {isEn ? progression.frameDef.titleEn : progression.frameDef.titleAr}
+                          {isEn ? avatarDef.titleEn : avatarDef.titleAr}
                         </h3>
                         <p className="text-xs text-slate tabular-nums">
                           {isEn ? progression.behaviorStandingEn : progression.behaviorStandingAr}
                           {' · '}
                           {progression.totalXp} {isEn ? 'XP' : 'نقطة خبرة'}
-                          {student.avatarFrameMode === 'manual' && (
+                          {student.avatarMode === 'manual' && (
                             <span>
                               {' · '}
-                              {isEn ? 'Manual Frame' : 'إطار يدوي'}
+                              {isEn ? 'Manual Avatar' : 'أفاتار يدوي'}
                             </span>
                           )}
                         </p>
@@ -3210,8 +3221,9 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 ------------------------------------------------------------- */}
             {activeSubTab === 'behavior' && (
               <div className="space-y-3.5">
-                <WhiteCard className="p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                <WhiteCard className="p-4 space-y-2.5 relative overflow-hidden">
+                  <AvatarCardBackground student={student} />
+                  <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-center gap-3 min-w-0">
                       <StudentAvatar
                         student={student}
@@ -3221,7 +3233,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                       />
                       <div className="min-w-0 space-y-0.5 text-start">
                         <strong className="font-bold text-xs text-navy block truncate">
-                          {isEn ? progression.frameDef.titleEn : progression.frameDef.titleAr}
+                          {isEn ? avatarDef.titleEn : avatarDef.titleAr}
                         </strong>
                         <span className="text-[11px] text-slate block tabular-nums">
                           {isEn ? progression.behaviorStandingEn : progression.behaviorStandingAr}

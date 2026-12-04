@@ -49,8 +49,10 @@ import {
 } from './components/skeletons/ClassySkeletons';
 import { initLocalNotifications, scheduleDailyAttendanceReminder } from './utils/localNotifications';
 import {
+  dispatchDueStudentReminders,
   getNotificationRevision,
   getUnreadNotificationsCount,
+  reconcileScheduledNotifications,
   requestPlatformNotificationPermission,
   resetPermissionAlertDismissal,
   subscribeToNotifications,
@@ -688,6 +690,9 @@ export default function App() {
 
       // 5. Student or Group Dossier routing
       if (action === 'open_student' || payload.studentId) {
+        if (payload.reminderId) {
+          db.markStudentReminderNotified(String(payload.reminderId));
+        }
         const stu = payload.studentId
           ? latestStudents.find((s) => s.id === payload.studentId)
           : undefined;
@@ -697,6 +702,12 @@ export default function App() {
             type: 'info',
           });
           return;
+        }
+        if (payload.reminderTitle) {
+          setNavToast({
+            message: `🔔 ${payload.reminderTitle}`,
+            type: 'info',
+          });
         }
         studentProfileModal.open(stu);
         return;
@@ -848,6 +859,50 @@ export default function App() {
       window.removeEventListener('classy_open_attendance_reminder', handleReminderEvent);
     };
   }, [isEn, navigateWithMotion, handleNotificationTargetNavigation]);
+
+  // Re-evaluate and dispatch due student reminders on app foreground/resume & visibility change
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    let disposed = false;
+    let stateListener: { remove?: () => void } | null = null;
+
+    const refreshRemindersOnResume = () => {
+      reconcileScheduledNotifications({ userId: currentUser.id, isEn }).catch(() => {});
+      dispatchDueStudentReminders({ userId: currentUser.id, isEn }).catch(() => {});
+    };
+
+    refreshRemindersOnResume();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        refreshRemindersOnResume();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    (async () => {
+      try {
+        const handle = await CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+          if (isActive) {
+            refreshRemindersOnResume();
+          }
+        });
+        if (disposed) {
+          handle?.remove?.();
+        } else {
+          stateListener = handle;
+        }
+      } catch {
+        // Not running in Capacitor native runtime
+      }
+    })();
+
+    return () => {
+      disposed = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
+      stateListener?.remove?.();
+    };
+  }, [currentUser?.id, isEn]);
 
   // Boot durable SQLite database first, hydrate session & domain state, then check controlled transition / pending resets
   useEffect(() => {

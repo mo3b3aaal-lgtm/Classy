@@ -140,7 +140,7 @@ public class LocalDbPlugin extends Plugin {
                     SQLiteDatabase db = helper.getReadableDatabase();
                     String[] tables = {
                             "students", "groups", "enrollments", "private_lessons", "sessions", "attendance",
-                            "payments", "credit_logs", "behavior_logs", "homework_tests",
+                            "payments", "credit_logs", "behavior_logs", "student_reminders", "homework_tests",
                             "homework_assignments", "homework_question_results", "monthly_invoices",
                             "files", "file_upload_queue", "outbox_ops"
                     };

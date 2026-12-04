@@ -490,10 +490,7 @@ export const AddEditSessionModal: React.FC<AddEditSessionModalProps> = ({
                     student={selectedStudent}
                     name={selectedStudent.name}
                     profilePhoto={selectedStudent.profilePhoto}
-                    achievementFrame={selectedStudent.achievementFrame}
-                    avatarColor={selectedStudent.avatarColor}
                     size="md"
-                    showFrame={true}
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -567,10 +564,7 @@ export const AddEditSessionModal: React.FC<AddEditSessionModalProps> = ({
                               student={st}
                               name={st.name}
                               profilePhoto={st.profilePhoto}
-                              achievementFrame={st.achievementFrame}
-                              avatarColor={st.avatarColor}
                               size="sm"
-                              showFrame={true}
                             />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">

@@ -46,6 +46,7 @@ export interface DriveBackupCounts {
   payments: number;
   creditLogs: number;
   behaviorLogs: number;
+  studentReminders?: number;
   homeworkTests: number;
   homeworkAssignments: number;
   homeworkQuestionResults: number;

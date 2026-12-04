@@ -22,7 +22,7 @@ import java.util.TimeZone;
 public class ClassyLocalDbHelper extends SQLiteOpenHelper {
     private static final String TAG = "ClassyLocalDb";
     private static final String DB_NAME = "classy_local.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
     public static final String AUTH_PREFS = "TeacherManagerAuthPrefs";
 
     private static volatile ClassyLocalDbHelper instance;
@@ -219,6 +219,24 @@ public class ClassyLocalDbHelper extends SQLiteOpenHelper {
                 "data_json TEXT NOT NULL)");
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_behavior_logs_user ON behavior_logs(user_id, student_id)");
 
+        db.execSQL("CREATE TABLE IF NOT EXISTS student_reminders (" +
+                "id TEXT PRIMARY KEY, " +
+                "user_id TEXT NOT NULL, " +
+                "student_id TEXT NOT NULL, " +
+                "title TEXT NOT NULL, " +
+                "schedule_mode TEXT NOT NULL, " +
+                "target_date TEXT, " +
+                "target_time TEXT, " +
+                "scheduled_at TEXT, " +
+                "status TEXT NOT NULL DEFAULT 'pending', " +
+                "completed_at TEXT, " +
+                "notified_at TEXT, " +
+                "revision INTEGER NOT NULL DEFAULT 1, " +
+                "created_at TEXT NOT NULL, " +
+                "updated_at TEXT NOT NULL, " +
+                "data_json TEXT NOT NULL)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_student_reminders_user ON student_reminders(user_id, student_id, status)");
+
         db.execSQL("CREATE TABLE IF NOT EXISTS homework_tests (" +
                 "id TEXT PRIMARY KEY, " +
                 "user_id TEXT NOT NULL, " +
@@ -402,6 +420,7 @@ public class ClassyLocalDbHelper extends SQLiteOpenHelper {
             case "payment": return "payments";
             case "creditLog": return "credit_logs";
             case "behaviorLog": return "behavior_logs";
+            case "studentReminder": return "student_reminders";
             case "homeworkTest": return "homework_tests";
             case "homeworkAssignment": return "homework_assignments";
             case "homeworkQuestionResult": return "homework_question_results";
@@ -469,7 +488,7 @@ public class ClassyLocalDbHelper extends SQLiteOpenHelper {
                 String userId = cmd.getString("userId");
                 String[] tables = {
                         "students", "groups", "enrollments", "private_lessons", "sessions", "attendance",
-                        "payments", "credit_logs", "behavior_logs", "homework_tests",
+                        "payments", "credit_logs", "behavior_logs", "student_reminders", "homework_tests",
                         "homework_assignments", "homework_question_results", "monthly_invoices", "tombstones"
                 };
                 for (String t : tables) {
@@ -862,6 +881,20 @@ public class ClassyLocalDbHelper extends SQLiteOpenHelper {
                 cv.put("updated_at", updatedAt);
                 db.insertWithOnConflict("behavior_logs", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
                 break;
+            case "studentReminder":
+                cv.put("student_id", data.optString("studentId", ""));
+                cv.put("title", data.optString("title", ""));
+                cv.put("schedule_mode", "next_lesson".equals(data.optString("scheduleMode", "fixed")) ? "next_lesson" : "fixed");
+                cv.put("target_date", data.isNull("targetDate") ? null : data.optString("targetDate", null));
+                cv.put("target_time", data.isNull("targetTime") ? null : data.optString("targetTime", null));
+                cv.put("scheduled_at", data.isNull("scheduledAt") ? null : data.optString("scheduledAt", null));
+                cv.put("status", "completed".equals(data.optString("status", "pending")) ? "completed" : "pending");
+                cv.put("completed_at", data.isNull("completedAt") ? null : data.optString("completedAt", null));
+                cv.put("notified_at", data.isNull("notifiedAt") ? null : data.optString("notifiedAt", null));
+                cv.put("created_at", createdAt);
+                cv.put("updated_at", updatedAt);
+                db.insertWithOnConflict("student_reminders", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                break;
             case "homeworkTest":
                 cv.put("title", data.optString("title", ""));
                 cv.put("status", data.optString("status", "active"));
@@ -919,6 +952,7 @@ public class ClassyLocalDbHelper extends SQLiteOpenHelper {
             root.put("payments", readJsonArrayColumn(db, "SELECT data_json FROM payments", null));
             root.put("creditLogs", readJsonArrayColumn(db, "SELECT data_json FROM credit_logs", null));
             root.put("behaviorLogs", readJsonArrayColumn(db, "SELECT data_json FROM behavior_logs", null));
+            root.put("studentReminders", readJsonArrayColumn(db, "SELECT data_json FROM student_reminders", null));
             root.put("homeworkTests", readJsonArrayColumn(db, "SELECT data_json FROM homework_tests", null));
             root.put("homeworkAssignments", readJsonArrayColumn(db, "SELECT data_json FROM homework_assignments", null));
             root.put("homeworkQuestionResults", readJsonArrayColumn(db, "SELECT data_json FROM homework_question_results", null));

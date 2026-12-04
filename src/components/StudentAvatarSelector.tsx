@@ -1,94 +1,61 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { AppIcon } from './ui/AppIcon';
-import { AchievementFrame } from '../types';
-import { StudentAvatar, ACHIEVEMENT_FRAME_INFO, FrameInfoItem } from './StudentAvatar';
+import { StudentAvatarId } from '../types';
+import { StudentAvatar } from './StudentAvatar';
 import { useTranslation } from '../utils/i18n';
+import { getStudentProgression, resolveStudentAvatar } from '../utils/studentProgression';
 import {
-  getStudentProgression,
-  normalizeManualOrLegacyFrame,
-} from '../utils/studentProgression';
+  normalizeManualAvatarId,
+  ORDERED_STUDENT_AVATARS,
+} from '../utils/studentAvatars';
 
-interface AchievementFrameSelectorProps {
-  selectedFrame?: AchievementFrame;
-  onSelectFrame: (frame: AchievementFrame) => void;
+interface StudentAvatarSelectorProps {
+  selectedAvatarId?: 'auto' | StudentAvatarId;
+  onSelectAvatar: (avatarId: 'auto' | StudentAvatarId) => void;
   studentId?: string;
   studentName?: string;
-  profilePhoto?: string | null;
   avatarColor?: string;
+  profilePhoto?: string | null;
+  profilePhotoFileId?: string | null;
   className?: string;
 }
 
-// Automatic Level & Behavior Progression + 10 Custom Uploaded Frames (Level 1 -> Level MAX)
-const SELECTABLE_FRAMES: AchievementFrame[] = [
-  'auto',
-  'level_1',
-  'level_2',
-  'level_3',
-  'level_4',
-  'level_5',
-  'level_6',
-  'level_7',
-  'level_8',
-  'level_9',
-  'level_10',
-];
-
-export function isFrameActive(
-  frameId: AchievementFrame,
-  current: AchievementFrame | string | undefined
-): boolean {
-  const raw = current || 'auto';
-  if (
-    frameId === 'auto' &&
-    (raw === 'auto' || raw === 'none' || raw === 'default')
-  ) {
-    return true;
-  }
-  const normalizedCurrent = normalizeManualOrLegacyFrame(raw);
-  if (normalizedCurrent && frameId === normalizedCurrent) {
-    return true;
-  }
-  return frameId === raw;
-}
-
-export const AchievementFrameSelector: React.FC<AchievementFrameSelectorProps> = ({
-  selectedFrame = 'auto',
-  onSelectFrame,
+export const StudentAvatarSelector: React.FC<StudentAvatarSelectorProps> = ({
+  selectedAvatarId = 'auto',
+  onSelectAvatar,
   studentId,
   studentName,
+  avatarColor,
   profilePhoto,
-  avatarColor = '#17375E',
+  profilePhotoFileId,
   className = '',
 }) => {
   const { language } = useTranslation();
   const isEn = language.startsWith('en');
-  const langKey = language === 'en-GB' || language === 'en-US' ? language : 'ar';
   const effectiveStudentName = studentName || (isEn ? 'Student' : 'طالب');
 
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const isAutoSelected =
-    !selectedFrame ||
-    selectedFrame === 'auto' ||
-    selectedFrame === 'none' ||
-    selectedFrame === 'default';
-
-  const normalizedManualKey = !isAutoSelected
-    ? normalizeManualOrLegacyFrame(selectedFrame)
-    : null;
-
-  const currentFrameKey: AchievementFrame = isAutoSelected
-    ? 'auto'
-    : normalizedManualKey || 'auto';
-
-  const activeFrameInfo: FrameInfoItem =
-    ACHIEVEMENT_FRAME_INFO[currentFrameKey] || ACHIEVEMENT_FRAME_INFO.auto;
+  const normalizedManual =
+    selectedAvatarId && selectedAvatarId !== 'auto'
+      ? normalizeManualAvatarId(selectedAvatarId)
+      : null;
+  const isAutoSelected = !normalizedManual;
+  const currentValue: 'auto' | StudentAvatarId = normalizedManual || 'auto';
 
   const liveProgression = getStudentProgression(studentId || 'temp');
-  const autoPreviewLabel = isEn
-    ? `${liveProgression.frameDef.shortLabelEn} · ${liveProgression.totalXp} XP`
-    : `${liveProgression.frameDef.shortLabelAr} · ${liveProgression.totalXp} نقطة`;
+  const autoResolvedAvatar = resolveStudentAvatar(
+    { id: studentId || 'temp', avatarMode: 'auto', avatarId: 'auto' },
+    'auto'
+  );
+  const activeAvatarDef = normalizedManual
+    ? resolveStudentAvatar({
+        id: studentId || 'temp',
+        avatarMode: 'manual',
+        avatarId: normalizedManual,
+      })
+    : autoResolvedAvatar;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
@@ -96,7 +63,6 @@ export const AchievementFrameSelector: React.FC<AchievementFrameSelectorProps> =
         setIsOpen(false);
       }
     }
-
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setIsOpen(false);
@@ -116,25 +82,29 @@ export const AchievementFrameSelector: React.FC<AchievementFrameSelectorProps> =
     };
   }, [isOpen]);
 
-  const handleSelect = (frameId: AchievementFrame) => {
-    onSelectFrame(frameId);
+  const handleSelect = (value: 'auto' | StudentAvatarId) => {
+    onSelectAvatar(value);
     setIsOpen(false);
   };
 
   return (
     <div ref={containerRef} className={`relative space-y-1.5 ${className}`}>
-      {/* Field Label Header */}
       <div className="flex items-center justify-between gap-2">
         <label className="font-bold text-navy text-xs sm:text-sm flex items-center gap-1.5">
           <AppIcon name="award" size={14} className="text-navy" />
-          <span>{isEn ? 'Level & Avatar Frame' : 'إطار المستوى والتميز'}</span>
+          <span>{isEn ? 'Student Level & Avatar' : 'أفاتار ومستوى الطالب'}</span>
         </label>
         <span className="text-[11px] font-semibold text-slate tabular-nums">
-          {isAutoSelected ? autoPreviewLabel : activeFrameInfo.tierLabel[langKey]}
+          {isAutoSelected
+            ? isEn
+              ? `${autoResolvedAvatar.shortLabelEn} · ${liveProgression.totalXp} XP`
+              : `${autoResolvedAvatar.shortLabelAr} · ${liveProgression.totalXp} نقطة`
+            : isEn
+            ? activeAvatarDef.shortLabelEn
+            : activeAvatarDef.shortLabelAr}
         </span>
       </div>
 
-      {/* Compact Selector Trigger Button */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -154,21 +124,33 @@ export const AchievementFrameSelector: React.FC<AchievementFrameSelectorProps> =
                 name: effectiveStudentName,
                 avatarColor,
                 profilePhoto,
-                avatarFrameMode: isAutoSelected ? 'auto' : 'manual',
-                achievementFrame: currentFrameKey,
+                profilePhotoFileId,
+                avatarId: currentValue,
+                avatarMode: isAutoSelected ? 'auto' : 'manual',
               }}
-              achievementFrame={currentFrameKey}
+              avatarId={currentValue}
               size="sm"
-              showFrame={true}
             />
           </div>
 
           <div className="min-w-0">
             <p className="text-xs sm:text-sm font-bold text-navy truncate">
-              {activeFrameInfo.name[langKey]}
+              {isAutoSelected
+                ? isEn
+                  ? `Auto by Level (${autoResolvedAvatar.nameEn})`
+                  : `تلقائي حسب المستوى (${autoResolvedAvatar.nameAr})`
+                : isEn
+                ? activeAvatarDef.titleEn
+                : activeAvatarDef.titleAr}
             </p>
             <p className="text-[11px] text-slate truncate">
-              {activeFrameInfo.desc[langKey]}
+              {isAutoSelected
+                ? isEn
+                  ? 'Starts at Level 1 and upgrades automatically to Level 12 MAX'
+                  : 'يبدأ من المستوى 1 ويتطور تلقائياً حتى المستوى 12 الأقصى'
+                : isEn
+                ? activeAvatarDef.descEn
+                : activeAvatarDef.descAr}
             </p>
           </div>
         </div>
@@ -182,32 +164,85 @@ export const AchievementFrameSelector: React.FC<AchievementFrameSelectorProps> =
         </div>
       </button>
 
-      {/* Dropdown Popover */}
       {isOpen && (
         <div
           role="listbox"
-          aria-label={isEn ? 'Select Student Level Frame' : 'اختر إطار مستوى الطالب'}
+          aria-label={isEn ? 'Select Student Avatar' : 'اختر أفاتار الطالب'}
           className="absolute z-50 start-0 end-0 mt-1.5 p-1.5 rounded-2xl bg-page border border-line shadow-2xl space-y-1 max-h-80 overflow-y-auto animate-in fade-in zoom-in-95 duration-150"
         >
           <div className="px-3 py-1.5 border-b border-line flex items-center justify-between text-[11px] font-bold text-slate">
-            <span>{isEn ? 'Level 1 to Level MAX Progression' : 'تدرج المستويات (من المستوى 1 حتى MAX)'}</span>
+            <span>{isEn ? 'Level 1 to Level 12 MAX Progression' : 'تدرج المستويات (من 1 حتى 12 MAX)'}</span>
             <span className="text-[10px] text-slate/80 tabular-nums">
-              {isEn ? '10 Levels' : '10 مستويات'}
+              {isEn ? '12 Avatars' : '12 أفاتار'}
             </span>
           </div>
 
-          {SELECTABLE_FRAMES.map((frameId) => {
-            const info = ACHIEVEMENT_FRAME_INFO[frameId] || ACHIEVEMENT_FRAME_INFO.auto;
-            const isSelected = isFrameActive(frameId, currentFrameKey);
-            const isOptionAuto = frameId === 'auto';
+          <button
+            type="button"
+            role="option"
+            aria-selected={isAutoSelected}
+            onClick={() => handleSelect('auto')}
+            className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-start transition-all cursor-pointer frame-dropdown-option ${
+              isAutoSelected
+                ? 'bg-mint-soft border-navy ring-1 ring-navy/30 shadow-xs frame-dropdown-option-active'
+                : 'bg-page border-transparent hover:border-line hover:bg-mint-soft/30'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="shrink-0 w-12 h-11 flex items-center justify-center">
+                <StudentAvatar
+                  student={{
+                    id: studentId || 'temp',
+                    name: effectiveStudentName,
+                    avatarColor,
+                    profilePhoto,
+                    profilePhotoFileId,
+                    avatarId: 'auto',
+                    avatarMode: 'auto',
+                  }}
+                  avatarId="auto"
+                  size="sm"
+                />
+              </div>
 
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-xs sm:text-sm font-black text-navy truncate">
+                    {isEn ? 'Auto by Level & Behavior' : 'تلقائي حسب المستوى والسلوك'}
+                  </span>
+                  <span aria-hidden="true" className="text-slate/50 text-xs shrink-0">
+                    ·
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate shrink-0 tabular-nums">
+                    {isEn ? autoResolvedAvatar.shortLabelEn : autoResolvedAvatar.shortLabelAr}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate line-clamp-1 leading-snug">
+                  {isEn ? autoResolvedAvatar.nameEn : autoResolvedAvatar.nameAr}
+                </p>
+              </div>
+            </div>
+
+            <div className="shrink-0 flex items-center justify-center">
+              {isAutoSelected ? (
+                <div className="w-6 h-6 rounded-full bg-navy text-white flex items-center justify-center shadow-xs">
+                  <AppIcon name="check" size={13} weight="bold" />
+                </div>
+              ) : (
+                <div className="w-5 h-5 rounded-full border border-line" />
+              )}
+            </div>
+          </button>
+
+          {ORDERED_STUDENT_AVATARS.map((av) => {
+            const isSelected = currentValue === av.id;
             return (
               <button
-                key={frameId}
+                key={av.id}
                 type="button"
                 role="option"
                 aria-selected={isSelected}
-                onClick={() => handleSelect(frameId)}
+                onClick={() => handleSelect(av.id)}
                 className={`w-full flex items-center justify-between gap-3 p-2.5 rounded-xl border text-start transition-all cursor-pointer frame-dropdown-option ${
                   isSelected
                     ? 'bg-mint-soft border-navy ring-1 ring-navy/30 shadow-xs frame-dropdown-option-active'
@@ -222,29 +257,29 @@ export const AchievementFrameSelector: React.FC<AchievementFrameSelectorProps> =
                         name: effectiveStudentName,
                         avatarColor,
                         profilePhoto,
-                        avatarFrameMode: isOptionAuto ? 'auto' : 'manual',
-                        achievementFrame: frameId,
+                        profilePhotoFileId,
+                        avatarId: av.id,
+                        avatarMode: 'manual',
                       }}
-                      achievementFrame={frameId}
+                      avatarId={av.id}
                       size="sm"
-                      showFrame={true}
                     />
                   </div>
 
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="text-xs sm:text-sm font-black text-navy truncate">
-                        {info.name[langKey]}
+                        {isEn ? av.nameEn : av.nameAr}
                       </span>
                       <span aria-hidden="true" className="text-slate/50 text-xs shrink-0">
                         ·
                       </span>
                       <span className="text-[11px] font-semibold text-slate shrink-0 tabular-nums">
-                        {isOptionAuto ? autoPreviewLabel : info.tierLabel[langKey]}
+                        {isEn ? av.shortLabelEn : av.shortLabelAr}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate line-clamp-1 leading-snug">
-                      {info.desc[langKey]}
+                      {isEn ? av.descEn : av.descAr}
                     </p>
                   </div>
                 </div>

@@ -3,10 +3,9 @@ import { StatusBadge } from './ui/StatusBadge';
 import { ScreenHeader } from './ui/ScreenHeader';
 import { Student, Group, Attendance, Session, Enrollment, ActiveTab, Payment } from '../types';
 import { db } from '../utils/storage';
-import { Avatar } from './ui/Avatar';
 import { StudentAvatar } from './StudentAvatar';
-import { getStudentFrameCardTheme, FrameCornerWatermark } from '../utils/frameTheme';
-import { getStudentProgression } from '../utils/studentProgression';
+import { getStudentFrameCardTheme, AvatarCardBackground } from '../utils/frameTheme';
+import { getStudentProgression, resolveStudentAvatar } from '../utils/studentProgression';
 import { getLocalizedStageName } from '../utils/stages';
 import { useTranslation } from '../utils/i18n';
 import { AppIcon } from './ui/AppIcon';
@@ -881,6 +880,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
                 // Frame theme & live progression derived from student's level and behavior
                 const progression = getStudentProgression(student);
+                const studentAvatarDef = resolveStudentAvatar(student);
                 const frameTheme = getStudentFrameCardTheme(student);
                 const hasAchievementFrame = Boolean(frameTheme);
 
@@ -926,11 +926,15 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                 const levelMetaLabel = isEn
                   ? progression.frameDef.shortLabelEn
                   : progression.frameDef.shortLabelAr;
+                const avatarMetaLabel = isEn
+                  ? studentAvatarDef.nameEn
+                  : studentAvatarDef.nameAr;
                 const standingLabel = isEn
                   ? progression.behaviorStandingEn
                   : progression.behaviorStandingAr;
 
                 const metaText = [
+                  avatarMetaLabel,
                   levelMetaLabel,
                   standingLabel,
                   serviceLabel,
@@ -1024,10 +1028,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                       isStudentArchived ? 'opacity-70' : ''
                     } ${isSelected ? 'ring-2 ring-navy' : ''}`}
                   >
-                    {/* Subtle frame corner watermark */}
-                    {frameTheme && (
-                      <FrameCornerWatermark patternType={frameTheme.patternType} />
-                    )}
+                    {/* Avatar-based corner background artwork */}
+                    <AvatarCardBackground student={student} />
 
                     <div className="relative z-10 flex items-center justify-between gap-3">
                       {/* Start: Selection Checkbox (if in mode) + 48px Avatar + Name + Alert Indicator + Meta line */}

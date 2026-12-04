@@ -32,6 +32,7 @@ import {
 import { getAppLanguage } from './i18n';
 import { parseLocalDateStr, toLocalISODate } from './localDate';
 import { isHapticsEnabled, triggerLightHaptic } from './haptics';
+import { formatCairoDateTimeLabel, resolveStudentReminder } from './studentReminders';
 
 // ============================================================================
 // STORAGE KEYS & CONSTANTS
@@ -893,6 +894,14 @@ function scheduleNearestForegroundWebTimer(
     if (activeSessionUser !== userId) return;
 
     firedForegroundKeys.add(next.item.fingerprint);
+    const isStudentReminder = next.item.extra?.type === 'student_reminder';
+    if (isStudentReminder && next.item.extra?.reminderId) {
+      db.markStudentReminderNotified(
+        String(next.item.extra.reminderId),
+        new Date().toISOString(),
+        userId
+      );
+    }
     dispatchImmediateDeviceNotification({
       idKey: next.item.key,
       title: next.item.title,
@@ -901,6 +910,7 @@ function scheduleNearestForegroundWebTimer(
       priority: 'high',
       extra: next.item.extra,
       userId,
+      bypassQuietHours: isStudentReminder,
     }).catch(() => {});
 
     bumpNotificationRevision();
@@ -958,6 +968,8 @@ export function computeDesiredScheduledNotifications(options?: {
   const enrollmentsById = new Map(enrollments.map((e) => [e.id, e]));
   const sessions = db.getSessions(uid);
   const allAttendance = db.getAttendance(uid);
+  const privateLessons = db.getPrivateLessons(uid);
+  const studentReminders = db.getStudentReminders(uid);
   const channelId = getChannelIdForSettings(settings);
 
   const attendanceBySessionId = new Map<string, Attendance[]>();
@@ -967,6 +979,7 @@ export function computeDesiredScheduledNotifications(options?: {
     else attendanceBySessionId.set(att.sessionId, [att]);
   }
 
+  const desiredStudentReminders: ScheduledNotificationRecord[] = [];
   const desired: ScheduledNotificationRecord[] = [];
   const usedNumericIds = new Set<number>();
 
@@ -1403,8 +1416,147 @@ export function computeDesiredScheduledNotifications(options?: {
     }
   }
 
+  // 3. Personal Student Reminders (Mode A: fixed date/time, Mode B: next actual upcoming lesson)
+  for (const rem of studentReminders) {
+    if (rem.status !== 'pending' || rem.notifiedAt) continue;
+    const stu = studentsById.get(rem.studentId);
+    if (!stu) continue;
+
+    const resolved = resolveStudentReminder(rem, {
+      student: stu,
+      groups,
+      enrollments,
+      sessions,
+      privateLessons,
+      now,
+    });
+    if (!resolved.triggerDate || !resolved.triggerAtIso) continue;
+    if (resolved.triggerDate.getTime() <= nowMs + 1500) continue;
+
+    const key = `stu_rem_${rem.id}`;
+    const title = isEn ? `Classy Reminder — ${stu.name}` : `تنبيه Classy — ${stu.name}`;
+    const body = rem.notes ? `${rem.title} · ${rem.notes}` : rem.title;
+    const fingerprint = `${resolved.triggerAtIso}|${title}|${body}|${channelId}|${rem.scheduleMode}`;
+
+    desiredStudentReminders.push({
+      key,
+      numericId: allocateNumericId(key),
+      fingerprint,
+      triggerAt: resolved.triggerAtIso,
+      category: 'lesson_reminders',
+      title,
+      body,
+      extra: {
+        type: 'student_reminder',
+        reminderId: rem.id,
+        studentId: rem.studentId,
+        studentName: stu.name,
+        reminderTitle: rem.title,
+        actionType: 'open_student',
+        targetTab: 'students',
+      },
+    });
+  }
+
+  desiredStudentReminders.sort((a, b) => a.triggerAt.localeCompare(b.triggerAt));
   desired.sort((a, b) => a.triggerAt.localeCompare(b.triggerAt));
-  return desired.slice(0, MAX_SCHEDULED_LOCAL_NOTIFICATIONS);
+
+  // Reserve slots for explicit student reminders first so recurring classes cannot crowd them out
+  const reservedStudentSlots = desiredStudentReminders.slice(0, MAX_SCHEDULED_LOCAL_NOTIFICATIONS);
+  const remainingCap = Math.max(0, MAX_SCHEDULED_LOCAL_NOTIFICATIONS - reservedStudentSlots.length);
+  const combined = [...reservedStudentSlots, ...desired.slice(0, remainingCap)];
+  combined.sort((a, b) => a.triggerAt.localeCompare(b.triggerAt));
+  return combined;
+}
+
+export async function dispatchDueStudentReminders(options?: {
+  userId?: string;
+  isEn?: boolean;
+  now?: Date;
+}): Promise<number> {
+  const uid = resolveUserId(options?.userId);
+  const settings = normalizeNotificationSettings(db.getNotificationSettings(uid));
+  if (!settings.enableNotifications || !settings.enableMobileNotifications) {
+    return 0;
+  }
+
+  const isEn = options?.isEn ?? getAppLanguage().startsWith('en');
+  const now = options?.now || new Date();
+  const reminders = db.getStudentReminders(uid);
+  if (reminders.length === 0) return 0;
+
+  const studentsById = new Map(
+    db
+      .getStudents(uid)
+      .filter((s) => s.status !== 'archived')
+      .map((s) => [s.id, s])
+  );
+  const groups = db.getGroups(uid);
+  const enrollments = db.getEnrollments(uid);
+  const sessions = db.getSessions(uid);
+  const privateLessons = db.getPrivateLessons(uid);
+  const registry = getScheduledRegistry(uid);
+  let dispatched = 0;
+
+  for (const rem of reminders) {
+    if (rem.status !== 'pending' || rem.notifiedAt) continue;
+    const stu = studentsById.get(rem.studentId);
+    if (!stu) continue;
+
+    const resolved = resolveStudentReminder(rem, {
+      student: stu,
+      groups,
+      enrollments,
+      sessions,
+      privateLessons,
+      now,
+    });
+    if (resolved.displayStatus !== 'overdue' || !resolved.triggerDate) continue;
+
+    const dedupeKey = `due_stu_rem_${rem.id}`;
+    if (firedForegroundKeys.has(dedupeKey)) continue;
+
+    // On native Android/iOS, avoid duplicate popups right as an OS-scheduled trigger lands
+    const scheduledRec = registry[`stu_rem_${rem.id}`];
+    if (
+      isNativeNotificationPlatform() &&
+      scheduledRec &&
+      now.getTime() - resolved.triggerDate.getTime() < 60 * 1000
+    ) {
+      continue;
+    }
+
+    firedForegroundKeys.add(dedupeKey);
+    const nowIso = now.toISOString();
+    const title = isEn ? `Classy Reminder — ${stu.name}` : `تنبيه Classy — ${stu.name}`;
+    const body = rem.notes ? `${rem.title} · ${rem.notes}` : rem.title;
+
+    db.markStudentReminderNotified(rem.id, nowIso, uid);
+    await dispatchImmediateDeviceNotification({
+      idKey: `stu_rem_${rem.id}`,
+      title,
+      body,
+      category: 'lesson_reminders',
+      priority: 'high',
+      bypassQuietHours: true,
+      userId: uid,
+      extra: {
+        type: 'student_reminder',
+        reminderId: rem.id,
+        studentId: rem.studentId,
+        studentName: stu.name,
+        reminderTitle: rem.title,
+        actionType: 'open_student',
+        targetTab: 'students',
+      },
+    });
+    dispatched++;
+  }
+
+  if (dispatched > 0) {
+    bumpNotificationRevision();
+  }
+  return dispatched;
 }
 
 function countUnrecordedLessonsOnDate(
@@ -3161,6 +3313,66 @@ export function evaluateNotifications(params?: {
   }
 
   // -------------------------------------------------------------------------
+  // CATEGORY F2: DUE STUDENT-SPECIFIC REMINDERS (تنبيهات الطالب)
+  // -------------------------------------------------------------------------
+  const studentRemindersList = db.getStudentReminders(uid);
+  if (studentRemindersList.length > 0) {
+    const privateLessons = db.getPrivateLessons(uid);
+    for (const rem of studentRemindersList) {
+      if (rem.status !== 'pending') continue;
+      const stu = activeStudentsById.get(rem.studentId);
+      if (!stu) continue;
+      const resolved = resolveStudentReminder(rem, {
+        student: stu,
+        groups,
+        enrollments,
+        sessions,
+        privateLessons,
+        now,
+      });
+      if (resolved.displayStatus !== 'overdue') continue;
+
+      const id = `notif_stu_rem_${rem.id}`;
+      const state = states[id];
+      const isDismissed = Boolean(state?.isDismissed);
+      if (isDismissed && !includeResolved) continue;
+
+      const createdAt = getOrRecordCreatedAt(id, resolved.triggerAtIso || rem.createdAt || nowIso);
+      const whenLabel = resolved.targetDateStr
+        ? formatCairoDateTimeLabel(resolved.targetDateStr, resolved.targetTimeStr, isEn)
+        : '';
+
+      results.push({
+        id,
+        category: 'lesson_reminders',
+        type: 'student_reminder',
+        priority: 'high',
+        status: isDismissed ? 'dismissed' : 'active',
+        isRead: Boolean(state?.isRead),
+        title: isEn ? `Classy Reminder — ${stu.name}` : `تنبيه Classy — ${stu.name}`,
+        description: [
+          rem.title,
+          rem.notes ? rem.notes : '',
+          whenLabel ? `(${whenLabel})` : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        badge: isEn ? 'Student Reminder' : 'تنبيه الطالب',
+        studentId: rem.studentId,
+        studentName: stu.name,
+        studentPhone: stu.phone,
+        parentPhone: stu.parentPhone,
+        parentRelation: stu.parentRelation,
+        date: resolved.targetDateStr || undefined,
+        timeStr: resolved.targetTimeStr || undefined,
+        targetTab: 'students',
+        actionType: 'open_student',
+        createdAt,
+      });
+    }
+  }
+
+  // -------------------------------------------------------------------------
   // CATEGORY G: SYSTEM & OS PERMISSION ALERTS (RECOVERABLE, NON-NAGGING)
   // -------------------------------------------------------------------------
   if (
@@ -3322,8 +3534,19 @@ export async function initNotificationSystem(
   if (isNativeNotificationPlatform()) {
     try {
       await LocalNotifications.removeAllListeners();
+      await LocalNotifications.addListener('localNotificationReceived', (notification) => {
+        const extra = (notification?.extra || {}) as Record<string, any>;
+        if (extra?.type === 'student_reminder' && extra?.reminderId) {
+          db.markStudentReminderNotified(String(extra.reminderId), new Date().toISOString(), uid);
+          bumpNotificationRevision();
+        }
+      });
       await LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
         const extra = (event?.notification?.extra || {}) as Record<string, any>;
+        if (extra?.type === 'student_reminder' && extra?.reminderId) {
+          db.markStudentReminderNotified(String(extra.reminderId), new Date().toISOString(), uid);
+          bumpNotificationRevision();
+        }
         if (onNotificationTapped) {
           onNotificationTapped(extra);
         }
@@ -3339,6 +3562,7 @@ export async function initNotificationSystem(
   }
 
   await reconcileScheduledNotifications({ userId: uid });
+  await dispatchDueStudentReminders({ userId: uid }).catch(() => 0);
 }
 
 // Automatically connect storage domain mutations to the centralized notification service
