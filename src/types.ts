@@ -86,10 +86,37 @@ export interface StudentBehaviorLog {
   revision?: number;
 }
 
+// Student-specific Personal Reminders
+export type StudentReminderScheduleMode = 'fixed' | 'next_lesson';
+export type StudentReminderStatus = 'pending' | 'completed';
+
+export interface StudentReminder {
+  id: string;
+  userId?: string;
+  studentId: string;
+  title: string;
+  notes?: string;
+  scheduleMode: StudentReminderScheduleMode;
+  targetDate?: string;
+  targetTime?: string;
+  scheduledAt?: string;
+  status: StudentReminderStatus;
+  completedAt?: string | null;
+  notifiedAt?: string | null;
+  lastResolvedLessonDate?: string;
+  lastResolvedLessonTime?: string;
+  lastResolvedLessonGroupId?: string;
+  lastResolvedLessonGroupName?: string;
+  lastResolvedIsPrivate?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+  revision?: number;
+}
+
 // Deletion Tombstone for synchronization across devices and Cloud
 export interface DeletionTombstone {
   id: string;
-  entityType: 'student' | 'group' | 'enrollment' | 'privateLesson' | 'session' | 'attendance' | 'payment' | 'monthlyInvoice' | 'creditLog' | 'homeworkAssignment' | 'homeworkTest' | 'behaviorLog' | 'any';
+  entityType: 'student' | 'group' | 'enrollment' | 'privateLesson' | 'session' | 'attendance' | 'payment' | 'monthlyInvoice' | 'creditLog' | 'homeworkAssignment' | 'homeworkTest' | 'behaviorLog' | 'studentReminder' | 'any';
   deletedAt: string;
   userId?: string;
 }
@@ -793,6 +820,7 @@ export interface UserAccountDataPackage {
   monthlyInvoices?: any[];
   creditLogs?: SessionCreditLog[];
   behaviorLogs?: StudentBehaviorLog[];
+  studentReminders?: StudentReminder[];
   homeworkTests?: HomeworkTest[];
   homeworkAssignments?: HomeworkAssignment[];
   homeworkQuestionResults?: HomeworkQuestionResult[];
@@ -807,6 +835,7 @@ export interface UserAccountDataPackage {
     payments?: string[];
     creditLogs?: string[];
     behaviorLogs?: string[];
+    studentReminders?: string[];
     homeworkTests?: string[];
     homeworkAssignments?: string[];
   };
@@ -899,7 +928,8 @@ export type SyncEntityType =
   | 'homeworkQuestionResult'
   | 'monthlyInvoice'
   | 'teacherProfile'
-  | 'systemReset';
+  | 'systemReset'
+  | 'studentReminder';
 
 export type SyncOutboxOpType = 'upsert' | 'delete' | 'profile' | 'reset';
 export type SyncOutboxStatus = 'pending' | 'syncing' | 'synced' | 'failed';
@@ -1108,6 +1138,7 @@ export type NotificationType =
   | 'package_one_remaining'
   | 'package_almost_due'
   | 'finished_package'
+  | 'student_reminder'
   | 'low_credit'
   | 'financial_follow_up'
   | 'incomplete_record'

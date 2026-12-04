@@ -22,6 +22,7 @@ import { AppIcon, AppIconName } from './ui/AppIcon';
 import { StudentAvatar } from './StudentAvatar';
 import { getStudentProgression } from '../utils/studentProgression';
 import { triggerLightHaptic, triggerSuccessHaptic, triggerSelectionHaptic } from '../utils/haptics';
+import { StudentRemindersSection } from './StudentRemindersSection';
 
 export interface PrivateClassIntakeResult {
   sessionUnits?: number;
@@ -1116,6 +1117,9 @@ export const PrivateClassIntakeModal: React.FC<PrivateClassIntakeModalProps> = (
             className="classy-textarea"
           />
         </div>
+
+        {/* تنبيهات الطالب — Very bottom section */}
+        <StudentRemindersSection student={student} isEn={isEn} />
       </div>
     </BottomSheet>
   );

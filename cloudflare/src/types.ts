@@ -212,6 +212,7 @@ export interface BackupRecordCounts {
   payments: number;
   creditLogs: number;
   behaviorLogs: number;
+  studentReminders: number;
   homeworkTests: number;
   homeworkAssignments: number;
   homeworkQuestionResults: number;
@@ -240,6 +241,7 @@ export interface TeacherBackupSnapshot {
   payments: any[];
   creditLogs: any[];
   behaviorLogs: any[];
+  studentReminders: any[];
   homeworkTests: any[];
   homeworkAssignments: any[];
   homeworkQuestionResults: any[];

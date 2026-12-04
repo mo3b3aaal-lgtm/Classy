@@ -74,6 +74,7 @@ const PROTECTED_PRIMARY_PREFIXES = [
   'tm_v2_payments',
   'tm_v2_session_credit_logs',
   'tm_v2_student_behavior_logs',
+  'tm_v2_student_reminders',
   'tm_v2_homework_tests',
   'tm_v2_homework_assignments',
   'tm_v2_homework_question_results',
