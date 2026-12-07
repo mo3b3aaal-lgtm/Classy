@@ -1677,7 +1677,6 @@ export default function App() {
             onTabChange={handleTabChange}
             onOpenQuickAdd={handleOpenQuickAdd}
             isQuickAddOpen={isQuickAddOpen}
-            teacherProfile={teacherProfile}
           />
         )}
 
