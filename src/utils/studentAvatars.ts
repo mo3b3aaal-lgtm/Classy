@@ -34,7 +34,7 @@ export const STUDENT_AVATAR_DEFINITIONS: Record<StudentAvatarTier, StudentAvatar
     id: 'avatar_1',
     frameId: 'avatar_1',
     assetSrc: '/assets/avatars/avatar-1.png',
-    holeClass: 'left-[50.00%] top-[42.81%] w-[53.62%] h-[48.83%]',
+    holeClass: 'left-[50.00%] top-[42.71%] w-[57.99%] h-[56.32%]',
     minXp: 0,
     nextLevelXp: 45,
     isMax: false,
