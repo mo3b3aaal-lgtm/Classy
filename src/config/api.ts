@@ -11,12 +11,19 @@ const envWorkerUrl =
     ? String((import.meta as any).env.VITE_CLOUDFLARE_WORKER_URL).trim().replace(/\/+$/, '')
     : '';
 
+/**
+ * Deployed Classy API (Cloudflare Workers + D1 + R2). VITE_CLOUDFLARE_WORKER_URL
+ * still wins when it is set at build time; this default keeps packaged builds
+ * (Android APK) and static deployments pointing at the live backend.
+ */
+export const DEFAULT_PRODUCTION_WORKER_URL = 'https://classy-api.classy-center.workers.dev';
+
 export const CLOUD_CONFIG = {
   provider: 'cloudflare-workers-d1-r2' as const,
   serviceName: 'classy-api',
   d1DatabaseName: 'classy-db',
   r2BucketName: 'classy-files',
-  permanentProductionUrl: envWorkerUrl,
+  permanentProductionUrl: envWorkerUrl || DEFAULT_PRODUCTION_WORKER_URL,
 };
 
 const STORAGE_KEY_CUSTOM_API_URL = 'tm_custom_api_base_url';
