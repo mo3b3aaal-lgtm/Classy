@@ -4,7 +4,6 @@ import {
   ResolvableAvatarStudent,
   resolveStudentAvatar,
 } from './studentProgression';
-import { STUDENT_AVATAR_DEFINITIONS } from './studentAvatars';
 
 export interface FrameCardTheme {
   frameKey: StudentAvatarId;
@@ -26,10 +25,111 @@ type StudentCardThemeInput =
   | null
   | undefined;
 
+type CardTint = Pick<FrameCardTheme, 'cardBgClass' | 'cardBorderClass' | 'pillClass' | 'glowColor'>;
+
+/**
+ * One card tint per level from Level 4 up, each picked from the dominant colour of
+ * that level's frame artwork so the card picks up the same wash as the frame it shows.
+ * The class shape and the alpha values are identical across levels; only the hue
+ * changes. Levels 1-3 stay on the calm default Harbor Mint surface.
+ */
+const LEVEL_CARD_TINTS: Record<number, CardTint> = {
+  // Level 4 — gold and teal frame, teal plumage
+  4: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#F0FDFA]/95 via-white/95 to-[#CCFBF1]/65 dark:from-[#163B38] dark:via-[#122338] dark:to-[#1B4B47]',
+    cardBorderClass:
+      'border-[#99F6E4] hover:border-[#5EEAD4] dark:border-[#2DD4BF]/45 dark:hover:border-[#5EEAD4]/70 shadow-xs',
+    pillClass:
+      'bg-[#F0FDFA] border-[#99F6E4] text-[#0F766E] dark:bg-[#1C403D] dark:border-[#2DD4BF]/50 dark:text-[#99F6E4]',
+    glowColor: 'rgba(15, 118, 110, 0.32)',
+  },
+  // Level 5 — rose-pink crystal plumage
+  5: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#FDF2F8]/95 via-white/95 to-[#FCE7F3]/65 dark:from-[#3B1625] dark:via-[#122338] dark:to-[#4B1B2E]',
+    cardBorderClass:
+      'border-[#FBCFE8] hover:border-[#F9A8D4] dark:border-[#F472B6]/45 dark:hover:border-[#F9A8D4]/70 shadow-xs',
+    pillClass:
+      'bg-[#FDF2F8] border-[#FBCFE8] text-[#BE185D] dark:bg-[#401C2A] dark:border-[#F472B6]/50 dark:text-[#FBCFE8]',
+    glowColor: 'rgba(190, 24, 93, 0.32)',
+  },
+  // Level 6 — golden horizon
+  6: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#FFFDF5]/95 via-white/95 to-[#FEF3C7]/60 dark:from-[#2B2212]/95 dark:via-[#142336]/95 dark:to-[#332611]/90',
+    cardBorderClass:
+      'border-[#FDE68A] hover:border-[#FCD34D] dark:border-[#F59E0B]/45 dark:hover:border-[#FBBF24]/70 shadow-xs',
+    pillClass:
+      'bg-[#FFFDF5] border-[#FDE68A] text-[#B45309] dark:bg-[#362812] dark:border-[#F59E0B]/50 dark:text-[#FDE68A]',
+    glowColor: 'rgba(245, 158, 11, 0.32)',
+  },
+  // Level 7 — violet plumage over silver
+  7: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#F5F3FF]/95 via-white/95 to-[#EDE9FE]/65 dark:from-[#21163B] dark:via-[#122338] dark:to-[#291B4B]',
+    cardBorderClass:
+      'border-[#DDD6FE] hover:border-[#C4B5FD] dark:border-[#A78BFA]/45 dark:hover:border-[#C4B5FD]/70 shadow-xs',
+    pillClass:
+      'bg-[#F5F3FF] border-[#DDD6FE] text-[#6D28D9] dark:bg-[#271C40] dark:border-[#A78BFA]/50 dark:text-[#DDD6FE]',
+    glowColor: 'rgba(109, 40, 217, 0.32)',
+  },
+  // Level 8 — crimson plumage
+  8: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#FFF1F2]/95 via-white/95 to-[#FFE4E6]/60 dark:from-[#2D1322]/95 dark:via-[#142336]/95 dark:to-[#3A162B]/90',
+    cardBorderClass:
+      'border-[#FECDD3] hover:border-[#FDA4AF] dark:border-[#FB7185]/45 dark:hover:border-[#FDA4AF]/70 shadow-xs',
+    pillClass:
+      'bg-[#FFF1F2] border-[#FECDD3] text-[#BE123C] dark:bg-[#3B1729] dark:border-[#FB7185]/50 dark:text-[#FECDD3]',
+    glowColor: 'rgba(225, 29, 72, 0.3)',
+  },
+  // Level 9 — deep purple plumage
+  9: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#FAF5FF]/95 via-white/95 to-[#F3E8FF]/65 dark:from-[#2A163B] dark:via-[#122338] dark:to-[#351B4B]',
+    cardBorderClass:
+      'border-[#E9D5FF] hover:border-[#D8B4FE] dark:border-[#C084FC]/45 dark:hover:border-[#D8B4FE]/70 shadow-xs',
+    pillClass:
+      'bg-[#FAF5FF] border-[#E9D5FF] text-[#7E22CE] dark:bg-[#2F1C40] dark:border-[#C084FC]/50 dark:text-[#E9D5FF]',
+    glowColor: 'rgba(126, 34, 206, 0.32)',
+  },
+  // Level 10 — plum and magenta
+  10: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#FDF4FF]/95 via-white/95 to-[#FAE8FF]/65 dark:from-[#36163B] dark:via-[#122338] dark:to-[#451B4B]',
+    cardBorderClass:
+      'border-[#F5D0FE] hover:border-[#F0ABFC] dark:border-[#E879F9]/45 dark:hover:border-[#F0ABFC]/70 shadow-xs',
+    pillClass:
+      'bg-[#FDF4FF] border-[#F5D0FE] text-[#A21CAF] dark:bg-[#3B1C40] dark:border-[#E879F9]/50 dark:text-[#F5D0FE]',
+    glowColor: 'rgba(162, 28, 175, 0.32)',
+  },
+  // Level 11 — lavender plumage over silver
+  11: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#EEF2FF]/95 via-white/95 to-[#E0E7FF]/65 dark:from-[#18163B] dark:via-[#122338] dark:to-[#1D1B4B]',
+    cardBorderClass:
+      'border-[#C7D2FE] hover:border-[#A5B4FC] dark:border-[#818CF8]/45 dark:hover:border-[#A5B4FC]/70 shadow-xs',
+    pillClass:
+      'bg-[#EEF2FF] border-[#C7D2FE] text-[#4338CA] dark:bg-[#1D1C40] dark:border-[#818CF8]/50 dark:text-[#C7D2FE]',
+    glowColor: 'rgba(67, 56, 202, 0.32)',
+  },
+  // Level 12 — gold and azure
+  12: {
+    cardBgClass:
+      'bg-gradient-to-br from-[#EFF6FF]/95 via-white/95 to-[#DBEAFE]/65 dark:from-[#16203B] dark:via-[#122338] dark:to-[#1B284B]',
+    cardBorderClass:
+      'border-[#BFDBFE] hover:border-[#93C5FD] dark:border-[#60A5FA]/45 dark:hover:border-[#93C5FD]/70 shadow-xs',
+    pillClass:
+      'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8] dark:bg-[#1C2540] dark:border-[#60A5FA]/50 dark:text-[#BFDBFE]',
+    glowColor: 'rgba(29, 78, 216, 0.32)',
+  },
+};
+
 /**
  * Derives a subtle card accent theme for higher tiers (Level 4 -> Level 12 MAX)
- * derived strictly from the new 12-avatar collection, while keeping Levels 1–3
- * on the calm default Harbor Mint surface.
+ * from the frame artwork of that level, while keeping Levels 1-3 on the calm
+ * default Harbor Mint surface.
  */
 export function getStudentFrameCardTheme(input?: StudentCardThemeInput): FrameCardTheme | null {
   if (!input) return null;
@@ -40,81 +140,23 @@ export function getStudentFrameCardTheme(input?: StudentCardThemeInput): FrameCa
       : resolveStudentAvatar(null, input);
 
   const level = def.tier;
+  const tint = LEVEL_CARD_TINTS[level];
 
-  if (level <= 3) {
+  if (!tint) {
     return null;
   }
 
-  if (level === 4 || level === 10 || level === 12) {
-    return {
-      frameKey: def.id,
-      level,
-      nameAr: def.titleAr,
-      nameEn: def.titleEn,
-      tierAr: def.shortLabelAr,
-      tierEn: def.shortLabelEn,
-      cardBgClass:
-        'bg-gradient-to-br from-[#FAF5FF]/95 via-white/95 to-[#F3E8FF]/65 dark:from-[#23193E]/95 dark:via-[#122338]/95 dark:to-[#2C1D4B]/90',
-      cardBorderClass:
-        'border-[#E9D5FF] hover:border-[#D8B4FE] dark:border-[#C084FC]/45 dark:hover:border-[#D8B4FE]/70 shadow-xs',
-      pillClass:
-        'bg-[#FAF5FF] border-[#E9D5FF] text-[#7E22CE] dark:bg-[#2D1E4A] dark:border-[#C084FC]/50 dark:text-[#E9D5FF]',
-      glowColor: 'rgba(126, 34, 206, 0.32)',
-    };
-  }
-
-  if (level === 5 || level === 9 || level === 11) {
-    return {
-      frameKey: def.id,
-      level,
-      nameAr: def.titleAr,
-      nameEn: def.titleEn,
-      tierAr: def.shortLabelAr,
-      tierEn: def.shortLabelEn,
-      cardBgClass:
-        'bg-gradient-to-br from-[#F0F9FF]/95 via-white/95 to-[#E0F2FE]/65 dark:from-[#0F2942]/95 dark:via-[#112338]/95 dark:to-[#1E2E3B]/90',
-      cardBorderClass:
-        'border-[#BAE6FD] hover:border-[#7DD3FC] dark:border-[#38BDF8]/45 dark:hover:border-[#7DD3FC]/70 shadow-xs',
-      pillClass:
-        'bg-[#F0F9FF] border-[#BAE6FD] text-[#0369A1] dark:bg-[#0C2D48] dark:border-[#38BDF8]/45 dark:text-[#BAE6FD]',
-      glowColor: 'rgba(14, 165, 233, 0.34)',
-    };
-  }
-
-  if (level === 7 || level === 8) {
-    return {
-      frameKey: def.id,
-      level,
-      nameAr: def.titleAr,
-      nameEn: def.titleEn,
-      tierAr: def.shortLabelAr,
-      tierEn: def.shortLabelEn,
-      cardBgClass:
-        'bg-gradient-to-br from-[#FFF1F2]/95 via-white/95 to-[#FFE4E6]/60 dark:from-[#2D1322]/95 dark:via-[#142336]/95 dark:to-[#3A162B]/90',
-      cardBorderClass:
-        'border-[#FECDD3] hover:border-[#FDA4AF] dark:border-[#FB7185]/45 dark:hover:border-[#FDA4AF]/70 shadow-xs',
-      pillClass:
-        'bg-[#FFF1F2] border-[#FECDD3] text-[#BE123C] dark:bg-[#3B1729] dark:border-[#FB7185]/50 dark:text-[#FECDD3]',
-      glowColor: 'rgba(225, 29, 72, 0.3)',
-    };
-  }
-
-  // Level 6 — Solaris Cyan Wing (Golden Horizon)
-  const lv6 = STUDENT_AVATAR_DEFINITIONS[6];
   return {
-    frameKey: lv6.id,
-    level: 6,
-    nameAr: lv6.titleAr,
-    nameEn: lv6.titleEn,
-    tierAr: lv6.shortLabelAr,
-    tierEn: lv6.shortLabelEn,
-    cardBgClass:
-      'bg-gradient-to-br from-[#FFFDF5]/95 via-white/95 to-[#FEF3C7]/60 dark:from-[#2B2212]/95 dark:via-[#142336]/95 dark:to-[#332611]/90',
-    cardBorderClass:
-      'border-[#FDE68A] hover:border-[#FCD34D] dark:border-[#F59E0B]/45 dark:hover:border-[#FBBF24]/70 shadow-xs',
-    pillClass:
-      'bg-[#FFFDF5] border-[#FDE68A] text-[#B45309] dark:bg-[#362812] dark:border-[#F59E0B]/50 dark:text-[#FDE68A]',
-    glowColor: 'rgba(245, 158, 11, 0.32)',
+    frameKey: def.id,
+    level,
+    nameAr: def.titleAr,
+    nameEn: def.titleEn,
+    tierAr: def.shortLabelAr,
+    tierEn: def.shortLabelEn,
+    cardBgClass: tint.cardBgClass,
+    cardBorderClass: tint.cardBorderClass,
+    pillClass: tint.pillClass,
+    glowColor: tint.glowColor,
   };
 }
 
