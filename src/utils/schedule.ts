@@ -1031,8 +1031,18 @@ export function getScheduledClassesForDate(
       continue;
     }
 
+    // A group whose every enrollment is inactive today (vacation, not started
+    // yet, or already ended) must not appear in the schedule at all. A group
+    // with no enrollments still shows, so an empty group stays visible.
+    const groupHasOperationalEnrollment = groupEnrollments.some((enr) => {
+      const stu = activeStudentsMap.get(enr.studentId);
+      return Boolean(stu && isEnrollmentActiveOnDate(enr, parts.dateStr, stu));
+    });
+    const groupOperationalToday =
+      groupMeetsToday && (groupEnrollments.length === 0 || groupHasOperationalEnrollment);
+
     // Regular Study Group
-    if (groupMeetsToday) {
+    if (groupOperationalToday) {
         const groupTimes = getTimesForDayInGroup(group, canonicalTodayKey);
         const effectiveGroupTimes = groupTimes.length > 0 ? groupTimes : [group.scheduleTime || '16:00'];
 

@@ -447,6 +447,13 @@ export function buildFixedWeeklyTimetable({
         activeStudentsForGroupDay.push(stu);
       }
 
+      // A group whose every enrollment is inactive on that day (vacation, not
+      // started yet, or already ended) must not appear in the schedule at all.
+      // A group with no enrollments still shows, so an empty group stays visible.
+      if (activeStudentsForGroupDay.length === 0 && groupEnrs.length > 0) {
+        continue;
+      }
+
       for (const rawTime of rawTimes) {
         const timeDesc = parseRecurringTimeDescriptor(rawTime, isRTL);
         const dedupeKey = `${timeDesc.slotKey}__${timeDesc.displayTime}`;
