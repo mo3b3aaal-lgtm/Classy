@@ -70,6 +70,7 @@ import {
   getScheduledClassesForDate,
   isEnrollmentActiveOnDate,
   getEffectiveEnrollmentPeriod,
+  normalizeLocalDateOnly,
   isExplicitPrivateSessionOperationalOnDate,
 } from './schedule';
 import {
@@ -3909,6 +3910,37 @@ const EMPTY_PAYMENTS: Payment[] = [];
 const EMPTY_CREDIT_LOGS: SessionCreditLog[] = [];
 
 // ==========================================
+/**
+ * Counts the operational days of one billing month.
+ * Days before startDate, after endDate, or inside a vacation period are inactive,
+ * using the same inclusive rules getEnrollmentDateStatus applies to scheduling.
+ * Archive/stopped status is deliberately ignored here: past months must keep
+ * billing after a student is archived.
+ */
+function countActiveDaysInMonth(
+  year: number,
+  month: number,
+  startDate?: string,
+  endDate?: string,
+  vacations?: VacationPeriod[]
+): number {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  let activeDays = 0;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (startDate && dateStr < startDate) continue;
+    if (endDate && dateStr > endDate) continue;
+    const onVacation = (vacations || []).some((vp) => {
+      if (!vp) return false;
+      const vStart = normalizeLocalDateOnly(vp.startDate);
+      const vEnd = normalizeLocalDateOnly(vp.endDate);
+      return Boolean(vStart && vEnd && vStart <= vEnd && dateStr >= vStart && dateStr <= vEnd);
+    });
+    if (!onVacation) activeDays++;
+  }
+  return activeDays;
+}
+
 export const db = {
   getDomainRevision: (): number => dbDomainRevision,
 
@@ -6337,7 +6369,13 @@ export const db = {
 
         const extraInMonth = Math.max(0, attendedThisMonth - baseSessionsLimit);
         const extraCharge = multiplyMoney(extraInMonth, extraSessionRate);
-        const basePrice = roundMoney(enrollment.customPrice, 2);
+        // A month whose every day is outside the enrollment's operational period
+        // (vacation, or before start / after end) is inactive, so it carries no
+        // monthly base price. Attendance actually recorded in such a month keeps
+        // billing it in full, so a delivered session is never lost.
+        const activeDaysInMonth = countActiveDaysInMonth(year, month, effStart, effEnd, effVacations);
+        const monthIsInactive = activeDaysInMonth === 0 && attendedThisMonth === 0;
+        const basePrice = monthIsInactive ? 0 : roundMoney(enrollment.customPrice, 2);
         const totalRequired = addMoney(basePrice, extraCharge);
 
         extraSessionsTotal += extraInMonth;
@@ -6355,7 +6393,11 @@ export const db = {
         const paidThisMonthRounded = roundMoney(paidThisMonth, 2);
         const remainingThisMonth = Math.max(0, subtractMoney(totalRequired, paidThisMonthRounded));
         let status: MonthBillStatus = 'unpaid';
-        if (paidThisMonthRounded >= totalRequired && totalRequired > 0) {
+        if (totalRequired <= 0) {
+          // Nothing is due for this month (for example a full vacation month),
+          // so it must not be reported as unpaid.
+          status = 'fully_paid';
+        } else if (paidThisMonthRounded >= totalRequired) {
           status = 'fully_paid';
         } else if (paidThisMonthRounded > 0) {
           status = 'partially_paid';
