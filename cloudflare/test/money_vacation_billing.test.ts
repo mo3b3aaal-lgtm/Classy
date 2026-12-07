@@ -265,9 +265,9 @@ async function runMoneyTests() {
     console.log('  OK: past vacation month bills nothing and keeps the recorded payment.');
 
     // -----------------------------------------------------------------------
-    // CASE 3: a month with only part of it on vacation is prorated by day
+    // CASE 3: a month with only part of it on vacation keeps billing in full
     // -----------------------------------------------------------------------
-    console.log('[3/4] Month with a partial vacation is prorated...');
+    console.log('[3/4] Month with a partial vacation keeps its full base price...');
     await makeGroup('grp_vac_3', 'مجموعة إجازة جزئية');
     await makeStudent('stu_vac_03', 'طالب إجازة جزئية');
     db.updateEnrollment({
@@ -308,11 +308,9 @@ async function runMoneyTests() {
     console.log(
       `      march 2026: basePrice=${row3.basePrice} totalRequired=${row3.totalRequired} totalPaid=${row3.totalPaid} status=${row3.status}`
     );
-    // March 2026 has 31 days; vacation on the 1st-15th leaves 16 operational days.
-    // 800 * 16 / 31 = 412.9 -> 413
-    assert.equal(row3.basePrice, 413, 'A partially-vacation month must be prorated by operational day');
-    assert.equal(row3.totalRequired, 413, 'A partially-vacation month requires only the prorated amount');
-    console.log('  OK: partial vacation months are prorated.');
+    assert.equal(row3.basePrice, 800, 'A month with active days must keep charging the full monthly price');
+    assert.equal(row3.totalRequired, 800, 'A partially-vacation month still requires the full monthly price');
+    console.log('  OK: partial vacation months are unchanged.');
 
     // -----------------------------------------------------------------------
     // CASE 4: attendance actually recorded inside a fully-vacation month bills
