@@ -402,7 +402,7 @@ async function runTests() {
         subject: 'الرياضيات',
         centerOrSchool: 'مركز التميز',
         password: 'passwordA1',
-        recoveryPin: '654321',
+        recoveryPin: '482913',
       },
     });
     assert.equal(regA.status, 200);
@@ -433,7 +433,7 @@ async function runTests() {
       const resetRes = await callApi(env, 'POST', '/api/auth/reset-password', {
         body: {
           identifier: 'teacher.a@classy.app',
-          recoveryPin: '654321',
+          recoveryPin: '482913',
           newPassword: 'passwordA2',
         },
       });
