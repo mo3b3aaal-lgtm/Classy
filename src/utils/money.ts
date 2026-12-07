@@ -82,6 +82,25 @@ export function calculateMoneyRemainder(paymentAmount: number, sessionRate: numb
 }
 
 /**
+ * Picks the first price that was actually configured.
+ *
+ * Unlike `a || b`, a deliberate price of 0 (a scholarship, a free place, a
+ * fully-discounted enrollment) is a real price and is never skipped. Only a
+ * missing, null or non-numeric value falls through to the next candidate.
+ */
+export function resolveConfiguredPrice(
+  ...candidates: (number | null | undefined)[]
+): number | undefined {
+  for (const candidate of candidates) {
+    if (candidate === null || candidate === undefined) continue;
+    const num = Number(candidate);
+    if (!isFinite(num) || isNaN(num)) continue;
+    return num;
+  }
+  return undefined;
+}
+
+/**
  * Formats a monetary number cleanly:
  * - Whole integers: "225", "21"
  * - Decimals: "112.5", "10.5", "337.5", "31.25"

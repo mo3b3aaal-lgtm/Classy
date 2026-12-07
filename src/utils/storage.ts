@@ -82,6 +82,7 @@ import {
   calculateCoveredSessions,
   calculateMoneyRemainder,
   formatMoney,
+  resolveConfiguredPrice,
 } from './money';
 
 import {
@@ -553,7 +554,13 @@ export function getEffectiveSessionPrice(
     group?.billingType === 'hourly';
 
   if (isHourly) {
-    const rawRate = enrollment?.hourlyRate || enrollment?.customPrice || group?.hourlyRate || group?.defaultPrice || 100;
+    const rawRate =
+      resolveConfiguredPrice(
+        enrollment?.hourlyRate,
+        enrollment?.customPrice,
+        group?.hourlyRate,
+        group?.defaultPrice
+      ) ?? 100;
     return roundMoney(rawRate, 2);
   }
 
@@ -566,16 +573,17 @@ export function getEffectiveSessionPrice(
   if (isPackage) {
     const pkgSessions = enrollment?.packageSessionsCount || group?.packageSessionsCount || 10;
     const pkgPrice =
-      enrollment?.packagePrice ||
-      (group?.billingMode === 'package' || group?.billingType === 'package' ? group.defaultPrice : undefined) ||
-      enrollment?.customPrice ||
-      1000;
+      resolveConfiguredPrice(
+        enrollment?.packagePrice,
+        group?.billingMode === 'package' || group?.billingType === 'package' ? group.defaultPrice : undefined,
+        enrollment?.customPrice
+      ) ?? 1000;
     if (pkgSessions > 0) {
       return divideMoney(pkgPrice, pkgSessions);
     }
   }
 
-  const rawPrice = enrollment?.customPrice || group?.defaultPrice || 100;
+  const rawPrice = resolveConfiguredPrice(enrollment?.customPrice, group?.defaultPrice) ?? 100;
   return roundMoney(rawPrice, 2);
 }
 
@@ -3625,6 +3633,9 @@ export function calculateCustomEnrollmentPrice(
       return roundMoney(defaultGroupPrice * (1 + (modifierValue || 0) / 100), 2);
     case 'custom_price':
       return Math.max(0, roundMoney(modifierValue || 0, 2));
+    case 'scholarship':
+      // منحة / إعفاء كامل: السعر صفر بشكل مقصود ولا يُستبدل بسعر المجموعة
+      return 0;
     default:
       return roundMoney(defaultGroupPrice, 2);
   }
@@ -4745,7 +4756,14 @@ export const db = {
       (params.hours !== undefined && params.hours > 0);
 
     const hours = params.hours && params.hours > 0 ? params.hours : 1;
-    const hourlyRate = params.hourlyRate || enrollment?.hourlyRate || enrollment?.customPrice || group?.hourlyRate || group?.defaultPrice || 100;
+    const hourlyRate =
+      resolveConfiguredPrice(
+        params.hourlyRate,
+        enrollment?.hourlyRate,
+        enrollment?.customPrice,
+        group?.hourlyRate,
+        group?.defaultPrice
+      ) ?? 100;
 
     const isPackage =
       !isHourly && (
@@ -4767,7 +4785,7 @@ export const db = {
       : undefined;
 
     // Effective Session Price
-    let effectiveSessionPrice = roundMoney(enrollment?.customPrice || group?.defaultPrice || 100, 2);
+    let effectiveSessionPrice = roundMoney(resolveConfiguredPrice(enrollment?.customPrice, group?.defaultPrice) ?? 100, 2);
     if (isHourly) {
       effectiveSessionPrice = multiplyMoney(hours, hourlyRate);
     } else if (isPackage && packageSessionsCount && packageTotalPrice) {
@@ -4969,7 +4987,7 @@ export const db = {
         : undefined;
 
       // Effective Session Price
-      let effectiveSessionPrice = roundMoney(enrollment.customPrice || group.defaultPrice || 100, 2);
+      let effectiveSessionPrice = roundMoney(resolveConfiguredPrice(enrollment.customPrice, group.defaultPrice) ?? 100, 2);
       if (isHourly) {
         effectiveSessionPrice = multiplyMoney(hours, hourlyRate);
       } else if (isPackage && packageSessionsCount && packageTotalPrice) {
@@ -5014,7 +5032,7 @@ export const db = {
           billingModeSnapshot: billingMode,
           billingTypeSnapshot: enrollment.billingType,
           hourlyRateSnapshot: isHourly ? hourlyRate : undefined,
-          sessionPriceSnapshot: enrollment.customPrice || group.defaultPrice,
+          sessionPriceSnapshot: resolveConfiguredPrice(enrollment.customPrice, group.defaultPrice),
           effectivePriceSnapshot: effectiveSessionPrice,
           packagePriceSnapshot: packageTotalPrice,
           packageSessionsCountSnapshot: packageSessionsCount,
@@ -5039,7 +5057,7 @@ export const db = {
           billingModeSnapshot: billingMode,
           billingTypeSnapshot: enrollment.billingType,
           hourlyRateSnapshot: isHourly ? hourlyRate : undefined,
-          sessionPriceSnapshot: enrollment.customPrice || group.defaultPrice,
+          sessionPriceSnapshot: resolveConfiguredPrice(enrollment.customPrice, group.defaultPrice),
           effectivePriceSnapshot: effectiveSessionPrice,
           packagePriceSnapshot: packageTotalPrice,
           packageSessionsCountSnapshot: packageSessionsCount,
@@ -5236,7 +5254,7 @@ export const db = {
               enr.sessionCredit = 0;
               db.updateEnrollment(enr);
 
-              const sessionPrice = enr.customPrice || 100;
+              const sessionPrice = resolveConfiguredPrice(enr.customPrice) ?? 100;
               const reason = rec.status === 'absent_charged'
                 ? `غياب محسوب بينما الرصيد 0 - تسجيل كحصة مستحقة غير مدفوعة (مستحق: ${sessionPrice} ج.م)`
                 : `حضور حصة بينما الرصيد 0 - تسجيل كحصة مستحقة غير مدفوعة (مستحق: ${sessionPrice} ج.م)`;
@@ -6444,7 +6462,7 @@ export const db = {
       consumedAttendance.forEach((a) => {
         const sess = sessions.find((s) => s.id === a.sessionId);
         const hours = a.hours !== undefined && a.hours !== null ? Number(a.hours) : (sess?.hours !== undefined && sess?.hours !== null ? Number(sess.hours) : 1);
-        const rate = a.hourlyRate || sess?.hourlyRate || enrollment.hourlyRate || enrollment.customPrice || group?.hourlyRate || group?.defaultPrice || 100;
+        const rate = a.hourlyRate || sess?.hourlyRate || (resolveConfiguredPrice(enrollment.hourlyRate, enrollment.customPrice, group?.hourlyRate, group?.defaultPrice) ?? 100);
         totalAccumulatedHours = roundMoney(totalAccumulatedHours + hours, 2);
         hourlyGrossCharged = addMoney(hourlyGrossCharged, multiplyMoney(hours, rate));
       });
@@ -6509,7 +6527,7 @@ export const db = {
 
     if (isHourly) {
       // Hourly mode stats: calculated purely on hours/duration, not session counts
-      const effectiveHourlyRate = enrollment.hourlyRate || enrollment.customPrice || group?.hourlyRate || group?.defaultPrice || 100;
+      const effectiveHourlyRate = resolveConfiguredPrice(enrollment.hourlyRate, enrollment.customPrice, group?.hourlyRate, group?.defaultPrice) ?? 100;
       usedSessionsCount = attendedCount;
       const prepaidHourlyPaidAttendance = consumedAttendance.filter(
         (a) => !(a.paymentStatus === 'unpaid' || a.paymentOverride === 'unpaid' || a.isPaid === false)
@@ -7061,7 +7079,7 @@ export const db = {
           price = 0; // Monthly subscription is flat, not per session
         } else {
           // Postpaid / Prepaid / Per-session
-          const rate = enr?.customPrice || grp?.defaultPrice || 100;
+          const rate = resolveConfiguredPrice(enr?.customPrice, grp?.defaultPrice) ?? 100;
           price = roundMoney(multiplyMoney(sessionUnits || 0, rate), 2);
         }
       }

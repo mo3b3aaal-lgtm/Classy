@@ -113,7 +113,8 @@ export type PricingModifierType =
   | 'percentage_discount' // خصم نسبة مئوية
   | 'fixed_increase' // زيادة مبلغ ثابت
   | 'percentage_increase' // زيادة نسبة مئوية
-  | 'custom_price'; // سعر مخصص بالكامل
+  | 'custom_price' // سعر مخصص بالكامل
+  | 'scholarship'; // منحة / إعفاء كامل (السعر 0)
 
 // 4 Payment Types requested
 export type PaymentTargetType =

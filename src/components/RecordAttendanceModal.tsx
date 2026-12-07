@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Session, Group, Student, Enrollment, Attendance, AttendanceStatus, BehaviorRating, HomeworkRating } from '../types';
 import { db } from '../utils/storage';
+import { resolveConfiguredPrice } from '../utils/money';
 import { StudentAvatar } from './StudentAvatar';
 import { useModalLayer, ModalPortal } from '../contexts/ModalContext';
 import { useTranslation } from '../utils/i18n';
@@ -310,8 +311,8 @@ const AttendanceStudentRow = React.memo<AttendanceStudentRowProps>(
               <AppIcon name="warning" size={16} className="shrink-0" />
               <span>
                 {isEn
-                  ? `Alert: Insufficient session credit (Balance: 0). Attendance will be saved and charged as due (${enr.customPrice || 100} ${currencyLabel}).`
-                  : `تنبيه: لا يوجد رصيد حصص كافٍ (الرصيد: 0). سيتم حفظ الحضور وتسجيل الحصة كمستحقة للدفع بقيمة ${enr.customPrice || 100} ج.م.`}
+                  ? `Alert: Insufficient session credit (Balance: 0). Attendance will be saved and charged as due (${resolveConfiguredPrice(enr.customPrice) ?? 100} ${currencyLabel}).`
+                  : `تنبيه: لا يوجد رصيد حصص كافٍ (الرصيد: 0). سيتم حفظ الحضور وتسجيل الحصة كمستحقة للدفع بقيمة ${resolveConfiguredPrice(enr.customPrice) ?? 100} ج.م.`}
               </span>
             </div>
           )}
