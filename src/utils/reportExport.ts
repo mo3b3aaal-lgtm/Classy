@@ -14,7 +14,14 @@ import {
   getBehaviorRatingLabel,
   getHomeworkRatingLabel,
 } from '../types';
-import { formatSessionQuantityDisplay, getSessionLessonQuantity, roundMoney } from './storage';
+import {
+  db,
+  formatSessionQuantityDisplay,
+  getArabicMonthName,
+  getSessionLessonQuantity,
+  roundMoney,
+} from './storage';
+import { describeMonth } from './billingLabels';
 import { formatTimeDisplay, isEnrollmentActiveOnDate } from './schedule';
 import { getLocalizedStageName } from './stages';
 import { getStudentProgression } from './studentProgression';
@@ -103,6 +110,14 @@ export interface ReportExportFinancialSnapshot {
   totalPaid: number;
   remaining: number;
   currency: string;
+  /** Month-by-month lines, so a parent reads a vacation as a vacation. */
+  months?: {
+    title: string;
+    status: string;
+    due: string;
+    paid: string;
+    tone?: 'paid' | 'partial' | 'unpaid' | 'vacation';
+  }[];
 }
 
 export interface ReportExportOptions {
@@ -587,11 +602,37 @@ export function buildAttendanceExportDataset(
       }
 
       if (includeFinancials && studentFinancials) {
+        // Month-by-month lines for the parent report. Each enrollment's ledger is
+        // used as it is, so a vacation month shows as a vacation with its dates
+        // instead of as paid or unpaid.
+        const monthLines: {
+          title: string;
+          status: string;
+          due: string;
+          paid: string;
+          tone?: 'paid' | 'partial' | 'unpaid' | 'vacation';
+        }[] = [];
+        const ledgerRows = studentEnrs.flatMap((enr) => {
+          const summary = db.calculateEnrollmentFinancials(enr.id);
+          const groupName = groupsById.get(enr.groupId)?.name || '';
+          return (summary?.monthlyLedger || []).map((row) => ({ row, groupName }));
+        });
+        ledgerRows.sort((a, b) =>
+          a.row.year !== b.row.year ? a.row.year - b.row.year : a.row.month - b.row.month
+        );
+        for (const { row, groupName } of ledgerRows) {
+          const described = describeMonth(row, isEn, getArabicMonthName(row.month));
+          monthLines.push({
+            ...described,
+            title: groupName ? `${described.title} · ${groupName}` : described.title,
+          });
+        }
         financials = {
           totalDue: roundMoney(studentFinancials.grandTotalDue, 2),
           totalPaid: roundMoney(studentFinancials.grandTotalPaid, 2),
           remaining: roundMoney(studentFinancials.grandRemaining, 2),
           currency: currencyLabel,
+          months: monthLines,
         };
       }
     }
@@ -904,6 +945,12 @@ export function generateAttendanceReportCSV(dataset: AttendanceExportDataset): s
       isEn ? 'Total Paid' : 'إجمالي المسدد',
       `${financials.totalPaid} ${financials.currency}`,
     ]);
+    if (financials.months && financials.months.length > 0) {
+      pushRow([isEn ? 'Month' : 'الشهر', isEn ? 'Status' : 'الحالة', isEn ? 'Due' : 'المستحق', isEn ? 'Paid' : 'المدفوع']);
+      for (const month of financials.months) {
+        pushRow([month.title, month.status, `${month.due} ${financials.currency}`, `${month.paid} ${financials.currency}`]);
+      }
+    }
     pushRow([
       isEn ? 'Remaining Balance' : 'الرصيد المتبقي',
       `${financials.remaining} ${financials.currency}`,

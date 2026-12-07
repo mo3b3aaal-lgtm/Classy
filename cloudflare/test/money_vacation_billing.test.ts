@@ -213,7 +213,13 @@ async function runMoneyTests() {
     assert.equal(row1.basePrice, 0, 'A month entirely covered by vacation must not charge the monthly base price');
     assert.equal(row1.totalRequired, 0, 'Nothing is due for a month entirely covered by vacation');
     assert.equal(row1.remaining, 0, 'Nothing remains due for a month entirely covered by vacation');
-    assert.equal(row1.status, 'fully_paid', 'A month with nothing due must not be reported as unpaid');
+    assert.equal(row1.status, 'vacation', 'A fully-vacation month must read as a vacation, not as paid');
+    assert.equal(row1.isVacationMonth, true, 'The month is flagged as a vacation month');
+    assert.deepEqual(
+      row1.vacationPeriods,
+      [{ startDate: cur.first, endDate: cur.last }],
+      'The month carries the vacation range so a report can name its dates'
+    );
     console.log('  OK: a fully-vacation month bills nothing.');
 
     // -----------------------------------------------------------------------
@@ -264,6 +270,12 @@ async function runMoneyTests() {
     assert.equal(row2.totalRequired, 0, 'Nothing is due for a past month entirely covered by vacation');
     assert.equal(row2.totalPaid, 300, 'Payments already recorded must be preserved untouched');
     assert.equal(row2.remaining, 0, 'An over-payment must not create a negative remainder');
+    assert.equal(row2.status, 'vacation', 'A past fully-vacation month reads as a vacation, not as paid');
+    assert.deepEqual(
+      row2.vacationPeriods,
+      [{ startDate: '2026-02-01', endDate: '2026-02-28' }],
+      'The past vacation month carries its own date range'
+    );
     console.log('  OK: past vacation month bills nothing and keeps the recorded payment.');
 
     // -----------------------------------------------------------------------

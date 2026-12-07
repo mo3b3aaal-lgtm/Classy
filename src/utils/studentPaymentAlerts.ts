@@ -422,7 +422,17 @@ export function evaluateStudentPaymentAlerts({
           }
         }
 
-        for (const mKey of monthsSet) {
+        // A period before the enrollment actually starts is not part of the plan,
+        // so it must not raise a payment reminder either (same rule as the ledger).
+        const reminderMonths = Array.from(monthsSet).filter((mKey) => {
+          const [y, m] = mKey.split('-').map(Number);
+          if (!effStart) return true;
+          const daysInThisMonth = new Date(y, m, 0).getDate();
+          const monthLastDay = `${y}-${String(m).padStart(2, '0')}-${String(daysInThisMonth).padStart(2, '0')}`;
+          return monthLastDay >= effStart;
+        });
+
+        for (const mKey of reminderMonths) {
           const [yr, mo] = mKey.split('-').map(Number);
           const monthSessionIds = new Set(
             enrSessions

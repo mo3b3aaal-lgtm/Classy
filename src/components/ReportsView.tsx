@@ -9,6 +9,7 @@ import { StudentAvatar } from './StudentAvatar';
 import { getStudentProgression } from '../utils/studentProgression';
 import { AppIcon } from './ui/AppIcon';
 import SessionPriceChangeNote from './SessionPriceChangeNote';
+import StudentMonthStatement from './StudentMonthStatement';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { ScreenHeader } from './ui/ScreenHeader';
 import { SectionHeader } from './ui/SectionHeader';
@@ -2087,6 +2088,20 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   </div>
                 </MintCard>
               </div>
+
+              {/* Month-by-month statement: a vacation reads as a vacation, with its dates */}
+              <StudentMonthStatement
+                plans={(db.getStudentEnrollments(selectedStudentId) || []).map((enr) => {
+                  const group = groups.find((g) => g.id === enr.groupId);
+                  const summary = db.calculateEnrollmentFinancials(enr.id);
+                  return {
+                    groupName: group?.name || '',
+                    months: summary?.monthlyLedger || [],
+                  };
+                })}
+                isEn={isEn}
+                currencyLabel={t('currency')}
+              />
 
               {/* Student Attendance Trends Chart in WhiteCard with SectionHeader */}
               <WhiteCard className="p-4 space-y-3">

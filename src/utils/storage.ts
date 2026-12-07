@@ -3961,6 +3961,31 @@ function countActiveDaysInMonth(
 }
 
 /**
+ * The vacation days that fall inside one billing month, clipped to the month, so
+ * a report can name the range instead of calling the month paid or unpaid.
+ */
+function vacationRangesInMonth(
+  year: number,
+  month: number,
+  vacations?: VacationPeriod[]
+): { startDate: string; endDate: string }[] {
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const monthFirst = `${year}-${String(month).padStart(2, '0')}-01`;
+  const monthLast = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+  const ranges: { startDate: string; endDate: string }[] = [];
+  for (const vp of vacations || []) {
+    if (!vp) continue;
+    const vStart = normalizeLocalDateOnly(vp.startDate);
+    const vEnd = normalizeLocalDateOnly(vp.endDate);
+    if (!vStart || !vEnd || vStart > vEnd) continue;
+    const startDate = vStart > monthFirst ? vStart : monthFirst;
+    const endDate = vEnd < monthLast ? vEnd : monthLast;
+    if (startDate <= endDate) ranges.push({ startDate, endDate });
+  }
+  return ranges;
+}
+
+/**
  * A prepaid session credit is only refundable when it was really consumed for
  * this session and student. Attendance recorded while the balance was already 0
  * is logged with sessionsDelta 0 and charged as a due session instead, so
@@ -6431,13 +6456,33 @@ export const db = {
         return y1 !== y2 ? y1 - y2 : m1 - m2;
       });
 
-      for (const mKey of sortedMonths) {
+      // A period before the enrollment actually starts is not part of the plan at
+      // all: it must not appear in the report, exactly as if the enrollment had
+      // not begun yet. Only months that ended before the start date are dropped.
+      const reportMonths = sortedMonths.filter((mKey) => {
+        const [y, m] = mKey.split('-').map(Number);
+        if (!effStart) return true;
+        const daysInThisMonth = new Date(y, m, 0).getDate();
+        const monthLastDay = `${y}-${String(m).padStart(2, '0')}-${String(daysInThisMonth).padStart(2, '0')}`;
+        return monthLastDay >= effStart;
+      });
+
+      for (const mKey of reportMonths) {
         const [year, month] = mKey.split('-').map(Number);
 
         // Count attended sessions in this month
         const monthSessions = sessions.filter((s) => s.month === month && s.year === year);
         const monthSessionIds = new Set(monthSessions.map((s) => s.id));
         const attendedThisMonth = consumedAttendance.filter((a) => monthSessionIds.has(a.sessionId)).length;
+
+        // A month whose every day is a vacation is reported as a vacation, with
+        // its dates: never as paid, unpaid or overdue. A month that mixes vacation
+        // days with active days keeps its normal billing status and still carries
+        // the vacation range, so the report can show both.
+        const vacationRanges = vacationRangesInMonth(year, month, effVacations);
+        const activeDaysInMonth = countActiveDaysInMonth(year, month, effStart, effEnd, effVacations);
+        const isVacationMonth =
+          vacationRanges.length > 0 && activeDaysInMonth === 0 && attendedThisMonth === 0;
 
         // Which billing rule this month follows. Months before the cutover keep
         // exactly the figures they have today; the cutover month and every month
@@ -6473,7 +6518,6 @@ export const db = {
           // enrollment's operational period (vacation, or before start / after end)
           // carries no monthly base price, while attendance actually recorded in
           // such a month keeps billing it in full.
-          const activeDaysInMonth = countActiveDaysInMonth(year, month, effStart, effEnd, effVacations);
           const monthIsInactive = activeDaysInMonth === 0 && attendedThisMonth === 0;
           basePrice = monthIsInactive ? 0 : roundMoney(enrollment.customPrice, 2);
           extraCharge = multiplyMoney(
@@ -6483,7 +6527,6 @@ export const db = {
           totalRequired = addMoney(basePrice, extraCharge);
         }
         const extraInMonth = Math.max(0, attendedThisMonth - baseSessionsLimit);
-
         extraSessionsTotal += extraInMonth;
 
         // Sum payments for this month
@@ -6508,7 +6551,9 @@ export const db = {
           : Math.max(0, subtractMoney(totalRequired, paidThisMonthRounded));
         carriedCredit = Math.max(0, subtractMoney(availableThisMonth, totalRequired));
         let status: MonthBillStatus = 'unpaid';
-        if (useSessionBilling) {
+        if (isVacationMonth) {
+          status = 'vacation';
+        } else if (useSessionBilling) {
           if (remainingThisMonth <= 0) {
             // Nothing is left to pay, either because no session was taken or
             // because the balance already covers the month.
@@ -6540,6 +6585,8 @@ export const db = {
           totalPaid: paidThisMonthRounded,
           remaining: remainingThisMonth,
           status,
+          vacationPeriods: vacationRanges,
+          isVacationMonth,
         });
 
         totalDue = addMoney(totalDue, totalRequired);

@@ -11,7 +11,7 @@ export type EnrollmentStatus = 'active' | 'paused' | 'stopped';
 export type SessionStatus = 'scheduled' | 'completed' | 'cancelled';
 export type AttendanceStatus = 'present' | 'absent_charged' | 'absent_free' | 'late' | 'excused' | 'absent';
 export type PaymentMethod = 'cash' | 'vodafone_cash' | 'instapay' | 'bank_transfer' | 'other';
-export type MonthBillStatus = 'unpaid' | 'partially_paid' | 'fully_paid';
+export type MonthBillStatus = 'unpaid' | 'partially_paid' | 'fully_paid' | 'vacation';
 export type BillStatus = 'paid' | 'partial' | 'unpaid';
 
 export type StudentProgressionLevel = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -452,6 +452,10 @@ export interface MonthlyBillingLedgerItem {
   totalPaid: number;
   remaining: number;
   status: MonthBillStatus;
+  /** The vacation days that fall inside this month, so a report can name them. */
+  vacationPeriods?: { startDate: string; endDate: string }[];
+  /** True when the whole month is a vacation (or otherwise outside the plan). */
+  isVacationMonth?: boolean;
 }
 
 // 8.b One dated price change as the report shows it

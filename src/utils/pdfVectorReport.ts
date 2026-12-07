@@ -1277,6 +1277,92 @@ export async function renderVectorAttendanceReportPDF(
     cursorY += finH + 10;
   }
 
+  // 3.b Month-by-month statement. A vacation month is named as an unpaid vacation
+  // with its dates, so a parent never reads it as a missed payment.
+  if (dataset.includeFinancials && dataset.financials && (dataset.financials.months?.length || 0) > 0) {
+    const months = dataset.financials.months!;
+    const lineH = 14.5;
+    const toneColor = (tone?: string): string =>
+      tone === 'vacation'
+        ? '#8A6D3B'
+        : tone === 'paid'
+        ? '#2E8B83'
+        : tone === 'partial'
+        ? '#8A6D3B'
+        : '#D64545';
+
+    page.drawAlignedSingleLine({
+      text: dataset.isEn ? 'Monthly statement' : 'كشف الأشهر',
+      font: fonts.bold,
+      fontSize: 8.4,
+      colorHex: '#17375E',
+      boxX: MARGIN_X + 4,
+      boxW: CONTENT_W - 8,
+      centerY: cursorY + lineH / 2,
+      align: 'start',
+      paddingX: 0,
+    });
+    page.drawAlignedSingleLine({
+      text: dataset.isEn ? 'Due / Paid' : 'المستحق / المدفوع',
+      font: fonts.regular,
+      fontSize: 7,
+      colorHex: '#5F7083',
+      boxX: MARGIN_X + 4,
+      boxW: CONTENT_W - 8,
+      centerY: cursorY + lineH / 2,
+      align: 'end',
+      paddingX: 0,
+    });
+    cursorY += lineH;
+
+    for (const month of months) {
+      if (cursorY + lineH > PAGE_H - 34) {
+        page = createPage();
+        cursorY = 30;
+      }
+      const titleW = CONTENT_W * 0.34;
+      const statusW = CONTENT_W * 0.36;
+      const amountW = CONTENT_W - titleW - statusW - 8;
+      const startX = isRTL ? MARGIN_X + CONTENT_W - 4 : MARGIN_X + 4;
+
+      page.drawAlignedSingleLine({
+        text: month.title,
+        font: fonts.semiBold,
+        fontSize: 8,
+        colorHex: '#33485E',
+        boxX: isRTL ? startX - titleW : startX,
+        boxW: titleW,
+        centerY: cursorY + lineH / 2,
+        align: 'start',
+        paddingX: 0,
+      });
+      page.drawAlignedSingleLine({
+        text: month.status,
+        font: fonts.regular,
+        fontSize: 7.6,
+        colorHex: toneColor(month.tone),
+        boxX: isRTL ? startX - titleW - statusW : startX + titleW,
+        boxW: statusW,
+        centerY: cursorY + lineH / 2,
+        align: 'start',
+        paddingX: 0,
+      });
+      page.drawAlignedSingleLine({
+        text: `${month.due} / ${month.paid} ${dataset.financials!.currency}`,
+        font: fonts.semiBold,
+        fontSize: 7.6,
+        colorHex: '#33485E',
+        boxX: isRTL ? MARGIN_X + 4 : MARGIN_X + 4 + CONTENT_W - amountW,
+        boxW: amountW,
+        centerY: cursorY + lineH / 2,
+        align: 'end',
+        paddingX: 0,
+      });
+      cursorY += lineH;
+    }
+    cursorY += 6;
+  }
+
   // 4. Table Header & Multi-Page Session Rows (with clean word-wrapping & intact row pagination)
   cursorY = drawTableHeader(page, cursorY);
 
