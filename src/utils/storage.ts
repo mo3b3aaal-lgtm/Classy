@@ -6405,13 +6405,22 @@ export const db = {
 
         const extraInMonth = Math.max(0, attendedThisMonth - baseSessionsLimit);
         const extraCharge = multiplyMoney(extraInMonth, extraSessionRate);
-        // A month whose every day is outside the enrollment's operational period
-        // (vacation, or before start / after end) is inactive, so it carries no
-        // monthly base price. Attendance actually recorded in such a month keeps
-        // billing it in full, so a delivered session is never lost.
+        // A month is charged only for its operational days: days before the start
+        // date, after the end date, or inside a vacation period are not billable.
+        // A partial month is prorated by day and rounded to the nearest pound
+        // (halves round up). A month with no operational day is 0, unless the
+        // student actually attended in it: a delivered session is never lost.
         const activeDaysInMonth = countActiveDaysInMonth(year, month, effStart, effEnd, effVacations);
-        const monthIsInactive = activeDaysInMonth === 0 && attendedThisMonth === 0;
-        const basePrice = monthIsInactive ? 0 : roundMoney(enrollment.customPrice, 2);
+        const daysInMonth = new Date(year, month, 0).getDate();
+        const fullMonthlyPrice = roundMoney(enrollment.customPrice, 2);
+        let basePrice: number;
+        if (activeDaysInMonth <= 0) {
+          basePrice = attendedThisMonth > 0 ? fullMonthlyPrice : 0;
+        } else if (activeDaysInMonth >= daysInMonth) {
+          basePrice = fullMonthlyPrice;
+        } else {
+          basePrice = Math.round((fullMonthlyPrice * activeDaysInMonth) / daysInMonth);
+        }
         const totalRequired = addMoney(basePrice, extraCharge);
 
         extraSessionsTotal += extraInMonth;
