@@ -3941,6 +3941,20 @@ function countActiveDaysInMonth(
   return activeDays;
 }
 
+/**
+ * A prepaid session credit is only refundable when it was really consumed for
+ * this session and student. Attendance recorded while the balance was already 0
+ * is logged with sessionsDelta 0 and charged as a due session instead, so
+ * refunding it would invent a credit that never existed.
+ */
+function wasSessionCreditConsumed(enrollmentId: string, sessionId: string, studentId?: string): boolean {
+  const logs = db.getEnrollmentCreditLogs(enrollmentId);
+  const net = logs
+    .filter((l) => l.sessionId === sessionId && (!studentId || !l.studentId || l.studentId === studentId))
+    .reduce((sum, l) => sum + (Number(l.sessionsDelta) || 0), 0);
+  return net < 0;
+}
+
 export const db = {
   getDomainRevision: (): number => dbDomainRevision,
 
@@ -5088,7 +5102,11 @@ export const db = {
         if (isCharged) {
           const enrollments = db.getEnrollments();
           const enr = enrollments.find((e) => e.id === att.enrollmentId || (e.studentId === att.studentId));
-          if (enr && (enr.billingMode === 'prepaid' || enr.billingType === 'prepaid' || enr.billingType === 'per_session')) {
+          if (
+            enr &&
+            (enr.billingMode === 'prepaid' || enr.billingType === 'prepaid' || enr.billingType === 'per_session') &&
+            wasSessionCreditConsumed(enr.id, id, att.studentId)
+          ) {
             const balanceBefore = enr.sessionCredit || 0;
             enr.sessionCredit = balanceBefore + 1;
             db.updateEnrollment(enr);
@@ -5238,7 +5256,7 @@ export const db = {
             }
           }
           // Case 2: Changed from charged to uncharged (e.g. excused or cancelled)
-          else if (oldIsCharged && !newIsCharged) {
+          else if (oldIsCharged && !newIsCharged && wasSessionCreditConsumed(enr.id, sessionId, rec.studentId)) {
             const balanceBefore = enr.sessionCredit || 0;
             enr.sessionCredit = balanceBefore + 1;
             db.updateEnrollment(enr);
