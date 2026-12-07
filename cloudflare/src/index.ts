@@ -24,6 +24,7 @@ import {
   resetTeacherPassword,
   resetUserCloudData,
   revokeTeacherSessionByToken,
+  setRecoveryPin,
   stripSensitiveFieldsFromRecord,
 } from './syncEngine';
 import {
@@ -198,7 +199,8 @@ function serializeTeacherUser(user: any) {
     phone: user.phone || '',
     subject: user.subject || 'عام',
     centerOrSchool: user.center_or_school || '',
-    recoveryPin: user.recovery_pin || '123456',
+    // The PIN itself never leaves the server; only whether one is set.
+    hasRecoveryPin: Boolean((user.recovery_pin || '').trim()),
     createdAt: user.created_at,
     lastLoginAt: user.updated_at || user.last_login_at,
   };
@@ -538,7 +540,7 @@ export async function handleWorkerRequest(
       const password = body.password;
       const subject = body.subject || 'عام';
       const centerOrSchool = body.centerOrSchool || body.center_or_school || '';
-      const recoveryPin = body.recoveryPin || body.recovery_pin || '123456';
+      const recoveryPin = body.recoveryPin || body.recovery_pin || '';
 
       const missingFields: string[] = [];
       if (!name) missingFields.push('name (اسم المعلم)');
@@ -657,6 +659,19 @@ export async function handleWorkerRequest(
       return jsonResponse(request, env, result);
     } catch (err) {
       return handleDomainError(request, env, err, 'RESET_PASSWORD_FAILED');
+    }
+  }
+
+  // Set or rotate the recovery PIN from inside a signed-in session. This is the
+  // only way back to password recovery once a PIN is cleared or has expired.
+  if (path === '/api/auth/recovery-pin' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const { user } = await requireTeacherAuth(request, env, body, url);
+      const result = await setRecoveryPin(env.DB, user.id, body.currentPassword, body.newRecoveryPin);
+      return jsonResponse(request, env, result);
+    } catch (err) {
+      return handleDomainError(request, env, err, 'SET_RECOVERY_PIN_FAILED');
     }
   }
 

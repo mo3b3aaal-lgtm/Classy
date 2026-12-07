@@ -124,6 +124,14 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
       setErrorMessage(isEn ? 'Password must be at least 6 characters.' : 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
       return;
     }
+    if (!/^\d{6,12}$/.test(regRecoveryPin.trim())) {
+      setErrorMessage(
+        isEn
+          ? 'Recovery PIN must be 6 to 12 digits, and not a common number.'
+          : 'كود الاسترداد يجب أن يتكون من 6 إلى 12 رقماً، وألا يكون رقماً شائعاً مثل 123456.'
+      );
+      return;
+    }
 
     setLoading(true);
     try {
@@ -134,7 +142,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
         subject: regSubject.trim(),
         centerOrSchool: regCenter.trim(),
         password: regPassword,
-        recoveryPin: regRecoveryPin.trim() || '123456',
+        recoveryPin: regRecoveryPin.trim(),
       });
       setLoading(false);
       if (res.success && res.user) {
@@ -495,14 +503,14 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
 
             <div>
               <label className="field-label">
-                {isEn ? 'Recovery PIN (Optional)' : 'كود الاسترداد السري (اختياري)'}
+                {isEn ? 'Recovery PIN *' : 'كود الاسترداد السري *'}
               </label>
               <div className="relative">
                 <input
                   type="text"
                   value={regRecoveryPin}
                   onChange={(e) => setRegRecoveryPin(e.target.value)}
-                  placeholder={isEn ? 'Default: 123456' : 'الافتراضي: 123456'}
+                  placeholder={isEn ? '6 to 12 digits' : 'من 6 إلى 12 رقماً'}
                   className={`classy-input ${isRTL ? 'pe-10' : 'ps-10'}`}
                 />
                 <span className={`absolute top-4 text-slate ${isRTL ? 'end-3.5' : 'start-3.5'}`}>
@@ -560,7 +568,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onLoginSuccess }) => {
                   required
                   value={resetRecoveryPin}
                   onChange={(e) => setResetRecoveryPin(e.target.value)}
-                  placeholder={isEn ? 'Default: 123456' : 'الافتراضي: 123456'}
+                  placeholder={isEn ? 'Your recovery PIN' : 'كود الاسترداد الخاص بك'}
                   className={`classy-input ${isRTL ? 'pe-10' : 'ps-10'}`}
                 />
                 <span className={`absolute top-4 text-slate ${isRTL ? 'end-3.5' : 'start-3.5'}`}>

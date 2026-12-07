@@ -30,6 +30,29 @@ const ACCESS_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const REFRESH_TOKEN_TTL_MS = 180 * 24 * 60 * 60 * 1000; // 180 days
 const MAX_CAS_RETRIES = 6;
 
+// Password-recovery PIN hardening (see resetTeacherPassword / setRecoveryPin)
+const RECOVERY_PIN_MIN_LENGTH = 6;
+const RECOVERY_PIN_MAX_ATTEMPTS = 5;
+const RECOVERY_PIN_LOCK_MS = 15 * 60 * 1000; // 15 minutes
+const RECOVERY_PIN_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000; // 180 days without a login
+const RECOVERY_PIN_STATE_PREFIX = 'recovery_pin_state:';
+const RECOVERY_PIN_BLOCKLIST = new Set([
+  '123456',
+  '1234567',
+  '12345678',
+  '123456789',
+  '000000',
+  '111111',
+  '121212',
+  '123123',
+  '123321',
+  '654321',
+  '112233',
+  '666666',
+  '888888',
+  '999999',
+]);
+
 export const ENTITY_CONFIG = [
   { entityType: 'student', field: 'students', table: 'students' },
   { entityType: 'group', field: 'groups', table: 'groups' },
@@ -251,6 +274,23 @@ export async function authenticateTeacher(
     extra.push(db.prepare('UPDATE teachers SET password_hash = ? WHERE id = ?').bind(rehashed, teacher.id));
   }
 
+  // A successful password login also maintains the recovery PIN: the old shared
+  // default is cleared, and a real PIN's age clock restarts while the account is in use.
+  const storedRecoveryPin = (teacher.recovery_pin || '').trim();
+  if (storedRecoveryPin) {
+    if (!isRecoveryPinHashed(storedRecoveryPin) && isGuessableRecoveryPin(storedRecoveryPin)) {
+      extra.push(db.prepare('UPDATE teachers SET recovery_pin = ? WHERE id = ?').bind('', teacher.id));
+    } else {
+      extra.push(
+        recoveryPinStateStatement(db, teacher.id, {
+          failedAttempts: 0,
+          lockedUntil: null,
+          pinSetAt: new Date().toISOString(),
+        })
+      );
+    }
+  }
+
   try {
     const { token, refreshToken } = await createAuthSession(db, teacher.id, extra);
     const updated = await db
@@ -308,6 +348,10 @@ export async function registerTeacher(
 
     const teacherId = (account.id || `acc_${Date.now()}_${randomHex(4)}`).replace(/[\/\s]/g, '_');
     const pwdHash = account.password ? await hashPasswordPbkdf2(account.password) : '';
+    // No account ever gets the shared default PIN. A missing PIN simply leaves
+    // password recovery off until the owner sets one while signed in.
+    const rawRecoveryPin = (account.recoveryPin || '').trim();
+    const recoveryPinHash = rawRecoveryPin ? await hashPasswordPbkdf2(assertUsableRecoveryPin(rawRecoveryPin)) : '';
     const newTeacher: TeacherRow = {
       id: teacherId,
       email: cleanEmail || `${teacherId}@teachermanager.local`,
@@ -316,7 +360,7 @@ export async function registerTeacher(
       subject: account.subject || 'عام',
       center_or_school: account.centerOrSchool || '',
       password_hash: pwdHash,
-      recovery_pin: (account.recoveryPin || '123456').trim() || '123456',
+      recovery_pin: recoveryPinHash,
       created_at: nowIso,
       updated_at: nowIso,
       last_login_at: nowIso,
@@ -413,57 +457,195 @@ export async function revokeTeacherSessionByToken(
   }
 }
 
+// -----------------------------------------------------------------------------
+// Password-Recovery PIN: hashing, attempt limiting, lockout and age
+// -----------------------------------------------------------------------------
+interface RecoveryPinState {
+  failedAttempts: number;
+  lockedUntil: string | null;
+  pinSetAt: string | null;
+}
+
+function isRecoveryPinHashed(stored: string): boolean {
+  return (stored || '').trim().startsWith('pbkdf2v1:');
+}
+
+function isGuessableRecoveryPin(pin: string): boolean {
+  const clean = (pin || '').trim();
+  if (!clean) return true;
+  return RECOVERY_PIN_BLOCKLIST.has(clean) || /^(\d)\1+$/.test(clean);
+}
+
+function assertUsableRecoveryPin(rawPin?: string | null): string {
+  const pin = String(rawPin || '').trim();
+  if (!/^\d{6,12}$/.test(pin)) {
+    throw new AuthDomainError(
+      `كود الاسترداد يجب أن يتكون من ${RECOVERY_PIN_MIN_LENGTH} إلى 12 رقماً.`,
+      400,
+      'WEAK_RECOVERY_PIN'
+    );
+  }
+  if (isGuessableRecoveryPin(pin)) {
+    throw new AuthDomainError(
+      'كود الاسترداد هذا شائع وسهل التخمين، يرجى اختيار كود آخر.',
+      400,
+      'WEAK_RECOVERY_PIN'
+    );
+  }
+  return pin;
+}
+
+async function readRecoveryPinState(db: D1Database, teacherId: string): Promise<RecoveryPinState> {
+  try {
+    const row = await db
+      .prepare('SELECT value FROM app_metadata WHERE key = ? LIMIT 1')
+      .bind(`${RECOVERY_PIN_STATE_PREFIX}${teacherId}`)
+      .first<{ value: string }>();
+    if (!row || !row.value) return { failedAttempts: 0, lockedUntil: null, pinSetAt: null };
+    const parsed = JSON.parse(row.value) as Partial<RecoveryPinState>;
+    return {
+      failedAttempts: Number(parsed.failedAttempts) || 0,
+      lockedUntil: typeof parsed.lockedUntil === 'string' ? parsed.lockedUntil : null,
+      pinSetAt: typeof parsed.pinSetAt === 'string' ? parsed.pinSetAt : null,
+    };
+  } catch (err) {
+    classifyDbError(err, 'readRecoveryPinState');
+  }
+}
+
+function recoveryPinStateStatement(
+  db: D1Database,
+  teacherId: string,
+  state: RecoveryPinState
+): D1PreparedStatement {
+  const nowIso = new Date().toISOString();
+  return db
+    .prepare(
+      `INSERT INTO app_metadata (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+    )
+    .bind(`${RECOVERY_PIN_STATE_PREFIX}${teacherId}`, JSON.stringify(state), nowIso);
+}
+
+async function verifyRecoveryPin(
+  provided: string,
+  storedPin: string
+): Promise<{ valid: boolean; needsRehash: boolean }> {
+  const cleanStored = (storedPin || '').trim();
+  if (isRecoveryPinHashed(cleanStored)) {
+    const result = await verifyPasswordHash(provided, cleanStored);
+    return { valid: result.valid, needsRehash: result.needsRehash };
+  }
+  // Legacy plaintext PIN written before this fix: compare, then upgrade to a hash.
+  return { valid: timingSafeEqualStrings(provided, cleanStored), needsRehash: true };
+}
+
 export async function resetTeacherPassword(
   db: D1Database,
   identifier: string,
   newPassword: string,
   recoveryPin?: string
 ): Promise<{ success: boolean; message: string }> {
-  const clean = (identifier || '').trim().toLowerCase();
+  const rawIdentifier = (identifier || '').trim();
+  const clean = rawIdentifier.toLowerCase();
   if (!clean) {
     throw new AuthDomainError('يرجى إدخال البريد الإلكتروني أو رقم الهاتف', 400, 'MISSING_IDENTIFIER');
   }
   if (!newPassword || String(newPassword).length < 4) {
     throw new AuthDomainError('كلمة المرور الجديدة يجب ألا تقل عن 4 أحرف', 400, 'WEAK_PASSWORD');
   }
+  const providedPin = (recoveryPin || '').trim();
+  if (!providedPin) {
+    throw new AuthDomainError('كود الاسترداد السري (PIN) مطلوب.', 400, 'MISSING_RECOVERY_PIN');
+  }
 
   let teacher: TeacherRow | null = null;
   try {
     teacher = await db
       .prepare('SELECT * FROM teachers WHERE LOWER(email) = ? OR phone = ? LIMIT 1')
-      .bind(clean, (identifier || '').trim())
+      .bind(clean, rawIdentifier)
       .first<TeacherRow>();
   } catch (err) {
     classifyDbError(err, 'resetTeacherPassword.lookup');
   }
 
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  // Unknown account, disabled recovery and a wrong PIN all answer identically, so the
+  // endpoint cannot be used to find out which phone numbers have accounts.
+  const invalidPin = () =>
+    new AuthDomainError('كود الاسترداد السري (PIN) غير صحيح.', 403, 'INVALID_RECOVERY_PIN');
+
   if (!teacher) {
+    throw invalidPin();
+  }
+
+  const pinState = await readRecoveryPinState(db, teacher.id);
+  const lockedUntil = (pinState.lockedUntil || '').trim();
+  if (lockedUntil && lockedUntil > nowIso) {
+    const minutesLeft = Math.max(1, Math.ceil((new Date(lockedUntil).getTime() - nowMs) / 60000));
     throw new AuthDomainError(
-      'لم يتم العثور على حساب بهذا البريد الإلكتروني أو الهاتف في الخادم السحابي.',
-      404,
-      'USER_NOT_FOUND'
+      `تم إيقاف محاولات الاسترداد مؤقتاً بعد ${RECOVERY_PIN_MAX_ATTEMPTS} محاولات خاطئة. حاول مجدداً بعد ${minutesLeft} دقيقة.`,
+      429,
+      'RECOVERY_LOCKED'
     );
   }
 
-  if (teacher.recovery_pin) {
-    const provided = (recoveryPin || '').trim();
-    const expected = teacher.recovery_pin.trim();
-    if (!provided || !timingSafeEqualStrings(provided, expected)) {
-      throw new AuthDomainError('كود الاسترداد السري (PIN) غير صحيح.', 403, 'INVALID_RECOVERY_PIN');
+  const storedPin = (teacher.recovery_pin || '').trim();
+  // No PIN set, or still the old shared default ("123456"): password recovery stays off.
+  if (!storedPin || (!isRecoveryPinHashed(storedPin) && isGuessableRecoveryPin(storedPin))) {
+    throw invalidPin();
+  }
+
+  if (pinState.pinSetAt && nowMs - new Date(pinState.pinSetAt).getTime() > RECOVERY_PIN_MAX_AGE_MS) {
+    throw new AuthDomainError(
+      'انتهت صلاحية كود الاسترداد بعد فترة طويلة بدون تسجيل دخول. سجّل الدخول بكلمة المرور ثم عيّن كود استرداد جديداً.',
+      403,
+      'RECOVERY_PIN_EXPIRED'
+    );
+  }
+
+  const pinCheck = await verifyRecoveryPin(providedPin, storedPin);
+  if (!pinCheck.valid) {
+    const attempts = pinState.failedAttempts + 1;
+    const lockUntil =
+      attempts >= RECOVERY_PIN_MAX_ATTEMPTS ? new Date(nowMs + RECOVERY_PIN_LOCK_MS).toISOString() : null;
+    try {
+      await recoveryPinStateStatement(db, teacher.id, {
+        failedAttempts: lockUntil ? 0 : attempts,
+        lockedUntil: lockUntil,
+        pinSetAt: pinState.pinSetAt,
+      }).run();
+    } catch (err) {
+      classifyDbError(err, 'resetTeacherPassword.attempts');
     }
+    if (lockUntil) {
+      throw new AuthDomainError(
+        `تم إيقاف محاولات الاسترداد مؤقتاً بعد ${RECOVERY_PIN_MAX_ATTEMPTS} محاولات خاطئة. حاول مجدداً بعد 15 دقيقة.`,
+        429,
+        'RECOVERY_LOCKED'
+      );
+    }
+    throw invalidPin();
   }
 
   const newHash = await hashPasswordPbkdf2(newPassword);
-  const nowIso = new Date().toISOString();
+  const nextStoredPin = pinCheck.needsRehash ? await hashPasswordPbkdf2(providedPin) : storedPin;
 
   try {
     await db.batch([
       db
-        .prepare('UPDATE teachers SET password_hash = ?, updated_at = ? WHERE id = ?')
-        .bind(newHash, nowIso, teacher.id),
+        .prepare('UPDATE teachers SET password_hash = ?, recovery_pin = ?, updated_at = ? WHERE id = ?')
+        .bind(newHash, nextStoredPin, nowIso, teacher.id),
       db
         .prepare('UPDATE auth_sessions SET revoked_at = ? WHERE teacher_id = ? AND revoked_at IS NULL')
         .bind(nowIso, teacher.id),
+      recoveryPinStateStatement(db, teacher.id, {
+        failedAttempts: 0,
+        lockedUntil: null,
+        pinSetAt: pinState.pinSetAt || nowIso,
+      }),
     ]);
   } catch (err) {
     classifyDbError(err, 'resetTeacherPassword.update');
@@ -473,6 +655,53 @@ export async function resetTeacherPassword(
     success: true,
     message: 'تم تحديث كلمة المرور بنجاح في السيرفر السحابي وتجديد جلسة الأمان.',
   };
+}
+
+export async function setRecoveryPin(
+  db: D1Database,
+  teacherId: string,
+  currentPassword: string,
+  newRecoveryPin: string
+): Promise<{ success: boolean; message: string }> {
+  const pin = assertUsableRecoveryPin(newRecoveryPin);
+
+  let teacher: TeacherRow | null = null;
+  try {
+    teacher = await db
+      .prepare('SELECT * FROM teachers WHERE id = ? LIMIT 1')
+      .bind(teacherId)
+      .first<TeacherRow>();
+  } catch (err) {
+    classifyDbError(err, 'setRecoveryPin.lookup');
+  }
+  if (!teacher) {
+    throw new AuthDomainError('لم يتم العثور على الحساب.', 404, 'USER_NOT_FOUND');
+  }
+
+  const pwdCheck = await verifyPasswordHash(currentPassword || '', teacher.password_hash);
+  if (!pwdCheck.hasPasswordSet || !pwdCheck.valid) {
+    throw new AuthDomainError('كلمة المرور الحالية غير صحيحة.', 403, 'INVALID_CREDENTIALS');
+  }
+
+  const pinHash = await hashPasswordPbkdf2(pin);
+  const nowIso = new Date().toISOString();
+
+  try {
+    await db.batch([
+      db
+        .prepare('UPDATE teachers SET recovery_pin = ?, updated_at = ? WHERE id = ?')
+        .bind(pinHash, nowIso, teacher.id),
+      recoveryPinStateStatement(db, teacher.id, {
+        failedAttempts: 0,
+        lockedUntil: null,
+        pinSetAt: nowIso,
+      }),
+    ]);
+  } catch (err) {
+    classifyDbError(err, 'setRecoveryPin.update');
+  }
+
+  return { success: true, message: 'تم حفظ كود الاسترداد الجديد.' };
 }
 
 export async function getTeacherByToken(db: D1Database, token: string): Promise<TeacherRow | null> {
