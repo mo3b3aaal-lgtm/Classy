@@ -1277,90 +1277,28 @@ export async function renderVectorAttendanceReportPDF(
     cursorY += finH + 10;
   }
 
-  // 3.b Month-by-month statement. A vacation month is named as an unpaid vacation
-  // with its dates, so a parent never reads it as a missed payment.
-  if (dataset.includeFinancials && dataset.financials && (dataset.financials.months?.length || 0) > 0) {
-    const months = dataset.financials.months!;
-    const lineH = 14.5;
-    const toneColor = (tone?: string): string =>
-      tone === 'vacation'
-        ? '#8A6D3B'
-        : tone === 'paid'
-        ? '#2E8B83'
-        : tone === 'partial'
-        ? '#8A6D3B'
-        : '#D64545';
-
-    page.drawAlignedSingleLine({
-      text: dataset.isEn ? 'Monthly statement' : 'كشف الأشهر',
-      font: fonts.bold,
-      fontSize: 8.4,
-      colorHex: '#17375E',
-      boxX: MARGIN_X + 4,
-      boxW: CONTENT_W - 8,
-      centerY: cursorY + lineH / 2,
-      align: 'start',
-      paddingX: 0,
-    });
-    page.drawAlignedSingleLine({
-      text: dataset.isEn ? 'Due / Paid' : 'المستحق / المدفوع',
-      font: fonts.regular,
-      fontSize: 7,
-      colorHex: '#5F7083',
-      boxX: MARGIN_X + 4,
-      boxW: CONTENT_W - 8,
-      centerY: cursorY + lineH / 2,
-      align: 'end',
-      paddingX: 0,
-    });
-    cursorY += lineH;
-
-    for (const month of months) {
-      if (cursorY + lineH > PAGE_H - 34) {
+  // 3.b Vacation line. A vacation inside the reported period is named once,
+  // with its dates, and nothing else about the money is repeated here.
+  if (dataset.vacationLines && dataset.vacationLines.length > 0) {
+    for (const vacationLine of dataset.vacationLines) {
+      if (cursorY + 14 > PAGE_H - 34) {
         page = createPage();
         cursorY = 30;
       }
-      const titleW = CONTENT_W * 0.34;
-      const statusW = CONTENT_W * 0.36;
-      const amountW = CONTENT_W - titleW - statusW - 8;
-      const startX = isRTL ? MARGIN_X + CONTENT_W - 4 : MARGIN_X + 4;
-
       page.drawAlignedSingleLine({
-        text: month.title,
-        font: fonts.semiBold,
-        fontSize: 8,
-        colorHex: '#33485E',
-        boxX: isRTL ? startX - titleW : startX,
-        boxW: titleW,
-        centerY: cursorY + lineH / 2,
-        align: 'start',
-        paddingX: 0,
-      });
-      page.drawAlignedSingleLine({
-        text: month.status,
+        text: vacationLine,
         font: fonts.regular,
-        fontSize: 7.6,
-        colorHex: toneColor(month.tone),
-        boxX: isRTL ? startX - titleW - statusW : startX + titleW,
-        boxW: statusW,
-        centerY: cursorY + lineH / 2,
+        fontSize: 8,
+        colorHex: '#8A6D3B',
+        boxX: MARGIN_X + 4,
+        boxW: CONTENT_W - 8,
+        centerY: cursorY + 7,
         align: 'start',
         paddingX: 0,
       });
-      page.drawAlignedSingleLine({
-        text: `${month.due} / ${month.paid} ${dataset.financials!.currency}`,
-        font: fonts.semiBold,
-        fontSize: 7.6,
-        colorHex: '#33485E',
-        boxX: isRTL ? MARGIN_X + 4 : MARGIN_X + 4 + CONTENT_W - amountW,
-        boxW: amountW,
-        centerY: cursorY + lineH / 2,
-        align: 'end',
-        paddingX: 0,
-      });
-      cursorY += lineH;
+      cursorY += 14;
     }
-    cursorY += 6;
+    cursorY += 4;
   }
 
   // 4. Table Header & Multi-Page Session Rows (with clean word-wrapping & intact row pagination)
@@ -1487,30 +1425,74 @@ export async function renderVectorAttendanceReportPDF(
             baseDir,
             3
           );
-          const qtyLines = wrapTextToLines(
-            fonts.regular,
-            `${row.quantityLabel} · ${row.sessionStatusLabel}`,
-            7.3,
-            innerW,
-            baseDir,
-            2
-          );
-          block = buildPreparedBlock([
-            {
-              lines: topicLines,
-              font: fonts.semiBold,
-              fontSize: 8,
-              lineHeight: 10.6,
-              colorHex: '#17375E',
-            },
-            {
-              lines: qtyLines,
-              font: fonts.regular,
-              fontSize: 7.3,
-              lineHeight: 9.8,
-              colorHex: '#4A5B6E',
-            },
-          ]);
+          // A cancelled session keeps its place in the report, and the word
+          // itself is red and bold so a parent cannot miss it.
+          if (row.sessionStatus === 'cancelled') {
+            const qtyOnlyLines = wrapTextToLines(
+              fonts.regular,
+              row.quantityLabel,
+              7.3,
+              innerW,
+              baseDir,
+              1
+            );
+            const cancelledLines = wrapTextToLines(
+              fonts.bold,
+              row.sessionStatusLabel,
+              7.6,
+              innerW,
+              baseDir,
+              1
+            );
+            block = buildPreparedBlock([
+              {
+                lines: topicLines,
+                font: fonts.semiBold,
+                fontSize: 8,
+                lineHeight: 10.6,
+                colorHex: '#17375E',
+              },
+              {
+                lines: qtyOnlyLines,
+                font: fonts.regular,
+                fontSize: 7.3,
+                lineHeight: 9.8,
+                colorHex: '#4A5B6E',
+              },
+              {
+                lines: cancelledLines,
+                font: fonts.bold,
+                fontSize: 7.6,
+                lineHeight: 10.2,
+                colorHex: '#D64545',
+              },
+            ]);
+          } else {
+            const qtyLines = wrapTextToLines(
+              fonts.regular,
+              `${row.quantityLabel} · ${row.sessionStatusLabel}`,
+              7.3,
+              innerW,
+              baseDir,
+              2
+            );
+            block = buildPreparedBlock([
+              {
+                lines: topicLines,
+                font: fonts.semiBold,
+                fontSize: 8,
+                lineHeight: 10.6,
+                colorHex: '#17375E',
+              },
+              {
+                lines: qtyLines,
+                font: fonts.regular,
+                fontSize: 7.3,
+                lineHeight: 9.8,
+                colorHex: '#4A5B6E',
+              },
+            ]);
+          }
         } else if (box.key === 'attendance') {
           const attLines = wrapTextToLines(
             fonts.bold,
@@ -1662,6 +1644,68 @@ export async function renderVectorAttendanceReportPDF(
 
       cursorY += rowH;
     }
+  }
+
+  // 5. Payments, at the very end: one line per payment with its date, its
+  // amount and its receipt. Nothing else.
+  if (dataset.payments && dataset.payments.length > 0) {
+    const lineH = 14.5;
+    cursorY += 10;
+    if (cursorY + lineH * 2 > PAGE_H - FOOTER_RESERVE) {
+      page = createPage();
+      cursorY = drawContinuationBanner(page);
+    }
+    page.drawAlignedSingleLine({
+      text: dataset.isEn ? 'Payments' : 'المدفوعات',
+      font: fonts.bold,
+      fontSize: 8.4,
+      colorHex: '#17375E',
+      boxX: MARGIN_X + 4,
+      boxW: CONTENT_W - 8,
+      centerY: cursorY + lineH / 2,
+      align: 'start',
+      paddingX: 0,
+    });
+    page.drawAlignedSingleLine({
+      text: dataset.isEn ? 'Date / Amount' : 'التاريخ / المبلغ',
+      font: fonts.regular,
+      fontSize: 7,
+      colorHex: '#5F7083',
+      boxX: MARGIN_X + 4,
+      boxW: CONTENT_W - 8,
+      centerY: cursorY + lineH / 2,
+      align: 'end',
+      paddingX: 0,
+    });
+    cursorY += lineH;
+
+    for (const payment of dataset.payments) {
+      if (cursorY + lineH > PAGE_H - FOOTER_RESERVE) {
+        page = createPage();
+        cursorY = drawContinuationBanner(page);
+      }
+      const receipt = payment.reference
+        ? dataset.isEn
+          ? ` · Receipt: ${payment.reference}`
+          : ` · إيصال: ${payment.reference}`
+        : '';
+      const text = dataset.isEn
+        ? `Paid on ${payment.dateLabel} · ${payment.amount}${receipt}`
+        : `مدفوع بتاريخ ${payment.dateLabel} · ${payment.amount}${receipt}`;
+      page.drawAlignedSingleLine({
+        text,
+        font: fonts.regular,
+        fontSize: 8,
+        colorHex: '#33485E',
+        boxX: MARGIN_X + 4,
+        boxW: CONTENT_W - 8,
+        centerY: cursorY + lineH / 2,
+        align: 'start',
+        paddingX: 0,
+      });
+      cursorY += lineH;
+    }
+    cursorY += 4;
   }
 
   // Stamp crisp vector footers on all pages and flush operators

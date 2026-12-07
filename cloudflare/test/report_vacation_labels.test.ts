@@ -1,15 +1,15 @@
 // =============================================================================
-// Money-truth test: monthly billing follows the sessions actually taken
+// Report test: how a vacation and a pre-start period appear in the parent report
 // -----------------------------------------------------------------------------
-// Approved rule: a student is charged for the sessions they actually took, at
-// the session price (extraSessionPrice, else monthly price / baseSessionsPerMonth).
-// A month with no session costs nothing. Paid money that no session consumed
-// stays as a balance, carries into later months, and is never expired or zeroed.
+// The parent report is the sessions actually taken, how many were executed, the
+// notes, and a cancelled session shown as cancelled. It carries no month ledger.
 //
-// The rule starts at a cutover month (SESSION_BILLING_EFFECTIVE_FROM = 2027-01):
-// every month before it keeps the legacy flat monthly price exactly as today.
-// The fixtures below therefore live in 2027, and the cutover case proves the
-// same month data bills 800 in 2026-12 and 100 in 2027-01.
+// The one addition is a single line per vacation period that falls inside the
+// reported period: "كان الطالب في إجازة من 1/1 لحد 2/2".
+//
+// A period before the student's start date never appears in the report and
+// produces no reminder. The money layer keeps its own truth: a month that is
+// entirely vacation has nothing due and is not reported as paid.
 // =============================================================================
 
 import assert from 'node:assert/strict';
@@ -64,7 +64,6 @@ Object.defineProperty(globalThis, 'navigator', {
   writable: true,
 });
 
-
 function makeWorkerEnv(d1: any, bucket: MemoryOrDiskR2Bucket): Env {
   return {
     DB: d1,
@@ -78,7 +77,7 @@ function makeWorkerEnv(d1: any, bucket: MemoryOrDiskR2Bucket): Env {
 
 async function runReportVacationTests() {
   console.log('================================================================');
-  console.log('REPORT VACATION & PRE-START LABEL TESTS');
+  console.log('REPORT VACATION & PRE-START TESTS');
   console.log('================================================================');
 
   const migrationSql = fs.readFileSync(
@@ -101,14 +100,12 @@ async function runReportVacationTests() {
 
   try {
     const { setWebSqlitePersistenceAdapter } = await import('../../src/utils/sqliteDb');
-    const { db, initLocalDatabase, resetAllStorageForTests, getArabicMonthName } = await import(
-      '../../src/utils/storage'
-    );
+    const { db, initLocalDatabase, resetAllStorageForTests } = await import('../../src/utils/storage');
     const { setCustomProductionApiUrl } = await import('../../src/config/api');
-    const { monthStatusLabel, describeMonth, formatVacationRanges } = await import(
-      '../../src/utils/billingLabels'
+    const { formatVacationPeriodLine } = await import('../../src/utils/billingLabels');
+    const { buildAttendanceExportDataset, generateAttendanceReportCSV } = await import(
+      '../../src/utils/reportExport'
     );
-    const { generateAttendanceReportCSV } = await import('../../src/utils/reportExport');
 
     let persisted: Uint8Array | null = null;
     setWebSqlitePersistenceAdapter({
@@ -221,10 +218,64 @@ async function runReportVacationTests() {
       return summary!.monthlyLedger;
     }
 
+    function buildReport(options: {
+      studentId: string;
+      periodFilter: string;
+      customStartDate?: string;
+      customEndDate?: string;
+      selectedSpecificMonth?: number;
+      selectedSpecificYear?: number;
+      includeFinancials?: boolean;
+      isEn?: boolean;
+      academicYear?: string;
+      monthRangeStartMonth?: number;
+      monthRangeStartYear?: number;
+      monthRangeEndMonth?: number;
+      monthRangeEndYear?: number;
+    }) {
+      const students = db.getStudents(teacherId);
+      const groups = db.getGroups(teacherId);
+      const enrollments = db.getEnrollments(teacherId);
+      const sessions = db.getSessions(teacherId);
+      const attendance = db.getAttendance(teacherId);
+      const payments = db.getPayments(teacherId);
+      const isEn = options.isEn ?? false;
+      return buildAttendanceExportDataset({
+        scope: 'student',
+        periodFilter: options.periodFilter as any,
+        periodLabel: 'فترة الاختبار',
+        todayStr: '2027-03-10',
+        currentMonth: 3,
+        currentYear: 2027,
+        selectedSpecificMonth: options.selectedSpecificMonth ?? 2,
+        selectedSpecificYear: options.selectedSpecificYear ?? 2027,
+        customStartDate: options.customStartDate,
+        customEndDate: options.customEndDate,
+        serviceTypeFilter: 'all',
+        studentId: options.studentId,
+        includeFinancials: options.includeFinancials ?? false,
+        isEn,
+        currencyLabel: isEn ? 'EGP' : 'ج.م',
+        students,
+        groups,
+        sessions,
+        enrollments,
+        attendance,
+        payments,
+        academicYear: options.academicYear,
+        monthRangeStartMonth: options.monthRangeStartMonth,
+        monthRangeStartYear: options.monthRangeStartYear,
+        monthRangeEndMonth: options.monthRangeEndMonth,
+        monthRangeEndYear: options.monthRangeEndYear,
+        teacherProfile: null,
+        studentFinancials: null,
+      } as any);
+    }
+
     // -----------------------------------------------------------------------
-    // CASE 1: a fully-vacation month reads as a vacation with its dates
+    // CASE 1: a fully-vacation month owes nothing and is never "paid"
     // -----------------------------------------------------------------------
-    console.log('[1/4] A fully-vacation month in the report...');
+    console.log('[1/7] A fully-vacation month in the money layer...');
     const a = await seed('طالب إجازة كاملة', {
       joinedAt: '2027-01-01',
       startDate: '2027-01-01',
@@ -245,53 +296,56 @@ async function runReportVacationTests() {
       year: 2027,
     } as any);
     const aJan = rowsOf(a.enrollmentId).find((r: any) => r.year === 2027 && r.month === 1)!;
-    console.log(
-      `      january: status=${aJan.status} required=${aJan.totalRequired} label="${monthStatusLabel(aJan, false)}"`
-    );
-    assert.equal(aJan.status, 'vacation', 'A vacation month must not be reported as paid or unpaid');
+    console.log(`      january: status=${aJan.status} required=${aJan.totalRequired}`);
+    assert.equal(aJan.status, 'vacation', 'A vacation month is not reported as paid or unpaid');
     assert.equal(aJan.totalRequired, 0, 'Nothing is due for a vacation month');
     assert.deepEqual(
       aJan.vacationPeriods,
       [{ startDate: '2027-01-01', endDate: '2027-01-31' }],
-      'The month carries the vacation range'
+      'The month still knows its vacation range'
     );
-    assert.equal(
-      monthStatusLabel(aJan, false),
-      'إجازة غير مدفوعة من 1/1 لحد 31/1',
-      'The Arabic label names it as an unpaid vacation with its dates'
-    );
-    assert.equal(
-      monthStatusLabel(aJan, true),
-      'Unpaid vacation from 1/1 to 31/1',
-      'The English label does the same'
-    );
-    console.log('  OK: the vacation month is named as a vacation, with dates.');
+    console.log('  OK: nothing due, and no payment status invented.');
 
     // -----------------------------------------------------------------------
-    // CASE 2: a period before the enrollment starts does not appear at all
+    // CASE 2: a period before the enrollment starts is absent and reminds nobody
     // -----------------------------------------------------------------------
-    console.log('[2/4] Registered on 1 July, sessions start 15 August...');
+    console.log('[2/7] Registered on 1 July, sessions start 15 August...');
     const b = await seed('طالب بداية متأخرة', { joinedAt: '2026-07-01', startDate: '2026-08-15' });
     const bRows = rowsOf(b.enrollmentId);
-    console.log(
-      `      months in the report: ${bRows.map((r: any) => `${r.year}-${r.month}`).join(', ')}`
-    );
+    console.log(`      months in the ledger: ${bRows.map((r: any) => `${r.year}-${r.month}`).join(', ')}`);
     assert.equal(
       bRows.some((r: any) => r.year === 2026 && r.month === 7),
       false,
-      'July, before the enrollment starts, must not appear in the report at all'
+      'July, before the enrollment starts, is not in the ledger'
     );
     assert.equal(
       bRows.some((r: any) => r.year === 2026 && r.month === 8),
       true,
       'August, the month the enrollment actually starts, does appear'
     );
-    console.log('  OK: the pre-start period is not in the report.');
+    const { evaluateStudentPaymentAlerts } = await import('../../src/utils/studentPaymentAlerts');
+    const alertMap = evaluateStudentPaymentAlerts({
+      students: db.getStudents(teacherId),
+      groups: db.getGroups(teacherId),
+      enrollments: db.getEnrollments(teacherId),
+      sessions: db.getSessions(teacherId),
+      allAttendance: db.getAttendance(teacherId),
+      payments: [],
+      referenceDateStr: '2026-07-10',
+    });
+    const bAlert = alertMap.get(b.studentId);
+    console.log(`      alert before the start date: ${bAlert ? JSON.stringify(bAlert) : 'none'}`);
+    assert.equal(
+      Boolean(bAlert?.hasOutstandingPayment),
+      false,
+      'A pre-start student produces no payment reminder'
+    );
+    console.log('  OK: nothing before the start date, and no reminder.');
 
     // -----------------------------------------------------------------------
     // CASE 3: vacation 1/1 to 2/2, next session on 3/2 charged normally
     // -----------------------------------------------------------------------
-    console.log('[3/4] Vacation 1/1 to 2/2 with a session on 3/2...');
+    console.log('[3/7] Vacation 1/1 to 2/2 with a session on 3/2...');
     const c = await seed('طالب إجازة ثم حصة', {
       joinedAt: '2027-01-01',
       startDate: '2027-01-01',
@@ -316,75 +370,178 @@ async function runReportVacationTests() {
     const cJan = cRows.find((r: any) => r.year === 2027 && r.month === 1)!;
     const cFeb = cRows.find((r: any) => r.year === 2027 && r.month === 2)!;
     console.log(
-      `      january: status=${cJan.status} | february: status=${cFeb.status} required=${cFeb.totalRequired} vacation=${JSON.stringify(cFeb.vacationPeriods)}`
+      `      january: status=${cJan.status} | february: status=${cFeb.status} required=${cFeb.totalRequired}`
     );
     assert.equal(cJan.status, 'vacation', 'January is entirely vacation');
-    assert.equal(cFeb.status, 'partially_paid', 'February is a normal month, not a vacation month');
     assert.equal(cFeb.totalRequired, 200, 'The session on 3/2 is charged normally (800 / 4)');
-    assert.deepEqual(
-      cFeb.vacationPeriods,
-      [{ startDate: '2027-02-01', endDate: '2027-02-02' }],
-      'February still carries the vacation days that fall inside it'
-    );
-    assert.equal(
-      monthStatusLabel(cFeb, false),
-      'مدفوع جزئياً',
-      'A mixed month reads as its payment state, not as a vacation'
-    );
-    assert.equal(
-      formatVacationRanges(cFeb, false),
-      'من 1/2 لحد 2/2',
-      'The mixed month can still name its vacation days'
-    );
-    console.log('  OK: the vacation month is named, and the next session bills normally.');
+    console.log('  OK: the vacation owes nothing and the next session bills normally.');
 
     // -----------------------------------------------------------------------
-    // CASE 4: the parent export carries the same lines
+    // CASE 4: the report names the vacation once, and carries no month ledger
     // -----------------------------------------------------------------------
-    console.log('[4/4] The exported report carries the vacation line...');
-    const described = describeMonth(cJan, false, getArabicMonthName(1));
-    const csv = generateAttendanceReportCSV({
-      isEn: false,
-      reportTitle: 'تقرير',
-      scope: 'student',
-      targetTitle: 'طالب',
-      targetSubtitle: '',
-      parentLine: '',
-      teacherLine: '',
-      periodLabel: 'فبراير 2027',
-      exportedAtDate: '2027-02-05',
-      summary: {
-        totalSessions: 0,
-        completedSessions: 0,
-        presentCount: 0,
-        lateCount: 0,
-        absentChargedCount: 0,
-        absentExcusedCount: 0,
-        commitmentRate: 0,
-      },
-      includeFinancials: true,
-      financials: {
-        totalDue: 200,
-        totalPaid: 0,
-        remaining: 200,
-        currency: 'ج.م',
-        months: [{ ...described, title: `شهر يناير 2027` }],
-      },
-      rows: [],
+    console.log('[4/7] The exported report for that student...');
+    const report = buildReport({
+      studentId: c.studentId,
+      periodFilter: 'custom_range',
+      customStartDate: '2027-01-01',
+      customEndDate: '2027-02-28',
+    });
+    console.log(`      vacation lines: ${JSON.stringify(report.vacationLines)} | rows=${report.rows.length}`);
+    assert.deepEqual(
+      report.vacationLines,
+      ['كان الطالب في إجازة من 1/1 لحد 2/2'],
+      'The report names the vacation period once, with its dates'
+    );
+    assert.equal(
+      formatVacationPeriodLine({ startDate: '2027-01-01', endDate: '2027-02-02' }, true),
+      'The student was on vacation from 1/1 to 2/2',
+      'The English line says the same thing'
+    );
+    assert.equal(report.rows.length, 1, 'The report still lists the session actually taken');
+    assert.equal(report.rows[0].date, '2027-02-03', 'That session is the one on 3/2');
+    assert.equal(
+      (report.financials as any)?.months,
+      undefined,
+      'The report carries no month-by-month ledger'
+    );
+
+    const csv = generateAttendanceReportCSV(report);
+    const vacationRow = csv
+      .split('\r\n')
+      .find((line) => line.startsWith('الإجازة,'));
+    console.log(`      csv vacation row: ${vacationRow}`);
+    assert.equal(
+      vacationRow,
+      'الإجازة,كان الطالب في إجازة من 1/1 لحد 2/2',
+      'The CSV carries the vacation line with its dates'
+    );
+    assert.equal(
+      csv.includes('الشهر,الحالة'),
+      false,
+      'The CSV has no month ledger block'
+    );
+    console.log('  OK: one vacation line, no month ledger.');
+
+    // -----------------------------------------------------------------------
+    // CASE 5: a vacation outside the reported period is not mentioned
+    // -----------------------------------------------------------------------
+    console.log('[5/7] A report for March, after the vacation...');
+    const marchReport = buildReport({
+      studentId: c.studentId,
+      periodFilter: 'specific_month',
+      selectedSpecificMonth: 3,
+      selectedSpecificYear: 2027,
+    });
+    console.log(`      vacation lines: ${JSON.stringify(marchReport.vacationLines)}`);
+    assert.deepEqual(
+      marchReport.vacationLines,
+      [],
+      'A vacation that falls outside the reported period is not mentioned'
+    );
+    console.log('  OK: the line only appears when the vacation is inside the period.');
+
+    // -----------------------------------------------------------------------
+    // CASE 6: payments block - one entry per payment, date and amount and receipt
+    // -----------------------------------------------------------------------
+    console.log('[6/7] The payments block at the end of the report...');
+    await db.recordPaymentAsync({
+      userId: teacherId,
+      studentId: c.studentId,
+      enrollmentId: c.enrollmentId,
+      groupId: c.groupId,
+      amount: 400,
+      paymentType: 'specific_month',
+      targetMonth: 2,
+      targetYear: 2027,
+      paymentMethod: 'cash',
+      date: '2027-02-20',
+      month: 2,
+      year: 2027,
+      referenceNumber: 'RC-0220',
     } as any);
-    console.log(`      csv month line: ${csv.split('\n').filter((l) => l.includes('إجازة')).join(' | ')}`);
-    assert.ok(
-      csv.includes('إجازة غير مدفوعة من 1/1 لحد 31/1'),
-      'The exported report names the vacation month with its dates'
+    await db.recordPaymentAsync({
+      userId: teacherId,
+      studentId: c.studentId,
+      enrollmentId: c.enrollmentId,
+      groupId: c.groupId,
+      amount: 250,
+      paymentType: 'specific_month',
+      targetMonth: 3,
+      targetYear: 2027,
+      paymentMethod: 'cash',
+      date: '2027-03-03',
+      month: 3,
+      year: 2027,
+    } as any);
+    const paidReport = buildReport({
+      studentId: c.studentId,
+      periodFilter: 'custom_range',
+      customStartDate: '2027-02-01',
+      customEndDate: '2027-03-31',
+    });
+    console.log(`      payments: ${JSON.stringify(paidReport.payments)}`);
+    assert.deepEqual(
+      paidReport.payments.map((p: any) => [p.dateLabel, p.amount, p.reference]),
+      [
+        ['20/2', '400 ج.م', 'RC-0220'],
+        ['3/3', '250 ج.م', ''],
+      ],
+      'One entry per payment, in date order: date, amount, receipt reference'
     );
+    const paidCsv = generateAttendanceReportCSV(paidReport);
+    const paymentRows = paidCsv.split('\r\n').filter((line) => line.startsWith(','));
+    console.log(`      csv payment rows: ${paymentRows.join(' | ')}`);
     assert.ok(
-      !csv.includes('مدفوع,0 ج.م'),
-      'The vacation month is never written as paid'
+      paidCsv.includes('المدفوعات,التاريخ,المبلغ,الإيصال'),
+      'The CSV carries the payments block with date, amount and receipt'
     );
-    console.log('  OK: the export shows the vacation, not a payment.');
+    assert.equal(
+      paymentRows.some((line) => line.includes('20/2,400 ج.م,RC-0220')),
+      true,
+      'The first payment is dated 20/2 with its receipt reference'
+    );
+    assert.equal(
+      paidReport.vacationLines.length,
+      1,
+      'The vacation line still appears when the period covers it'
+    );
+    console.log('  OK: payments listed with date, amount and receipt.');
+
+    // -----------------------------------------------------------------------
+    // CASE 7: a cancelled session stays in the report, named as cancelled
+    // -----------------------------------------------------------------------
+    console.log('[7/7] A cancelled session in the report...');
+    await db.saveSessionAsync({
+      id: `ses_rv_cancelled_${c.enrollmentId}`,
+      userId: teacherId,
+      groupId: c.groupId,
+      enrollmentId: c.enrollmentId,
+      title: 'حصة ملغاة',
+      date: '2027-02-10',
+      dayName: 'الأربعاء',
+      month: 2,
+      year: 2027,
+      startTime: '16:00',
+      endTime: '17:00',
+      status: 'cancelled',
+    } as any);
+    const cancelledReport = buildReport({
+      studentId: c.studentId,
+      periodFilter: 'custom_range',
+      customStartDate: '2027-02-01',
+      customEndDate: '2027-02-28',
+    });
+    const cancelledRow = cancelledReport.rows.find((row: any) => row.date === '2027-02-10');
+    console.log(
+      `      cancelled row: ${cancelledRow ? `${cancelledRow.sessionStatus}/${cancelledRow.sessionStatusLabel}` : 'missing'}`
+    );
+    assert.ok(cancelledRow, 'A cancelled session keeps its place in the report');
+    assert.equal(cancelledRow!.sessionStatus, 'cancelled', 'It is reported as cancelled');
+    assert.equal(cancelledRow!.sessionStatusLabel, 'ملغاة', 'The Arabic label is the app word for cancelled');
+    console.log('  OK: the cancelled session is still there and named.');
 
     console.log('\n================================================================');
-    console.log('REPORT VACATION SUMMARY: 4 / 4 CASES PASSED');
+    console.log('REPORT VACATION SUMMARY: 7 / 7 CASES PASSED');
     console.log('================================================================');
   } finally {
     globalThis.fetch = originalFetch;

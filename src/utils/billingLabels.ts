@@ -1,12 +1,14 @@
-import type { MonthlyBillingLedgerItem } from '../types';
-
 /**
- * How one billing month is named in a report a parent may read.
+ * How a vacation is named in a report a parent may read.
  *
- * A vacation month must never read as paid, unpaid or overdue: the parent has to
- * see that the student was on vacation, with the dates, so nobody thinks a
- * payment was missed. Everything else reads as its real payment state.
+ * The report never turns a vacation into a payment status: it names the period
+ * itself, with its dates, and leaves the money to the sessions actually taken.
  */
+
+export interface VacationRange {
+  startDate: string;
+  endDate: string;
+}
 
 /** "2027-02-10" -> "10/2" (day/month, the way the owner writes dates). */
 export function formatDayMonth(dateStr?: string): string {
@@ -18,84 +20,56 @@ export function formatDayMonth(dateStr?: string): string {
   return `${day}/${month}`;
 }
 
-/** The vacation ranges of a month as "من 1/1 لحد 2/2" (or "from 1/1 to 2/2"). */
-export function formatVacationRanges(
-  row: Pick<MonthlyBillingLedgerItem, 'vacationPeriods'>,
-  isEn: boolean
-): string {
-  const ranges = row.vacationPeriods || [];
-  if (ranges.length === 0) return '';
-  return ranges
-    .map((range) =>
-      isEn
-        ? `from ${formatDayMonth(range.startDate)} to ${formatDayMonth(range.endDate)}`
-        : `من ${formatDayMonth(range.startDate)} لحد ${formatDayMonth(range.endDate)}`
-    )
-    .join(isEn ? ' and ' : ' و ');
+/** A vacation span as "من 1/1 لحد 2/2" (or "1/1 to 2/2" in English). */
+export function formatVacationRange(range: VacationRange, isEn: boolean): string {
+  const from = formatDayMonth(range.startDate);
+  const to = formatDayMonth(range.endDate);
+  return isEn ? `${from} to ${to}` : `من ${from} لحد ${to}`;
 }
 
-/** The status label of one month, with the vacation dates when it is a vacation. */
-export function monthStatusLabel(
-  row: Pick<MonthlyBillingLedgerItem, 'status' | 'vacationPeriods' | 'isVacationMonth'>,
-  isEn: boolean
-): string {
-  if (row.status === 'vacation' || row.isVacationMonth) {
-    const ranges = formatVacationRanges(row, isEn);
-    if (isEn) return ranges ? `Unpaid vacation ${ranges}` : 'Unpaid vacation';
-    return ranges ? `إجازة غير مدفوعة ${ranges}` : 'إجازة غير مدفوعة';
-  }
-  switch (row.status) {
-    case 'fully_paid':
-      return isEn ? 'Paid' : 'مدفوع';
-    case 'partially_paid':
-      return isEn ? 'Partially paid' : 'مدفوع جزئياً';
-    default:
-      return isEn ? 'Unpaid' : 'غير مدفوع';
-  }
+/** The one line a report adds for a vacation period. */
+export function formatVacationPeriodLine(range: VacationRange, isEn: boolean): string {
+  const span = formatVacationRange(range, isEn);
+  return isEn ? `The student was on vacation from ${span}` : `كان الطالب في إجازة ${span}`;
 }
 
-/** True when the month has vacation days but is still billed, so the report adds a note. */
-export function monthHasMixedVacation(
-  row: Pick<MonthlyBillingLedgerItem, 'status' | 'vacationPeriods' | 'isVacationMonth'>
-): boolean {
-  return (
-    row.status !== 'vacation' &&
-    !row.isVacationMonth &&
-    (row.vacationPeriods || []).length > 0
-  );
+/** Clip a vacation range to the reported period. Null when it falls entirely outside. */
+export function clipVacationRange(
+  range: VacationRange,
+  startDate?: string,
+  endDate?: string
+): VacationRange | null {
+  if (!range?.startDate || !range?.endDate) return null;
+  const start = startDate && startDate > range.startDate ? startDate : range.startDate;
+  const end = endDate && endDate < range.endDate ? endDate : range.endDate;
+  if (start > end) return null;
+  return { startDate: start, endDate: end };
 }
 
-/** One line describing a month, used by the exported report and the on-screen statement. */
-export function describeMonth(
-  row: Pick<
-    MonthlyBillingLedgerItem,
-    'month' | 'year' | 'totalRequired' | 'totalPaid' | 'remaining' | 'status' | 'vacationPeriods' | 'isVacationMonth'
-  >,
-  isEn: boolean,
-  monthName: string
-): {
-  title: string;
-  status: string;
-  due: string;
-  paid: string;
-  remaining: string;
-  tone: 'paid' | 'partial' | 'unpaid' | 'vacation';
-} {
-  const title = isEn ? `${monthName} ${row.year}` : `شهر ${monthName} ${row.year}`;
-  const tone =
-    row.status === 'vacation' || row.isVacationMonth
-      ? 'vacation'
-      : row.status === 'fully_paid'
-      ? 'paid'
-      : row.status === 'partially_paid'
-      ? 'partial'
-      : 'unpaid';
-  return {
-    title,
-    status: monthStatusLabel(row, isEn),
-    due: String(row.totalRequired),
-    paid: String(row.totalPaid),
-    remaining: String(row.remaining),
-    tone,
+/**
+ * Every distinct vacation period a student carries, sorted by start date.
+ * An enrollment without its own period inherits the student's, which is how the
+ * rest of the app resolves the operational period.
+ */
+export function collectVacationRanges(
+  enrollments: { vacationPeriods?: { startDate?: string; endDate?: string }[] }[],
+  studentVacationPeriods?: { startDate?: string; endDate?: string }[]
+): VacationRange[] {
+  const seen = new Set<string>();
+  const ranges: VacationRange[] = [];
+
+  const add = (startDate?: string, endDate?: string) => {
+    if (!startDate || !endDate) return;
+    const key = `${startDate}|${endDate}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    ranges.push({ startDate, endDate });
   };
+
+  for (const enr of enrollments) {
+    for (const vp of enr.vacationPeriods || []) add(vp?.startDate, vp?.endDate);
+  }
+  for (const vp of studentVacationPeriods || []) add(vp?.startDate, vp?.endDate);
+
+  return ranges.sort((a, b) => (a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : 0));
 }

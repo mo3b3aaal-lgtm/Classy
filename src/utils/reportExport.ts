@@ -5,6 +5,7 @@ import {
   Enrollment,
   Group,
   GroupFinancialSummary,
+  Payment,
   ReportPeriodFilter,
   Session,
   SessionStatus,
@@ -14,14 +15,13 @@ import {
   getBehaviorRatingLabel,
   getHomeworkRatingLabel,
 } from '../types';
+import { formatSessionQuantityDisplay, getSessionLessonQuantity, roundMoney } from './storage';
 import {
-  db,
-  formatSessionQuantityDisplay,
-  getArabicMonthName,
-  getSessionLessonQuantity,
-  roundMoney,
-} from './storage';
-import { describeMonth } from './billingLabels';
+  clipVacationRange,
+  collectVacationRanges,
+  formatDayMonth,
+  formatVacationPeriodLine,
+} from './billingLabels';
 import { formatTimeDisplay, isEnrollmentActiveOnDate } from './schedule';
 import { getLocalizedStageName } from './stages';
 import { getStudentProgression } from './studentProgression';
@@ -110,14 +110,6 @@ export interface ReportExportFinancialSnapshot {
   totalPaid: number;
   remaining: number;
   currency: string;
-  /** Month-by-month lines, so a parent reads a vacation as a vacation. */
-  months?: {
-    title: string;
-    status: string;
-    due: string;
-    paid: string;
-    tone?: 'paid' | 'partial' | 'unpaid' | 'vacation';
-  }[];
 }
 
 export interface ReportExportOptions {
@@ -131,6 +123,12 @@ export interface ReportExportOptions {
   selectedSpecificYear: number;
   customStartDate?: string;
   customEndDate?: string;
+  /** Teacher profile label like "2025 - 2026"; drives the whole-school-year period. */
+  academicYear?: string;
+  monthRangeStartMonth?: number;
+  monthRangeStartYear?: number;
+  monthRangeEndMonth?: number;
+  monthRangeEndYear?: number;
   serviceTypeFilter?: 'all' | 'group' | 'private';
   studentId?: string;
   groupId?: string;
@@ -142,6 +140,7 @@ export interface ReportExportOptions {
   sessions: Session[];
   enrollments: Enrollment[];
   attendance: Attendance[];
+  payments?: Payment[];
   teacherProfile?: TeacherProfile | null;
   studentFinancials?: StudentGrandFinancialSummary | null;
   groupFinancials?: GroupFinancialSummary | null;
@@ -191,6 +190,15 @@ export interface AttendanceExportSummary {
   homeworkCompletedCount: number;
 }
 
+export interface ReportPaymentLine {
+  date: string;
+  /** "20/8", the way the owner writes a date. */
+  dateLabel: string;
+  amount: string;
+  /** The receipt reference the payment carries, empty when it has none. */
+  reference: string;
+}
+
 export interface AttendanceExportDataset {
   scope: ReportExportScope;
   isEn: boolean;
@@ -204,6 +212,10 @@ export interface AttendanceExportDataset {
   suggestedBaseFilename: string;
   includeFinancials: boolean;
   financials: ReportExportFinancialSnapshot | null;
+  /** One line per vacation period that falls inside the reported period. */
+  vacationLines: string[];
+  /** Payments recorded inside the reported period, oldest first. */
+  payments: ReportPaymentLine[];
   summary: AttendanceExportSummary;
   rows: AttendanceExportRow[];
 }
@@ -214,19 +226,59 @@ function computeSevenDaysAgoStr(todayStr: string): string {
   return toLocalISODate(base);
 }
 
-export function doesSessionMatchReportPeriod(
-  session: Session,
-  opts: Pick<
-    ReportExportOptions,
-    | 'periodFilter'
-    | 'todayStr'
-    | 'currentMonth'
-    | 'currentYear'
-    | 'selectedSpecificMonth'
-    | 'selectedSpecificYear'
-    | 'customStartDate'
-    | 'customEndDate'
-  >
+export type ReportPeriodOptions = Pick<
+  ReportExportOptions,
+  | 'periodFilter'
+  | 'todayStr'
+  | 'currentMonth'
+  | 'currentYear'
+  | 'selectedSpecificMonth'
+  | 'selectedSpecificYear'
+  | 'customStartDate'
+  | 'customEndDate'
+  | 'academicYear'
+  | 'monthRangeStartMonth'
+  | 'monthRangeStartYear'
+  | 'monthRangeEndMonth'
+  | 'monthRangeEndYear'
+>;
+
+/**
+ * The window of the teacher's school year. The app stores the school year only
+ * as a label on the teacher profile ("2025 - 2026"), so the window runs from
+ * 1 September of its first year to 31 August of its second, which covers the
+ * Egyptian school year plus the summer that follows it.
+ */
+export function resolveSchoolYearBounds(
+  academicYear?: string,
+  reference?: { currentMonth?: number; currentYear?: number }
+): { startDate: string; endDate: string; startYear: number } {
+  const match = /(\d{4})/.exec(academicYear || '');
+  let startYear = match ? Number(match[1]) : NaN;
+  if (!Number.isFinite(startYear)) {
+    const now = new Date();
+    const month = reference?.currentMonth ?? now.getMonth() + 1;
+    const year = reference?.currentYear ?? now.getFullYear();
+    startYear = month >= 9 ? year : year - 1;
+  }
+  return { startDate: `${startYear}-09-01`, endDate: `${startYear + 1}-08-31`, startYear };
+}
+
+function monthBoundsOf(year: number, month: number): { startDate: string; endDate: string } {
+  const lastDay = new Date(year, month, 0).getDate();
+  const mm = String(month).padStart(2, '0');
+  return {
+    startDate: `${year}-${mm}-01`,
+    endDate: `${year}-${mm}-${String(lastDay).padStart(2, '0')}`,
+  };
+}
+
+/** True when a dated record falls inside the selected report period. */
+export function doesDateMatchReportPeriod(
+  date: string | undefined,
+  month: number | undefined,
+  year: number | undefined,
+  opts: ReportPeriodOptions
 ): boolean {
   const {
     periodFilter,
@@ -240,30 +292,94 @@ export function doesSessionMatchReportPeriod(
   } = opts;
 
   if (periodFilter === 'all_time') return true;
-  if (periodFilter === 'today') return session.date === todayStr;
+  if (periodFilter === 'today') return date === todayStr;
   if (periodFilter === 'last_7_days' || periodFilter === 'this_week') {
     const d7Str = computeSevenDaysAgoStr(todayStr);
-    return session.date >= d7Str && session.date <= todayStr;
+    return Boolean(date) && date! >= d7Str && date! <= todayStr;
   }
-  if (periodFilter === 'this_month') {
-    return session.month === currentMonth && session.year === currentYear;
-  }
+  if (periodFilter === 'this_month') return month === currentMonth && year === currentYear;
   if (periodFilter === 'last_month') {
     const lastM = currentMonth === 1 ? 12 : currentMonth - 1;
     const lastY = currentMonth === 1 ? currentYear - 1 : currentYear;
-    return session.month === lastM && session.year === lastY;
+    return month === lastM && year === lastY;
   }
   if (periodFilter === 'specific_month') {
-    return session.month === selectedSpecificMonth && session.year === selectedSpecificYear;
+    return month === selectedSpecificMonth && year === selectedSpecificYear;
+  }
+  if (periodFilter === 'school_year' || periodFilter === 'month_range') {
+    if (!date) return false;
+    const bounds = resolveReportPeriodBounds(opts);
+    if (bounds.startDate && date < bounds.startDate) return false;
+    if (bounds.endDate && date > bounds.endDate) return false;
+    return true;
   }
   if (periodFilter === 'custom_range') {
-    if (customStartDate && customEndDate) {
-      return session.date >= customStartDate && session.date <= customEndDate;
-    }
-    if (customStartDate) return session.date >= customStartDate;
-    if (customEndDate) return session.date <= customEndDate;
+    if (!date) return false;
+    if (customStartDate && customEndDate) return date >= customStartDate && date <= customEndDate;
+    if (customStartDate) return date >= customStartDate;
+    if (customEndDate) return date <= customEndDate;
   }
   return true;
+}
+
+export function doesSessionMatchReportPeriod(
+  session: Session,
+  opts: ReportPeriodOptions
+): boolean {
+  return doesDateMatchReportPeriod(session.date, session.month, session.year, opts);
+}
+
+/**
+ * The concrete date span a report covers, so a vacation can be clipped to it.
+ * Unbounded ends stay undefined (all-time, or a custom range open on one side).
+ */
+export function resolveReportPeriodBounds(
+  opts: ReportPeriodOptions
+): { startDate?: string; endDate?: string } {
+  const {
+    periodFilter,
+    todayStr,
+    currentMonth,
+    currentYear,
+    selectedSpecificMonth,
+    selectedSpecificYear,
+    customStartDate,
+    customEndDate,
+  } = opts;
+
+  const monthBounds = monthBoundsOf;
+
+  if (periodFilter === 'all_time') return {};
+  if (periodFilter === 'today') return { startDate: todayStr, endDate: todayStr };
+  if (periodFilter === 'last_7_days' || periodFilter === 'this_week') {
+    return { startDate: computeSevenDaysAgoStr(todayStr), endDate: todayStr };
+  }
+  if (periodFilter === 'this_month') return monthBounds(currentYear, currentMonth);
+  if (periodFilter === 'last_month') {
+    const lastM = currentMonth === 1 ? 12 : currentMonth - 1;
+    const lastY = currentMonth === 1 ? currentYear - 1 : currentYear;
+    return monthBounds(lastY, lastM);
+  }
+  if (periodFilter === 'specific_month') return monthBounds(selectedSpecificYear, selectedSpecificMonth);
+  if (periodFilter === 'school_year') {
+    const bounds = resolveSchoolYearBounds(opts.academicYear, { currentMonth, currentYear });
+    return { startDate: bounds.startDate, endDate: bounds.endDate };
+  }
+  if (periodFilter === 'month_range') {
+    const startMonth = opts.monthRangeStartMonth ?? currentMonth;
+    const startYear = opts.monthRangeStartYear ?? currentYear;
+    const endMonth = opts.monthRangeEndMonth ?? startMonth;
+    const endYear = opts.monthRangeEndYear ?? startYear;
+    const from = monthBounds(startYear, startMonth);
+    const to = monthBounds(endYear, endMonth);
+    return from.startDate <= to.startDate
+      ? { startDate: from.startDate, endDate: to.endDate }
+      : { startDate: to.startDate, endDate: from.endDate };
+  }
+  if (periodFilter === 'custom_range') {
+    return { startDate: customStartDate || undefined, endDate: customEndDate || undefined };
+  }
+  return {};
 }
 
 function isPrivateSessionEntity(session: Session, group?: Group): boolean {
@@ -411,6 +527,7 @@ export function buildAttendanceExportDataset(
     sessions,
     enrollments,
     attendance,
+    payments = [],
     teacherProfile,
     studentFinancials,
     groupFinancials,
@@ -535,6 +652,8 @@ export function buildAttendanceExportDataset(
   let targetSubtitle = '';
   let parentLine = '';
   let financials: ReportExportFinancialSnapshot | null = null;
+  let vacationLines: string[] = [];
+  let paymentLines: ReportPaymentLine[] = [];
   let filenameContext = 'all_sessions';
 
   if (scope === 'student') {
@@ -601,38 +720,40 @@ export function buildAttendanceExportDataset(
         }
       }
 
+      // The report names the vacation periods that fall inside the reported
+      // period, one line each. It never turns a vacation into a payment status.
+      const periodBounds = resolveReportPeriodBounds(options);
+      const studentVacationRanges = collectVacationRanges(studentEnrs, targetStudent.vacationPeriods);
+      vacationLines = studentVacationRanges
+        .map((range) => clipVacationRange(range, periodBounds.startDate, periodBounds.endDate))
+        .filter((range): range is { startDate: string; endDate: string } => Boolean(range))
+        .map((range) => formatVacationPeriodLine(range, isEn));
+
+      // One entry per payment inside the reported period: its date, its amount
+      // and the receipt it carries. Nothing else.
+      paymentLines = payments
+        .filter((payment) => payment.studentId === targetStudent.id)
+        .filter((payment) => {
+          const date = payment.date || '';
+          if (!date) return false;
+          if (periodBounds.startDate && date < periodBounds.startDate) return false;
+          if (periodBounds.endDate && date > periodBounds.endDate) return false;
+          return true;
+        })
+        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        .map((payment) => ({
+          date: payment.date,
+          dateLabel: formatDayMonth(payment.date),
+          amount: `${roundMoney(payment.amount, 2)} ${currencyLabel}`,
+          reference: (payment.referenceNumber || '').trim(),
+        }));
+
       if (includeFinancials && studentFinancials) {
-        // Month-by-month lines for the parent report. Each enrollment's ledger is
-        // used as it is, so a vacation month shows as a vacation with its dates
-        // instead of as paid or unpaid.
-        const monthLines: {
-          title: string;
-          status: string;
-          due: string;
-          paid: string;
-          tone?: 'paid' | 'partial' | 'unpaid' | 'vacation';
-        }[] = [];
-        const ledgerRows = studentEnrs.flatMap((enr) => {
-          const summary = db.calculateEnrollmentFinancials(enr.id);
-          const groupName = groupsById.get(enr.groupId)?.name || '';
-          return (summary?.monthlyLedger || []).map((row) => ({ row, groupName }));
-        });
-        ledgerRows.sort((a, b) =>
-          a.row.year !== b.row.year ? a.row.year - b.row.year : a.row.month - b.row.month
-        );
-        for (const { row, groupName } of ledgerRows) {
-          const described = describeMonth(row, isEn, getArabicMonthName(row.month));
-          monthLines.push({
-            ...described,
-            title: groupName ? `${described.title} · ${groupName}` : described.title,
-          });
-        }
         financials = {
           totalDue: roundMoney(studentFinancials.grandTotalDue, 2),
           totalPaid: roundMoney(studentFinancials.grandTotalPaid, 2),
           remaining: roundMoney(studentFinancials.grandRemaining, 2),
           currency: currencyLabel,
-          months: monthLines,
         };
       }
     }
@@ -866,6 +987,8 @@ export function buildAttendanceExportDataset(
     suggestedBaseFilename,
     includeFinancials,
     financials,
+    vacationLines,
+    payments: paymentLines,
     summary: {
       totalSessions: uniqueSessions.length,
       completedSessions,
@@ -927,6 +1050,9 @@ export function generateAttendanceReportCSV(dataset: AttendanceExportDataset): s
     pushRow([isEn ? 'Teacher' : 'بيانات المعلم', dataset.teacherLine]);
   }
   pushRow([isEn ? 'Period' : 'الفترة الزمنية', dataset.periodLabel]);
+  for (const vacationLine of dataset.vacationLines || []) {
+    pushRow([isEn ? 'Vacation' : 'الإجازة', vacationLine]);
+  }
   pushRow([isEn ? 'Export Date' : 'تاريخ الإصدار', dataset.exportedAtDate]);
   pushRow([isEn ? 'Total Sessions' : 'إجمالي الحصص', summary.totalSessions]);
   pushRow([isEn ? 'Completed Sessions' : 'الحصص المنفذة', summary.completedSessions]);
@@ -945,12 +1071,6 @@ export function generateAttendanceReportCSV(dataset: AttendanceExportDataset): s
       isEn ? 'Total Paid' : 'إجمالي المسدد',
       `${financials.totalPaid} ${financials.currency}`,
     ]);
-    if (financials.months && financials.months.length > 0) {
-      pushRow([isEn ? 'Month' : 'الشهر', isEn ? 'Status' : 'الحالة', isEn ? 'Due' : 'المستحق', isEn ? 'Paid' : 'المدفوع']);
-      for (const month of financials.months) {
-        pushRow([month.title, month.status, `${month.due} ${financials.currency}`, `${month.paid} ${financials.currency}`]);
-      }
-    }
     pushRow([
       isEn ? 'Remaining Balance' : 'الرصيد المتبقي',
       `${financials.remaining} ${financials.currency}`,
@@ -1012,6 +1132,25 @@ export function generateAttendanceReportCSV(dataset: AttendanceExportDataset): s
       row.quizScoreLabel,
       row.notes,
     ]);
+  }
+
+  // Payments, at the very end: the date, the amount and the receipt.
+  if ((dataset.payments || []).length > 0) {
+    lines.push('');
+    pushRow([
+      isEn ? 'Payments' : 'المدفوعات',
+      isEn ? 'Date' : 'التاريخ',
+      isEn ? 'Amount' : 'المبلغ',
+      isEn ? 'Receipt' : 'الإيصال',
+    ]);
+    for (const payment of dataset.payments) {
+      pushRow([
+        '',
+        payment.dateLabel,
+        payment.amount,
+        payment.reference,
+      ]);
+    }
   }
 
   return `\uFEFF${lines.join('\r\n')}`;

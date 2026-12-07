@@ -2107,6 +2107,16 @@ function populateMonthDaysStats(
   enrollments: Enrollment[],
   studentsById: Map<string, Student>
 ): void {
+  // Enrollments per group, so a group can be judged by whether anybody in it is
+  // actually operational on a given day (not started yet, on vacation, ended).
+  const groupEnrollmentsById = new Map<string, Enrollment[]>();
+  for (const enr of enrollments) {
+    if (!enr.groupId || enr.status === 'stopped') continue;
+    const list = groupEnrollmentsById.get(enr.groupId);
+    if (list) list.push(enr);
+    else groupEnrollmentsById.set(enr.groupId, [enr]);
+  }
+
   for (let day = startDay; day <= endDay; day++) {
     const dateStr = formatDateKey(year, monthIdx, day);
     const dateObj = new Date(year, monthIdx, day);
@@ -2152,6 +2162,18 @@ function populateMonthDaysStats(
       for (const slot of slots) {
         if ((slot.isPrivate || slot.enrollment || slot.student) && !isEnrollmentActiveOnDate(slot.enrollment, dateStr, slot.student)) {
           continue;
+        }
+        // A group with enrollments shows only while at least one of them is
+        // operational on this day. An empty group still shows.
+        if (!slot.enrollment && slot.groupId) {
+          const groupEnrs = groupEnrollmentsById.get(slot.groupId) || [];
+          if (groupEnrs.length > 0) {
+            const anyOperational = groupEnrs.some((enr) => {
+              const stu = studentsById.get(enr.studentId);
+              return Boolean(stu) && isEnrollmentActiveOnDate(enr, dateStr, stu);
+            });
+            if (!anyOperational) continue;
+          }
         }
         const slotMins = parseTimeToMinutes(slot.time || '16:00');
         if (slot.isPrivate && slot.studentId) {

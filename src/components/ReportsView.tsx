@@ -9,7 +9,6 @@ import { StudentAvatar } from './StudentAvatar';
 import { getStudentProgression } from '../utils/studentProgression';
 import { AppIcon } from './ui/AppIcon';
 import SessionPriceChangeNote from './SessionPriceChangeNote';
-import StudentMonthStatement from './StudentMonthStatement';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { ScreenHeader } from './ui/ScreenHeader';
 import { SectionHeader } from './ui/SectionHeader';
@@ -24,6 +23,7 @@ import { BottomSheet } from './ui/BottomSheet';
 import {
   buildAttendanceExportDataset,
   buildReportFilename,
+  doesDateMatchReportPeriod,
   canNativeShareFile,
   createAttendanceReportCSVBlob,
   generateAttendanceReportPDFBlob,
@@ -132,6 +132,47 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const [selectedSpecificYear, setSelectedSpecificYear] = useState<number>(currentYear);
   const [customStartDate, setCustomStartDate] = useState<string>('');
   const [customEndDate, setCustomEndDate] = useState<string>('');
+  const [monthRangeStartMonth, setMonthRangeStartMonth] = useState<number>(currentMonth);
+  const [monthRangeStartYear, setMonthRangeStartYear] = useState<number>(currentYear);
+  const [monthRangeEndMonth, setMonthRangeEndMonth] = useState<number>(currentMonth);
+  const [monthRangeEndYear, setMonthRangeEndYear] = useState<number>(currentYear);
+
+  const teacherProfileForPeriod = useMemo(() => db.getTeacherProfile(), []);
+
+  // One period description shared by the screen, the export and its period label,
+  // so every mode (month, school year, month-to-month, exact range) matches alike.
+  const periodMatchOptions = useMemo(
+    () => ({
+      periodFilter,
+      todayStr,
+      currentMonth,
+      currentYear,
+      selectedSpecificMonth,
+      selectedSpecificYear,
+      customStartDate,
+      customEndDate,
+      academicYear: teacherProfileForPeriod?.academicYear,
+      monthRangeStartMonth,
+      monthRangeStartYear,
+      monthRangeEndMonth,
+      monthRangeEndYear,
+    }),
+    [
+      periodFilter,
+      todayStr,
+      currentMonth,
+      currentYear,
+      selectedSpecificMonth,
+      selectedSpecificYear,
+      customStartDate,
+      customEndDate,
+      teacherProfileForPeriod,
+      monthRangeStartMonth,
+      monthRangeStartYear,
+      monthRangeEndMonth,
+      monthRangeEndYear,
+    ]
+  );
 
   // Financial & Attendance Sub-Tabs
   const [financialSubTab, setFinancialSubTab] = useState<
@@ -244,24 +285,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     d7.setDate(d7.getDate() - 7);
     const d7Str = toLocalISODate(d7);
 
-    const periodSessions = sessions.filter((s) => {
-      if (periodFilter === 'all_time') return true;
-      if (periodFilter === 'today') return s.date === todayStr;
-      if (periodFilter === 'last_7_days') return s.date >= d7Str && s.date <= todayStr;
-      if (periodFilter === 'this_month') return s.month === currentMonth && s.year === currentYear;
-      if (periodFilter === 'last_month') {
-        const lastM = currentMonth === 1 ? 12 : currentMonth - 1;
-        const lastY = currentMonth === 1 ? currentYear - 1 : currentYear;
-        return s.month === lastM && s.year === lastY;
-      }
-      if (periodFilter === 'specific_month') {
-        return s.month === selectedSpecificMonth && s.year === selectedSpecificYear;
-      }
-      if (periodFilter === 'custom_range' && customStartDate && customEndDate) {
-        return s.date >= customStartDate && s.date <= customEndDate;
-      }
-      return true;
-    });
+    const periodSessions = sessions.filter((s) =>
+      doesDateMatchReportPeriod(s.date, s.month, s.year, periodMatchOptions)
+    );
 
     const periodSessionIds = new Set(periodSessions.map((s) => s.id));
     const relevantAtt = allAtt.filter((a) => periodSessionIds.has(a.sessionId));
@@ -402,17 +428,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       }
 
       // Period filter
-      if (periodFilter === 'all_time') return true;
-      if (periodFilter === 'today') return p.date === todayStr;
-      if (periodFilter === 'last_7_days') return p.date >= d7Str && p.date <= todayStr;
-      if (periodFilter === 'this_month') return p.month === currentMonth && p.year === currentYear;
-      if (periodFilter === 'last_month') return p.month === lastMonth && p.year === lastMonthYear;
-      if (periodFilter === 'specific_month')
-        return p.month === selectedSpecificMonth && p.year === selectedSpecificYear;
-      if (periodFilter === 'custom_range' && customStartDate && customEndDate) {
-        return p.date >= customStartDate && p.date <= customEndDate;
-      }
-      return true;
+      return doesDateMatchReportPeriod(p.date, p.month, p.year, periodMatchOptions);
     });
   }, [
     payments,
@@ -600,6 +616,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     if (periodFilter === 'specific_month') {
       return isEn ? `${getArabicMonthName(selectedSpecificMonth)} ${selectedSpecificYear}` : `شهر ${getArabicMonthName(selectedSpecificMonth)} ${selectedSpecificYear}`;
     }
+    if (periodFilter === 'school_year') {
+      const yearLabel = teacherProfileForPeriod?.academicYear || '';
+      return isEn ? `School year ${yearLabel}`.trim() : `العام الدراسي ${yearLabel}`.trim();
+    }
+    if (periodFilter === 'month_range') {
+      return isEn
+        ? `${getArabicMonthName(monthRangeStartMonth)} ${monthRangeStartYear} to ${getArabicMonthName(monthRangeEndMonth)} ${monthRangeEndYear}`
+        : `من شهر ${getArabicMonthName(monthRangeStartMonth)} ${monthRangeStartYear} إلى شهر ${getArabicMonthName(monthRangeEndMonth)} ${monthRangeEndYear}`;
+    }
     if (periodFilter === 'custom_range') {
       return isEn ? `From ${customStartDate || '...'} to ${customEndDate || '...'}` : `من ${customStartDate || '...'} إلى ${customEndDate || '...'}`;
     }
@@ -613,6 +638,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     selectedSpecificYear,
     customStartDate,
     customEndDate,
+    monthRangeStartMonth,
+    monthRangeStartYear,
+    monthRangeEndMonth,
+    monthRangeEndYear,
+    teacherProfileForPeriod,
     isEn,
     t,
   ]);
@@ -695,6 +725,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       selectedSpecificYear,
       customStartDate,
       customEndDate,
+      academicYear: teacherProfileForPeriod?.academicYear,
+      monthRangeStartMonth,
+      monthRangeStartYear,
+      monthRangeEndMonth,
+      monthRangeEndYear,
       serviceTypeFilter,
       studentId: exportStudentId || students[0]?.id,
       groupId: exportGroupId || groups[0]?.id,
@@ -706,6 +741,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       sessions,
       enrollments: activeEnrollments,
       attendance: allAttendanceRecords,
+      payments,
       teacherProfile,
       studentFinancials: exportStudentFinancials,
       groupFinancials: exportGroupFinancials,
@@ -727,6 +763,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     selectedSpecificYear,
     customStartDate,
     customEndDate,
+    monthRangeStartMonth,
+    monthRangeStartYear,
+    monthRangeEndMonth,
+    monthRangeEndYear,
+    teacherProfileForPeriod,
     serviceTypeFilter,
     exportStudentId,
     exportGroupId,
@@ -738,6 +779,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     sessions,
     activeEnrollments,
     allAttendanceRecords,
+    payments,
     exportStudentFinancials,
     exportGroupFinancials,
     teacherSummary,
@@ -876,6 +918,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     { key: 'last_7_days', label: isEn ? 'Last 7 Days' : 'آخر 7 أيام' },
     { key: 'today', label: isEn ? 'Today' : 'اليوم' },
     { key: 'specific_month', label: isEn ? 'Specific Month' : 'شهر محدد' },
+    { key: 'school_year', label: isEn ? 'School Year' : 'العام الدراسي' },
+    { key: 'month_range', label: isEn ? 'Month to Month' : 'من شهر إلى شهر' },
     { key: 'custom_range', label: isEn ? 'Custom Range' : 'فترة مخصصة' },
     { key: 'all_time', label: isEn ? 'All Time' : 'كل الوقت' },
   ];
@@ -1016,6 +1060,77 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+
+          {/* Whole school year: the teacher profile's label, September to August */}
+          {periodFilter === 'school_year' && (
+            <div className="pt-1">
+              <p className="t-caption text-slate">
+                {isEn
+                  ? `Whole school year ${teacherProfileForPeriod?.academicYear || ''} — from 1/9 to 31/8`
+                  : `العام الدراسي كامل ${teacherProfileForPeriod?.academicYear || ''} — من 1/9 لحد 31/8`}
+              </p>
+            </div>
+          )}
+
+          {/* Month to month: February to April, for example */}
+          {periodFilter === 'month_range' && (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="space-y-1">
+                <span className="t-caption text-slate block ms-1">
+                  {isEn ? 'From month' : 'من شهر'}
+                </span>
+                <select
+                  value={monthRangeStartMonth}
+                  onChange={(e) => setMonthRangeStartMonth(Number(e.target.value))}
+                  className="w-full bg-page border border-line text-navy rounded-full px-3 py-2 text-xs font-semibold focus:outline-none focus:border-navy cursor-pointer"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>
+                      {getArabicMonthName(m)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={monthRangeStartYear}
+                  onChange={(e) => setMonthRangeStartYear(Number(e.target.value))}
+                  className="w-full bg-page border border-line text-navy rounded-full px-3 py-2 text-xs font-semibold focus:outline-none focus:border-navy cursor-pointer"
+                >
+                  {[currentYear - 2, currentYear - 1, currentYear, currentYear + 1].map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <span className="t-caption text-slate block ms-1">
+                  {isEn ? 'To month' : 'إلى شهر'}
+                </span>
+                <select
+                  value={monthRangeEndMonth}
+                  onChange={(e) => setMonthRangeEndMonth(Number(e.target.value))}
+                  className="w-full bg-page border border-line text-navy rounded-full px-3 py-2 text-xs font-semibold focus:outline-none focus:border-navy cursor-pointer"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                    <option key={m} value={m}>
+                      {getArabicMonthName(m)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={monthRangeEndYear}
+                  onChange={(e) => setMonthRangeEndYear(Number(e.target.value))}
+                  className="w-full bg-page border border-line text-navy rounded-full px-3 py-2 text-xs font-semibold focus:outline-none focus:border-navy cursor-pointer"
+                >
+                  {[currentYear - 2, currentYear - 1, currentYear, currentYear + 1].map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           )}
 
@@ -2088,20 +2203,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   </div>
                 </MintCard>
               </div>
-
-              {/* Month-by-month statement: a vacation reads as a vacation, with its dates */}
-              <StudentMonthStatement
-                plans={(db.getStudentEnrollments(selectedStudentId) || []).map((enr) => {
-                  const group = groups.find((g) => g.id === enr.groupId);
-                  const summary = db.calculateEnrollmentFinancials(enr.id);
-                  return {
-                    groupName: group?.name || '',
-                    months: summary?.monthlyLedger || [],
-                  };
-                })}
-                isEn={isEn}
-                currencyLabel={t('currency')}
-              />
 
               {/* Student Attendance Trends Chart in WhiteCard with SectionHeader */}
               <WhiteCard className="p-4 space-y-3">
