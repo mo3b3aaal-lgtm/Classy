@@ -278,9 +278,6 @@ export const StudentAvatarSelector: React.FC<StudentAvatarSelectorProps> = ({
                         {isEn ? av.shortLabelEn : av.shortLabelAr}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate line-clamp-1 leading-snug">
-                      {isEn ? av.descEn : av.descAr}
-                    </p>
                   </div>
                 </div>
 
