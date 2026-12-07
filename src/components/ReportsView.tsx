@@ -8,6 +8,7 @@ import { useCurrentLocalDate } from '../utils/useCurrentLocalDate';
 import { StudentAvatar } from './StudentAvatar';
 import { getStudentProgression } from '../utils/studentProgression';
 import { AppIcon } from './ui/AppIcon';
+import SessionPriceChangeNote from './SessionPriceChangeNote';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { ScreenHeader } from './ui/ScreenHeader';
 import { SectionHeader } from './ui/SectionHeader';
@@ -2016,6 +2017,29 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   )}
                 </div>
               </WhiteCard>
+
+              {/* Dated session price changes for this student's plans */}
+              {(() => {
+                const studentEnrs = db.getStudentEnrollments(selectedStudentId) || [];
+                return studentEnrs.map((enr) => {
+                  const changes = db.calculateEnrollmentFinancials(enr.id)?.priceChanges || [];
+                  if (changes.length === 0) return null;
+                  const group = groups.find((g) => g.id === enr.groupId);
+                  return (
+                    <SessionPriceChangeNote
+                      key={enr.id}
+                      priceChanges={changes}
+                      isEn={isEn}
+                      currencyLabel={t('currency')}
+                      label={
+                        group?.name
+                          ? `${isEn ? 'Session price changes' : 'تعديلات سعر الحصة'} · ${group.name}`
+                          : undefined
+                      }
+                    />
+                  );
+                });
+              })()}
 
               {/* Student KPIs (2-column MintCards) */}
               <div className="grid grid-cols-2 gap-4">

@@ -34,6 +34,8 @@ import {
   LifetimeFinancialSummary,
   PeriodFinancialBreakdown,
   MonthlyBillingLedgerItem,
+  SessionPriceChange,
+  SessionPriceChangeSummary,
   FinancialCredit,
   TeacherProfile,
   UserAccount,
@@ -84,6 +86,12 @@ import {
   formatMoney,
   resolveConfiguredPrice,
 } from './money';
+import {
+  buildPriceHistoryEntries,
+  isSessionBillingMonth,
+  sessionChargeFromPrices,
+  sessionPriceOn,
+} from './billingPolicy';
 
 import {
   StoragePersistenceError,
@@ -4588,10 +4596,32 @@ export const db = {
     removeDeletionTombstone('enrollment', enrollment.id, activeUserId);
     const list = getList<Enrollment>(STORAGE_KEYS.ENROLLMENTS, []);
     const idx = list.findIndex((e) => e.id === enrollment.id);
+    // A price edit is dated: sessions before the change keep the old session
+    // price and sessions from that date on use the new one. The first edit also
+    // records the price the enrollment already had, dated at its start, so the
+    // earlier sessions keep their price and the report has a starting point.
+    let appendedPriceHistory: SessionPriceChange[] | undefined;
+    if (idx >= 0) {
+      const previous = list[idx];
+      const effectiveDate = toLocalISODate(new Date());
+      const appended = buildPriceHistoryEntries({
+        previous,
+        next: enrollment,
+        effectiveDate,
+        now,
+        baselineDate: previous.startDate || previous.joinedAt || previous.createdAt || effectiveDate,
+        newId: (suffix) =>
+          `sph_${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${suffix}`,
+      });
+      if (appended.length > 0) {
+        appendedPriceHistory = [...(previous.priceHistory || []), ...appended];
+      }
+    }
     const updatedEnr: Enrollment =
       idx >= 0
         ? {
             ...enrollment,
+            ...(appendedPriceHistory ? { priceHistory: appendedPriceHistory } : {}),
             userId: enrollment.userId || list[idx].userId || activeUserId,
             updatedAt: now,
           }
@@ -6292,12 +6322,18 @@ export const db = {
     const attendedUnits = roundMoney(consumedUnits, 2);
 
     const baseSessionsLimit = enrollment.baseSessionsPerMonth || 8;
-    const extraSessionRate =
+    // The price of an extra session under the legacy rule, unchanged from today.
+    // From the cutover on, each session is priced by its own date instead (see
+    // sessionPriceOn), so this is only used for months before the cutover.
+    const legacySessionRate =
       enrollment.extraSessionPrice ||
       (enrollment.customPrice > 0 ? divideMoney(enrollment.customPrice, baseSessionsLimit) : 100);
 
     const monthlyLedger: MonthlyBillingLedgerItem[] = [];
     let totalDue = 0;
+    // Paid money that no session consumed yet. It carries forward month after
+    // month and is never expired, reset or zeroed by a month close.
+    let carriedCredit = 0;
     let extraSessionsTotal = 0;
     let totalAccumulatedHours = 0;
 
@@ -6403,16 +6439,50 @@ export const db = {
         const monthSessionIds = new Set(monthSessions.map((s) => s.id));
         const attendedThisMonth = consumedAttendance.filter((a) => monthSessionIds.has(a.sessionId)).length;
 
+        // Which billing rule this month follows. Months before the cutover keep
+        // exactly the figures they have today; the cutover month and every month
+        // after it are charged for the sessions actually taken. A month is never
+        // split across the two rules.
+        const useSessionBilling = isSessionBillingMonth(year, month);
+        let basePrice: number;
+        let extraCharge: number;
+        let totalRequired: number;
+        if (useSessionBilling) {
+          // Every session is priced by the price in force on its own date, so a
+          // price change in the middle of a month bills the earlier sessions at
+          // the old price and the later ones at the new price.
+          const monthConsumed = consumedAttendance.filter((a) => monthSessionIds.has(a.sessionId));
+          const pricedSessions = monthConsumed
+            .map((a) => {
+              const sessionDate = sessionsSnap.byId.get(a.sessionId)?.date;
+              return {
+                date: sessionDate || `${year}-${String(month).padStart(2, '0')}-01`,
+                price: sessionPriceOn(enrollment, sessionDate),
+              };
+            })
+            .sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? -1 : 1));
+          const charge = sessionChargeFromPrices(
+            pricedSessions.map((p) => p.price),
+            baseSessionsLimit
+          );
+          basePrice = charge.basePrice;
+          extraCharge = charge.extraCharge;
+          totalRequired = charge.totalRequired;
+        } else {
+          // Legacy monthly rule, unchanged: a month whose every day is outside the
+          // enrollment's operational period (vacation, or before start / after end)
+          // carries no monthly base price, while attendance actually recorded in
+          // such a month keeps billing it in full.
+          const activeDaysInMonth = countActiveDaysInMonth(year, month, effStart, effEnd, effVacations);
+          const monthIsInactive = activeDaysInMonth === 0 && attendedThisMonth === 0;
+          basePrice = monthIsInactive ? 0 : roundMoney(enrollment.customPrice, 2);
+          extraCharge = multiplyMoney(
+            Math.max(0, attendedThisMonth - baseSessionsLimit),
+            legacySessionRate
+          );
+          totalRequired = addMoney(basePrice, extraCharge);
+        }
         const extraInMonth = Math.max(0, attendedThisMonth - baseSessionsLimit);
-        const extraCharge = multiplyMoney(extraInMonth, extraSessionRate);
-        // A month whose every day is outside the enrollment's operational period
-        // (vacation, or before start / after end) is inactive, so it carries no
-        // monthly base price. Attendance actually recorded in such a month keeps
-        // billing it in full, so a delivered session is never lost.
-        const activeDaysInMonth = countActiveDaysInMonth(year, month, effStart, effEnd, effVacations);
-        const monthIsInactive = activeDaysInMonth === 0 && attendedThisMonth === 0;
-        const basePrice = monthIsInactive ? 0 : roundMoney(enrollment.customPrice, 2);
-        const totalRequired = addMoney(basePrice, extraCharge);
 
         extraSessionsTotal += extraInMonth;
 
@@ -6427,16 +6497,34 @@ export const db = {
           .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
         const paidThisMonthRounded = roundMoney(paidThisMonth, 2);
-        const remainingThisMonth = Math.max(0, subtractMoney(totalRequired, paidThisMonthRounded));
+        // From the cutover on, money left over from earlier months pays this month
+        // first and whatever is still left after the month's sessions carries into
+        // the next month, never expiring. Before the cutover a month keeps the
+        // figure it has today, so its own remaining ignores the balance; the
+        // surplus such a month leaves is what seeds the balance at the cutover.
+        const availableThisMonth = addMoney(paidThisMonthRounded, carriedCredit);
+        const remainingThisMonth = useSessionBilling
+          ? Math.max(0, subtractMoney(totalRequired, availableThisMonth))
+          : Math.max(0, subtractMoney(totalRequired, paidThisMonthRounded));
+        carriedCredit = Math.max(0, subtractMoney(availableThisMonth, totalRequired));
         let status: MonthBillStatus = 'unpaid';
-        if (totalRequired <= 0) {
-          // Nothing is due for this month (for example a full vacation month),
-          // so it must not be reported as unpaid.
-          status = 'fully_paid';
-        } else if (paidThisMonthRounded >= totalRequired) {
-          status = 'fully_paid';
-        } else if (paidThisMonthRounded > 0) {
-          status = 'partially_paid';
+        if (useSessionBilling) {
+          if (remainingThisMonth <= 0) {
+            // Nothing is left to pay, either because no session was taken or
+            // because the balance already covers the month.
+            status = 'fully_paid';
+          } else if (availableThisMonth > 0) {
+            status = 'partially_paid';
+          }
+        } else {
+          // Legacy status, unchanged: an inactive month is never "unpaid".
+          if (totalRequired <= 0) {
+            status = 'fully_paid';
+          } else if (paidThisMonthRounded >= totalRequired) {
+            status = 'fully_paid';
+          } else if (paidThisMonthRounded > 0) {
+            status = 'partially_paid';
+          }
         }
 
         monthlyLedger.push({
@@ -6665,6 +6753,41 @@ export const db = {
 
     const creditLogs = db.getEnrollmentCreditLogs(enrollment.id);
 
+    // The report line for each dated price change. The first entry in the history
+    // is the baseline (the price the enrollment already had), so only entries
+    // after it are changes worth showing.
+    const sortedPriceHistory = (enrollment.priceHistory || [])
+      .slice()
+      .sort((a, b) =>
+        a.effectiveDate === b.effectiveDate
+          ? (a.createdAt || '').localeCompare(b.createdAt || '')
+          : a.effectiveDate < b.effectiveDate
+          ? -1
+          : 1
+      );
+    const priceChanges: SessionPriceChangeSummary[] = sortedPriceHistory
+      .slice(1)
+      .map((change, offset) => {
+        const index = offset + 1;
+        const previous = sortedPriceHistory[index - 1];
+        const next = sortedPriceHistory[index + 1];
+        let sessionsAtNewPrice = 0;
+        let sessionsAtOldPrice = 0;
+        consumedAttendance.forEach((a) => {
+          const sessionDate = sessionsSnap.byId.get(a.sessionId)?.date;
+          if (!sessionDate) return;
+          if (sessionDate < change.effectiveDate) sessionsAtOldPrice += 1;
+          else if (!next || sessionDate < next.effectiveDate) sessionsAtNewPrice += 1;
+        });
+        return {
+          effectiveDate: change.effectiveDate,
+          fromPrice: previous ? previous.sessionPrice : change.sessionPrice,
+          toPrice: change.sessionPrice,
+          sessionsAtNewPrice,
+          sessionsAtOldPrice,
+        };
+      });
+
     const summary: EnrollmentFinancialSummary = {
       enrollmentId: enrollment.id,
       groupId: enrollment.groupId,
@@ -6699,6 +6822,7 @@ export const db = {
       unpaidLessonsCount,
       creditLogs,
       monthlyLedger,
+      priceChanges,
       payments,
       startDate: enrollment.startDate,
       endDate: enrollment.endDate,

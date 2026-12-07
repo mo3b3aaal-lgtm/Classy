@@ -12,10 +12,12 @@ import {
   calculateCoveredSessions,
   divideMoney,
   multiplyMoney,
+  resolveConfiguredPrice,
   roundMoney,
   subtractMoney,
 } from './money';
 import { isEnrollmentActiveOnDate } from './schedule';
+import { isSessionBillingMonth, sessionChargeFromPrices, sessionPriceOn } from './billingPolicy';
 
 export type StudentPaymentAlertKind =
   | 'none'
@@ -359,12 +361,14 @@ export function evaluateStudentPaymentAlerts({
       if (isMonthly) {
         const baseSessionsLimit = enr.baseSessionsPerMonth || group?.baseSessionsPerMonth || 8;
         const basePrice = roundMoney(
-          enr.customPrice > 0 ? enr.customPrice : group?.defaultPrice || 0,
+          resolveConfiguredPrice(enr.customPrice, group?.defaultPrice) ?? 0,
           2
         );
-        const extraSessionRate =
+        // Legacy extra-session price, unchanged, for months before the cutover.
+        const legacySessionRate =
           enr.extraSessionPrice ||
           (basePrice > 0 ? divideMoney(basePrice, baseSessionsLimit) : 100);
+
 
         const effStart = enr.startDate || student.startDate;
         const effEnd = enr.endDate || student.endDate;
@@ -432,9 +436,34 @@ export function evaluateStudentPaymentAlerts({
           const attendedThisMonth = consumedAttendance.filter((a) =>
             monthSessionIds.has(a.sessionId)
           ).length;
-          const extraInMonth = Math.max(0, attendedThisMonth - baseSessionsLimit);
-          const extraCharge = multiplyMoney(extraInMonth, extraSessionRate);
-          enrDue = addMoney(enrDue, addMoney(basePrice, extraCharge));
+          if (isSessionBillingMonth(yr, mo)) {
+            // Session-based billing, exactly as the ledger does it: every session
+            // is priced by the price in force on its own date, so a dated price
+            // change mid-month bills the earlier sessions at the old price.
+            const pricedSessions = consumedAttendance
+              .filter((a) => monthSessionIds.has(a.sessionId))
+              .map((a) => {
+                const sessionDate = enrSessionsMap.get(a.sessionId)?.date;
+                return {
+                  date: sessionDate || `${yr}-${String(mo).padStart(2, '0')}-01`,
+                  price: sessionPriceOn(enr, sessionDate),
+                };
+              })
+              .sort((x, y) => (x.date === y.date ? 0 : x.date < y.date ? -1 : 1));
+            const charge = sessionChargeFromPrices(
+              pricedSessions.map((p) => p.price),
+              baseSessionsLimit
+            );
+            enrDue = addMoney(enrDue, charge.totalRequired);
+          } else {
+            // Legacy monthly rule, unchanged: the flat monthly price plus any
+            // session beyond the base ones.
+            const extraInMonth = Math.max(0, attendedThisMonth - baseSessionsLimit);
+            enrDue = addMoney(
+              enrDue,
+              addMoney(basePrice, multiplyMoney(extraInMonth, legacySessionRate))
+            );
+          }
         }
 
         enrRemaining = Math.max(0, subtractMoney(enrDue, enrPaid));

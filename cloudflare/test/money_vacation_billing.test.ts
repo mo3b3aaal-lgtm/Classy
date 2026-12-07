@@ -1,10 +1,12 @@
 // =============================================================================
-// Money-truth regression test: vacation months must not be billed as full months
+// Money-truth regression test: vacation months on both sides of the cutover
 // -----------------------------------------------------------------------------
-// A monthly enrollment whose entire month is covered by a vacation period (or by
-// the enrollment's own start/end window) is inactive for that whole month, so the
-// month's base price must be 0. A month with at least one active day, or a month
-// with attendance actually recorded in it, keeps billing exactly as before.
+// Before the session-billing cutover (2027-01) a monthly month keeps the legacy
+// rule: a month whose every day is outside the enrollment's operational period
+// (vacation, or before start / after end) carries no monthly base price, while a
+// month with attendance actually recorded in it bills in full.
+// From the cutover on, a month costs the sessions actually taken at the session
+// price, so a vacation month with no session costs nothing on its own.
 // =============================================================================
 
 import assert from 'node:assert/strict';
@@ -181,7 +183,7 @@ async function runMoneyTests() {
     // -----------------------------------------------------------------------
     // CASE 1: the whole current month is a vacation -> nothing is due
     // -----------------------------------------------------------------------
-    console.log('[1/4] Current month entirely inside a vacation period...');
+    console.log('[1/5] Current month entirely inside a vacation period...');
     await makeGroup('grp_vac_1', 'مجموعة إجازة الشهر الحالي');
     await makeStudent('stu_vac_01', 'طالب إجازة الشهر الحالي');
     db.updateEnrollment({
@@ -217,7 +219,7 @@ async function runMoneyTests() {
     // -----------------------------------------------------------------------
     // CASE 2: a past month fully on vacation, with a payment already recorded
     // -----------------------------------------------------------------------
-    console.log('[2/4] Past month entirely inside a vacation period, partially paid...');
+    console.log('[2/5] Past month entirely inside a vacation period, partially paid...');
     await makeGroup('grp_vac_2', 'مجموعة إجازة شهر سابق');
     await makeStudent('stu_vac_02', 'طالب إجازة شهر سابق');
     db.updateEnrollment({
@@ -265,9 +267,10 @@ async function runMoneyTests() {
     console.log('  OK: past vacation month bills nothing and keeps the recorded payment.');
 
     // -----------------------------------------------------------------------
-    // CASE 3: a month with only part of it on vacation keeps billing in full
+    // CASE 3: before the cutover a half-vacation month still bills the monthly
+    // price, exactly as it does today (the session rule starts in 2027-01)
     // -----------------------------------------------------------------------
-    console.log('[3/4] Month with a partial vacation keeps its full base price...');
+    console.log('[3/5] Pre-cutover month with no session taken...');
     await makeGroup('grp_vac_3', 'مجموعة إجازة جزئية');
     await makeStudent('stu_vac_03', 'طالب إجازة جزئية');
     db.updateEnrollment({
@@ -308,14 +311,19 @@ async function runMoneyTests() {
     console.log(
       `      march 2026: basePrice=${row3.basePrice} totalRequired=${row3.totalRequired} totalPaid=${row3.totalPaid} status=${row3.status}`
     );
-    assert.equal(row3.basePrice, 800, 'A month with active days must keep charging the full monthly price');
-    assert.equal(row3.totalRequired, 800, 'A partially-vacation month still requires the full monthly price');
-    console.log('  OK: partial vacation months are unchanged.');
+    // Legacy rule, unchanged: the month has active days outside the vacation, so
+    // it keeps billing the flat monthly price and keeps its own remaining.
+    assert.equal(row3.basePrice, 800, 'A pre-cutover month keeps the flat monthly price');
+    assert.equal(row3.totalRequired, 800, 'A pre-cutover month requires the monthly price');
+    assert.equal(row3.totalPaid, 800, 'The recorded payment must be preserved');
+    assert.equal(row3.remaining, 0, 'The payment covers the month');
+    assert.equal(row3.status, 'fully_paid', 'A covered month reads as paid');
+    console.log('  OK: a pre-cutover month keeps its figures.');
 
     // -----------------------------------------------------------------------
     // CASE 4: attendance actually recorded inside a fully-vacation month bills
     // -----------------------------------------------------------------------
-    console.log('[4/4] Attendance recorded inside a vacation window still bills...');
+    console.log('[4/5] Attendance recorded inside a vacation window still bills (legacy)...');
     await makeGroup('grp_vac_4', 'مجموعة حضور داخل الإجازة');
     await makeStudent('stu_vac_04', 'طالب حضور داخل الإجازة');
     db.updateEnrollment({
@@ -368,11 +376,93 @@ async function runMoneyTests() {
       `      april 2026: basePrice=${row4.basePrice} attendedSessions=${row4.attendedSessions} totalRequired=${row4.totalRequired}`
     );
     assert.equal(row4.attendedSessions, 1, 'Recorded attendance must still be counted');
-    assert.equal(row4.basePrice, 800, 'A month with real attendance must keep billing even if it is marked as vacation');
+    // Legacy rule: attendance inside a fully-vacation month keeps billing it in
+    // full at the flat monthly price (one session is within the four base ones).
+    assert.equal(row4.basePrice, 800, 'A pre-cutover month with attendance keeps billing in full');
+    assert.equal(row4.totalRequired, 800, 'The pre-cutover month requires the monthly price');
     console.log('  OK: attendance inside a vacation window still bills.');
 
+
+    // -----------------------------------------------------------------------
+    // CASE 5: from the cutover on, a vacation month with no session costs
+    // nothing on its own, and a session taken inside a vacation still bills
+    // -----------------------------------------------------------------------
+    console.log('[5/5] The same vacation situation after the cutover...');
+    await makeGroup('grp_vac_5', 'مجموعة إجازة بعد الحد الفاصل');
+    await makeStudent('stu_vac_05', 'طالب إجازة بعد الحد الفاصل');
+    db.updateEnrollment({
+      id: 'enr_vac_5',
+      userId: teacherId,
+      studentId: 'stu_vac_05',
+      groupId: 'grp_vac_5',
+      serviceType: 'group',
+      billingType: 'monthly',
+      billingMode: 'monthly',
+      customPrice: 800,
+      baseSessionsPerMonth: 4,
+      sessionCredit: 0,
+      financialCredit: 0,
+      discount: 0,
+      status: 'active',
+      joinedAt: '2027-01-01',
+      startDate: '2027-01-01',
+      vacationPeriods: [{ id: 'vac_5', startDate: '2027-01-01', endDate: '2027-02-28', reason: 'إجازة' }],
+      createdAt: '2027-01-01T00:00:00.000Z',
+    } as any);
+    await db.recordPaymentAsync({
+      userId: teacherId,
+      studentId: 'stu_vac_05',
+      enrollmentId: 'enr_vac_5',
+      groupId: 'grp_vac_5',
+      amount: 800,
+      paymentType: 'specific_month',
+      targetMonth: 1,
+      targetYear: 2027,
+      paymentMethod: 'cash',
+      date: '2027-01-05',
+      month: 1,
+      year: 2027,
+    } as any);
+    await db.saveSessionAsync({
+      id: 'ses_vac_5',
+      userId: teacherId,
+      groupId: 'grp_vac_5',
+      enrollmentId: 'enr_vac_5',
+      title: 'حصة تعويضية بعد الحد الفاصل',
+      date: '2027-02-10',
+      dayName: 'الأربعاء',
+      month: 2,
+      year: 2027,
+      startTime: '16:00',
+      endTime: '17:00',
+      status: 'completed',
+    } as any);
+    await db.saveAttendanceBatchAsync('ses_vac_5', [
+      {
+        id: 'att_vac_5',
+        userId: teacherId,
+        sessionId: 'ses_vac_5',
+        studentId: 'stu_vac_05',
+        enrollmentId: 'enr_vac_5',
+        status: 'present',
+        isCharged: true,
+      } as any,
+    ]);
+
+    const row5Jan = monthRow('enr_vac_5', 2027, 1);
+    const row5Feb = monthRow('enr_vac_5', 2027, 2);
+    console.log(
+      `      january 2027: required=${row5Jan.totalRequired} paid=${row5Jan.totalPaid} remaining=${row5Jan.remaining} | february 2027: required=${row5Feb.totalRequired} remaining=${row5Feb.remaining}`
+    );
+    assert.equal(row5Jan.totalRequired, 0, 'A cutover vacation month with no session costs nothing');
+    assert.equal(row5Jan.totalPaid, 800, 'The recorded payment is preserved in full');
+    assert.equal(row5Jan.remaining, 0, 'Nothing is due for the empty vacation month');
+    assert.equal(row5Feb.totalRequired, 200, 'A session taken inside the vacation bills at the session price (800/4)');
+    assert.equal(row5Feb.remaining, 0, 'The January payment carries over and covers the February session');
+    console.log('  OK: after the cutover a vacation month bills only the sessions taken.');
+
     console.log('\n================================================================');
-    console.log('VACATION BILLING SUMMARY: 4 / 4 CASES PASSED');
+    console.log('VACATION BILLING SUMMARY: 5 / 5 CASES PASSED');
     console.log('================================================================');
   } finally {
     globalThis.fetch = originalFetch;

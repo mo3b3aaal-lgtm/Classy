@@ -200,6 +200,21 @@ export interface Group {
   revision?: number;
 }
 
+// 2.b Dated session price (سعر الحصة بتاريخ سريان)
+// A student's session price can be changed over time. Each change is stored with
+// the date it takes effect, so a session is always priced by the price in force
+// on the session's own date: sessions before the change keep the old price and
+// sessions from that date on use the new one. The enrollment's own price fields
+// stay the CURRENT price, and an enrollment with no history resolves to them.
+export interface SessionPriceChange {
+  id: string;
+  effectiveDate: string; // YYYY-MM-DD (local); a session on this date uses this price
+  sessionPrice: number; // price of one session from this date on
+  monthlyPrice: number; // the plan price at the moment of the change (for the report line)
+  baseSessionsPerMonth: number; // base sessions at the moment of the change
+  createdAt: string;
+}
+
 // 3. Enrollment Entity (علاقة اشتراك الطالب في المجموعة - تسعير ونظام محاسبة مستقل لكل اشتراك)
 export interface Enrollment {
   id: string;
@@ -228,6 +243,7 @@ export interface Enrollment {
   startDate?: string; // YYYY-MM-DD تاريخ بداية الحصص الفعلي لهذا الاشتراك
   endDate?: string; // YYYY-MM-DD تاريخ نهاية الحصص الفعلي لهذا الاشتراك (اختياري)
   vacationPeriods?: VacationPeriod[]; // الإجازات وفترات التوقف المؤقتة لهذا الاشتراك
+  priceHistory?: SessionPriceChange[]; // سجل تغيّر سعر الحصة بتواريخ السريان (فارغ = السعر الحالي فقط)
   notes?: string;
   subject?: string; // المادة الدراسية (للدروس الخصوصية)
   roomOrLocation?: string; // مكان الحصة (للدروس الخصوصية)
@@ -438,6 +454,15 @@ export interface MonthlyBillingLedgerItem {
   status: MonthBillStatus;
 }
 
+// 8.b One dated price change as the report shows it
+export interface SessionPriceChangeSummary {
+  effectiveDate: string;
+  fromPrice: number;
+  toPrice: number;
+  sessionsAtNewPrice: number; // sessions taken on or after the change, before the next change
+  sessionsAtOldPrice: number; // sessions taken before the change
+}
+
 // 9. Enrollment Financial Summary
 export interface EnrollmentFinancialSummary {
   enrollmentId: string;
@@ -473,6 +498,7 @@ export interface EnrollmentFinancialSummary {
   unpaidLessonsCount?: number; // عدد الحصص المتبقية غير المسددة
   creditLogs: SessionCreditLog[];
   monthlyLedger: MonthlyBillingLedgerItem[];
+  priceChanges: SessionPriceChangeSummary[];
   payments: Payment[];
   startDate?: string;
   endDate?: string;
