@@ -1407,17 +1407,19 @@ export async function handleWorkerRequest(
          ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at`
       ).bind(threadId, user.id, message.slice(0, 60), now, now).run();
 
-      await env.DB.prepare(
-        `INSERT INTO assistant_messages (id, thread_id, teacher_id, role, content, created_at)
-         VALUES (?, ?, ?, 'user', ?, ?)`
-      ).bind(`msg_${crypto.randomUUID()}`, threadId, user.id, message, now).run();
-
+      // Read the thread's history BEFORE storing this message: otherwise the current
+      // question is loaded as history and then appended again, so the model sees it twice.
       const historyRows = await env.DB.prepare(
         `SELECT role, content FROM assistant_messages
           WHERE thread_id = ? AND teacher_id = ? AND role IN ('user','assistant')
           ORDER BY created_at DESC LIMIT 8`
       ).bind(threadId, user.id).all();
       const history = ((historyRows.results || []) as any[]).reverse();
+
+      await env.DB.prepare(
+        `INSERT INTO assistant_messages (id, thread_id, teacher_id, role, content, created_at)
+         VALUES (?, ?, ?, 'user', ?, ?)`
+      ).bind(`msg_${crypto.randomUUID()}`, threadId, user.id, message, now).run();
 
       const profile = { name: user.name || 'المعلم', subject: user.subject || 'عام', center: '' };
 

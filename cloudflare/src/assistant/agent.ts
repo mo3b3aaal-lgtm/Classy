@@ -312,11 +312,29 @@ export async function runAssistantTurn(
       if (!owing.length) reply = 'مفيش فلوس متأخرة على أي طالب.';
       else if (unpaid) reply = `في ${d.unpaidInPeriodCount} طالب مدفعوش الشهر ${d.period}. المتأخر عليهم: ${list}.`;
       else reply = `في ${d.owingCount} طالب عليهم فلوس متأخرة، الإجمالي ${fmt(d.totalOutstanding)} جنيه. أبرزهم: ${list}.`;
-    } else if (moneyResult.tool === 'student_balance' && d.student && d.student.name) {
-      reply = d.hasOutstanding && Number(d.outstanding) > 0
-        ? `المتأخر على ${d.student.name}: ${fmt(d.outstanding)} جنيه.`
-        : `مفيش متأخرات على ${d.student.name}.`;
+    } else if (moneyResult.tool === 'student_balance') {
+      // No usable student record means the name was ambiguous or missing: say that,
+      // never fall back to the model's own prose about money.
+      if (d.student && d.student.name) {
+        reply = d.hasOutstanding && Number(d.outstanding) > 0
+          ? `المتأخر على ${d.student.name}: ${fmt(d.outstanding)} جنيه.`
+          : `مفيش متأخرات على ${d.student.name}.`;
+      } else {
+        const names = Array.isArray(d.needDisambiguation) ? d.needDisambiguation.map((x: any) => String(x.name || x)).join('، ') : '';
+        reply = names ? `مش واضح تقصد مين: ${names}. قولي الاسم كامل.` : 'مش لاقي بيانات فلوس للطالب ده.';
+      }
     }
+  }
+  // No money tool ran in this turn, so the reply cannot contain a money claim. Drop any
+  // sentence that talks about money instead of letting the model guess.
+  const capabilityQuestion = /بتساعدني|بتعمل ايه|تقدر تعمل|امكانيات|بتعرف تعمل/.test(normalizeArabic(userText));
+  if (!moneyResult && !capabilityQuestion && proposals.length === 0 && /جنيه|فلوس|متأخر|مدفوع|دفع|رصيد/.test(reply)) {
+    const kept = reply
+      .split(/(?<=[.؟!])\s+|\n+/)
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .filter((x) => !/جنيه|فلوس|متأخر|مدفوع|دفع|رصيد/.test(x));
+    reply = kept.length ? kept.join(' ') : 'مش لاقي بيانات الفلوس دي. اسألني عن الفلوس في سؤال لوحده وأنا أجيبها من بياناتك.';
   }
   return { reply, proposals, model, steps };
 }
