@@ -18,6 +18,22 @@ export interface AssistantReply {
   steps: number;
 }
 
+/**
+ * Arabic write intent. A proposal is only allowed when the teacher actually asked
+ * to record or change something; a question ("مين عنده حصص بكرة") must never turn
+ * into a proposal card.
+ */
+const WRITE_VERB =
+  /(?:^|\s)[وف]?(?:ال|لل)?(?:[أتاين]?سجل|تسجيل|ضيف|[أت]?ضف|احجز|[أا]?حجز|عدل|عدّل|تعديل|[أا]?لغي|إلغاء|الغاء|احذف|[أا]?مسح|حذف|تأكيد|[أا]?كد|غيّر|غير)(?=\s|$|[.,!؟?:؛])/;
+
+function normalizeArabic(text: string): string {
+  return String(text || '').replace(/[\u064B-\u0652]/g, '').trim();
+}
+
+function hasWriteIntent(text: string): boolean {
+  return WRITE_VERB.test(normalizeArabic(text));
+}
+
 interface ModelOutput {
   text: string;
   toolCall: { tool: string; args: any } | null;
@@ -181,6 +197,30 @@ export async function runAssistantTurn(
     const call = output.toolCall;
     if (!call) break;
 
+    // "سجل حضور" must not come back as a session-recording card.
+    if (/حضور|غياب/.test(normalizeArabic(userText)) && call.tool === 'propose_private_session') {
+      messages.push({ role: 'assistant', content: output.text || JSON.stringify({ tool: call.tool, args: call.args }) });
+      messages.push({
+        role: 'user',
+        content: 'TOOL_RESULT system {"note":"المعلم طلب تسجيل حضور، مش حصة جديدة. استخدم propose_attendance لو عنده sessionId، وإلا اسأله: حضور أنهي حصة؟"}',
+      });
+      continue;
+    }
+
+    // A question must never turn into a write proposal: send the model back to the
+    // read tools instead of creating a card the teacher never asked for.
+    if (call.tool.startsWith('propose_') && !hasWriteIntent(userText)) {
+      messages.push({
+        role: 'assistant',
+        content: output.text || JSON.stringify({ tool: call.tool, args: call.args }),
+      });
+      messages.push({
+        role: 'user',
+        content: `TOOL_RESULT ${call.tool} {"error":"المعلم بيسأل سؤال ومش طالب تسجيل. ممنوع تقترح تسجيل. استخدم أداة قراءة زي day_schedule أو weekday_schedule وجاوب بالنص."}`,
+      });
+      continue;
+    }
+
     const outcome = await runTool(ctx, call.tool, call.args);
     if (outcome.proposal) {
       const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
@@ -196,9 +236,51 @@ export async function runAssistantTurn(
     });
   }
 
+  // Repair pass: the model sometimes writes "جاهز أسجل..." as prose instead of calling
+  // the propose tool, or answers a read question with an offer to record. One bounded
+  // retry with an explicit correction, then fall back to whatever we have.
+  const offerProse = /جاهز\s*[أا]?(?:سجل|ضيف)/;
+  const wantsWrite = hasWriteIntent(userText);
+  const needsRepair =
+    (wantsWrite && proposals.length === 0) ||
+    (!wantsWrite && offerProse.test(stripToolJson(lastText)));
+
+  if (needsRepair && steps < maxSteps) {
+    messages.push({ role: 'assistant', content: lastText || '' });
+    messages.push({
+      role: 'user',
+      content: wantsWrite
+        ? 'TOOL_RESULT system {"note":"المعلم طلب التسجيل صراحةً. نادي أداة propose_* المناسبة دلوقتي بنفس البيانات اللي في الطلب، وبعدها اكتب سطر تأكيد قصير."}'
+        : 'TOOL_RESULT system {"note":"ده سؤال قراءة. اكتب الإجابة بالبيانات نفسها في جملة واحدة قصيرة، بدون أي عرض للتسجيل وبدون كلمة جاهز أسجل."}',
+    });
+    for (let extra = 0; extra < 2 && steps < maxSteps; extra += 1) {
+      steps += 1;
+      const out = await runModel(env, model, messages);
+      lastText = out.text;
+      const call = out.toolCall;
+      if (!call) break;
+      if (call.tool.startsWith('propose_') && !wantsWrite) break;
+      const outcome = await runTool(ctx, call.tool, call.args);
+      if (outcome.proposal) {
+        const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
+        proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
+      }
+      messages.push({ role: 'assistant', content: out.text || JSON.stringify({ tool: call.tool, args: call.args }) });
+      messages.push({
+        role: 'user',
+        content: `TOOL_RESULT ${call.tool} ${JSON.stringify(outcome.error ? { error: outcome.error } : outcome.data ?? { proposal: outcome.proposal?.summaryAr })}`,
+      });
+    }
+  }
+
   const cleaned = stripToolJson(lastText);
   // Never hand the client a non-string or the old coerced placeholder.
   const safeText = cleaned && cleaned !== '[object Object]' ? cleaned : '';
-  const reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join('\n') : 'مش فاهم الطلب، قولي تاني بشكل أبسط.');
+  let reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join('\n') : 'مش فاهم الطلب، قولي تاني بشكل أبسط.');
+  // He asked to record something but we could not pin down who/when: ask one clear
+  // question instead of reporting a lookup miss or a generic failure.
+  if (wantsWrite && proposals.length === 0 && /مفيش طالب|مش فاهم الطلب|مفيش مجموعات|مفيش طلاب/.test(reply)) {
+    reply = 'أسجل حصة لمين وامتى؟ اكتب اسم الطالب والميعاد وأنا أجهزها للتأكيد.';
+  }
   return { reply, proposals, model, steps };
 }

@@ -443,6 +443,10 @@ export async function handleWorkerRequest(
     const r2Cfg = getR2ConfigStatus(env);
     const driveCfg = getDriveIntegrationConfigStatus(env);
     const aiConfigured = Boolean((env.GEMINI_API_KEY || '').trim());
+    // The assistant runs on the Workers AI binding, not on GEMINI_API_KEY, so the
+    // health page must report either one.
+    const workersAiBound = Boolean((env as any).AI);
+    const assistantConfigured = aiConfigured || workersAiBound;
     const strict = url.searchParams.get('strict') === '1';
 
     if (!dbHealth.connected || (strict && (!r2Health.connected || !r2Cfg.configured))) {
@@ -467,7 +471,7 @@ export async function handleWorkerRequest(
             cloudSync: { configured: dbHealth.connected, connected: dbHealth.connected },
             r2Storage: { ...r2Cfg, connected: r2Health.connected },
             googleDriveBackup: driveCfg,
-            aiAssistant: { configured: aiConfigured },
+            aiAssistant: { configured: assistantConfigured },
           },
           timestamp: new Date().toISOString(),
         },
@@ -486,7 +490,8 @@ export async function handleWorkerRequest(
       r2LatencyMs: r2Health.latencyMs,
       timestamp: new Date().toISOString(),
       hasApiKey: aiConfigured,
-      aiAssistantConfigured: aiConfigured,
+      aiAssistantConfigured: assistantConfigured,
+      assistantProvider: workersAiBound ? 'workers-ai' : aiConfigured ? 'gemini' : 'none',
       driveOAuthConfigured: driveCfg.oauthConfigured,
       googleDriveBackupConfigured: driveCfg.integrationConfigured,
       capabilities: {

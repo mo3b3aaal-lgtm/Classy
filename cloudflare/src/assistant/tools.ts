@@ -1,4 +1,6 @@
 import { applySyncOperations } from '../syncEngine';
+import { moneyOverview, studentBalance } from './billing';
+import { bestMatches, lastTokenScore } from './names';
 import type { Env } from '../types';
 
 export interface ToolContext {
@@ -48,13 +50,15 @@ export const TOOL_SPECS: Array<{ name: string; description: string; args: Record
   { name: 'list_students', description: 'قائمة الطلاب', args: { search: 'نص للبحث في الاسم (اختياري)', status: 'active|archived (اختياري)' } },
   { name: 'get_student', description: 'تفاصيل طالب واحد', args: { studentId: 'المعرف أو جزء من الاسم' } },
   { name: 'list_groups', description: 'المجموعات ومواعيدها الأسبوعية', args: {} },
-  { name: 'day_schedule', description: 'حصص يوم معين', args: { date: 'YYYY-MM-DD' } },
-  { name: 'weekday_schedule', description: 'مين عنده حصص يوم في الأسبوع ومين فاضي (من أيام الطالب المسجلة)', args: { weekday: '0-6 أو اسم اليوم' } },
-  { name: 'find_free_slot', description: 'فاضي إيه في يوم معين من مواعيد المجموعات', args: { weekday: '0-6 أو اسم اليوم' } },
-  { name: 'student_finance', description: 'مدفوعات ورصيد طالب', args: { studentId: 'المعرف' } },
+  { name: 'day_schedule', description: 'حصص يوم معين (قراءة فقط) — للسؤال عن حصص يوم أو تاريخ', args: { date: 'YYYY-MM-DD' } },
+  { name: 'weekday_schedule', description: 'مين عنده حصص في يوم من الأسبوع ومين فاضي (قراءة فقط) — للسؤال زي "مين عنده حصص بكرة"', args: { weekday: '0-6 أو اسم اليوم' } },
+  { name: 'find_free_slot', description: 'فاضي إيه في يوم معين من مواعيد المجموعات (قراءة فقط)', args: { weekday: '0-6 أو اسم اليوم' } },
+  { name: 'money_overview', description: 'مين عليه فلوس متأخرة وإجمالي المتأخرات (قراءة فقط)', args: { month: 'YYYY-MM اختياري: مين مدفعش الشهر ده' } },
+  { name: 'student_balance', description: 'رصيد طالب: المتأخر عليه وآخر مدفوعاته (قراءة فقط)', args: { studentId: 'المعرف أو جزء من الاسم' } },
   { name: 'grades', description: 'درجات وواجبات وسلوك طالب', args: { studentId: 'المعرف' } },
-  { name: 'propose_sessions', description: 'اقتراح تسجيل حصة أو حصص', args: { groupId: 'المعرف', date: 'YYYY-MM-DD', startTime: 'HH:MM', weeks: 'عدد الأسابيع (اختياري)' } },
-  { name: 'propose_attendance', description: 'اقتراح تسجيل حضور لحصة', args: { sessionId: 'المعرف', present: 'مصفوفة معرفات الطلاب الحاضرين', absent: 'مصفوفة الغائبين' } },
+  { name: 'propose_sessions', description: 'اقتراح تسجيل حصص — لما المعلم يطلب تسجيل أو إضافة حصة صراحةً بس، مش للسؤال عن الحصص', args: { groupId: 'المعرف', date: 'YYYY-MM-DD', startTime: 'HH:MM', weeks: 'عدد الأسابيع (اختياري)' } },
+  { name: 'propose_private_session', description: 'اقتراح تسجيل حصة لطالب (حصة فردية) — لما المعلم يطلب تسجيل حصة صراحةً', args: { studentId: 'المعرف أو الاسم', date: 'YYYY-MM-DD', startTime: 'HH:MM' } },
+  { name: 'propose_attendance', description: 'اقتراح تسجيل حضور — لما المعلم يطلب تسجيل الحضور صراحةً بس', args: { sessionId: 'المعرف', present: 'مصفوفة معرفات الطلاب الحاضرين', absent: 'مصفوفة الغائبين' } },
 ];
 
 export function toolListForPrompt(): string {
@@ -77,7 +81,24 @@ async function resolveStudent(ctx: ToolContext, raw: string) {
   const byId = await rows(ctx, `SELECT id, name, status, grade_level, phone, parent_phone, data_json FROM students WHERE teacher_id = ? AND id = ? AND deleted = 0`, [ctx.teacherId, value]);
   if (byId.length) return byId[0];
   const byName = await rows(ctx, `SELECT id, name, status, grade_level, phone, parent_phone, data_json FROM students WHERE teacher_id = ? AND deleted = 0 AND name LIKE ? ORDER BY name LIMIT 5`, [ctx.teacherId, `%${value}%`]);
-  return byName.length === 1 ? byName[0] : byName.length ? { ambiguous: byName.map((s: any) => ({ id: s.id, name: s.name })) } : null;
+  if (byName.length === 1) return byName[0];
+  if (byName.length > 1) return { ambiguous: byName.map((s: any) => ({ id: s.id, name: s.name })) };
+
+  // The teacher types names in Arabic while the app stores them in Latin, so fall
+  // back to a consonant-skeleton comparison before giving up.
+  const all = await rows(ctx, `SELECT id, name, status, grade_level, phone, parent_phone, data_json FROM students WHERE teacher_id = ? AND deleted = 0 AND status = 'active' ORDER BY name`, [ctx.teacherId]);
+  const matches = bestMatches(value, all as any[]);
+  if (matches.length === 1) return matches[0].item;
+  if (matches.length > 1) {
+    // Two close candidates: the one whose family name also matches is the person
+    // the teacher meant, so a typed "محمود أسامة" does not turn into a question.
+    const withFamily = matches
+      .map((m) => ({ m, family: lastTokenScore(value, m.name) }))
+      .sort((a, b) => b.family - a.family);
+    if (withFamily[0].family >= 0.6 && withFamily[1].family < withFamily[0].family - 0.15) return withFamily[0].m.item;
+    return { ambiguous: matches.slice(0, 8).map((m) => ({ id: (m.item as any).id, name: m.name })) };
+  }
+  return null;
 }
 
 // Weekday handling. The app stores days as canonical English keys ('saturday') and
@@ -128,7 +149,7 @@ export async function runTool(ctx: ToolContext, name: string, args: any): Promis
       case 'list_students': {
         const search = String(args?.search || '').trim();
         const status = String(args?.status || '').trim();
-        const data = await rows(
+        let data = await rows(
           ctx,
           `SELECT id, name, status, grade_level, phone, parent_phone
              FROM students
@@ -138,6 +159,16 @@ export async function runTool(ctx: ToolContext, name: string, args: any): Promis
             ORDER BY name LIMIT 80`,
           [ctx.teacherId, ...(status ? [status] : []), ...(search ? [`%${search}%`] : [])]
         );
+        if (search && !data.length) {
+          // Arabic query against Latin names: match on the skeleton instead of LIKE.
+          const all = await rows(
+            ctx,
+            `SELECT id, name, status, grade_level, phone, parent_phone FROM students
+              WHERE teacher_id = ? AND deleted = 0 ${status ? 'AND status = ?' : ''} ORDER BY name LIMIT 200`,
+            [ctx.teacherId, ...(status ? [status] : [])]
+          );
+          data = bestMatches(search, all as any[], 0.55, 0.12).slice(0, 12).map((m) => m.item);
+        }
         return { data: { count: data.length, students: data } };
       }
 
@@ -304,33 +335,27 @@ export async function runTool(ctx: ToolContext, name: string, args: any): Promis
         return { data: { weekday: AR_DAYS[wanted], date, freeSlots } };
       }
 
-      case 'student_finance': {
+      case 'money_overview': {
+        const raw = String(args?.month || '').trim();
+        let period: { year: number; month: number } | undefined;
+        const m = /^(\d{4})-(\d{1,2})$/.exec(raw);
+        if (m) period = { year: Number(m[1]), month: Number(m[2]) };
+        const data = await moneyOverview(ctx.env, ctx.teacherId, ctx.today, period);
+        return { data };
+      }
+
+      case 'student_balance': {
         const student: any = await resolveStudent(ctx, args?.studentId || args?.name);
-        if (!student || student.ambiguous) return { error: 'حدد الطالب بالظبط' };
-        const paid = await rows(
-          ctx,
-          `SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count FROM payments
-            WHERE teacher_id = ? AND student_id = ? AND deleted = 0`,
-          [ctx.teacherId, student.id]
-        );
-        const credits = await rows(
-          ctx,
-          `SELECT id, type, sessions_delta, date FROM credit_logs
-            WHERE teacher_id = ? AND student_id = ? AND deleted = 0 ORDER BY date DESC LIMIT 10`,
-          [ctx.teacherId, student.id]
-        );
-        const invoices = await rows(
-          ctx,
-          `SELECT id, month, year, status, amount_due, amount_paid FROM monthly_invoices
-            WHERE teacher_id = ? AND student_id = ? AND deleted = 0 ORDER BY year DESC, month DESC LIMIT 6`,
-          [ctx.teacherId, student.id]
-        );
-        return { data: { student: { id: student.id, name: student.name }, paid: paid[0], credits, invoices } };
+        if (!student) return { error: 'مفيش طالب بالاسم ده' };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
+        const data = await studentBalance(ctx.env, ctx.teacherId, ctx.today, student.id, student.name);
+        return { data };
       }
 
       case 'grades': {
         const student: any = await resolveStudent(ctx, args?.studentId || args?.name);
-        if (!student || student.ambiguous) return { error: 'حدد الطالب بالظبط' };
+        if (!student) return { error: 'مفيش طالب بالاسم ده' };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
         const assignments = await rows(
           ctx,
           `SELECT a.id, a.test_id, a.status, a.assigned_at, t.title
@@ -405,6 +430,58 @@ export async function runTool(ctx: ToolContext, name: string, args: any): Promis
           ? `أسجل حصة "${group.name}" يوم ${date} الساعة ${startTime}؟`
           : `أسجل ${weeks} حصص لـ"${group.name}" بداية من ${date} الساعة ${startTime} كل أسبوع؟`;
         return { proposal: { tool: 'propose_sessions', summaryAr, ops } };
+      }
+
+      case 'propose_private_session': {
+        const student: any = await resolveStudent(ctx, args?.studentId || args?.name);
+        if (!student) return { error: 'مفيش طالب بالاسم ده' };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
+        const date = String(args?.date || ctx.today);
+        const startTime = String(args?.startTime || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'التاريخ لازم يكون YYYY-MM-DD' };
+        if (!/^\d{2}:\d{2}$/.test(startTime)) return { error: 'الوقت لازم يكون HH:MM' };
+        const existing = await rows(
+          ctx,
+          `SELECT id FROM sessions WHERE teacher_id = ? AND student_id = ? AND date = ? AND start_time = ? AND deleted = 0`,
+          [ctx.teacherId, student.id, date, startTime]
+        );
+        if (existing.length) return { error: 'فيه حصة للطالب ده بالفعل في نفس اليوم والوقت' };
+        const enr = await rows(
+          ctx,
+          `SELECT id FROM enrollments WHERE teacher_id = ? AND student_id = ? AND deleted = 0 AND status != 'stopped' ORDER BY created_at LIMIT 1`,
+          [ctx.teacherId, student.id]
+        );
+        const id = newId('sess');
+        const ops: ProposedOp[] = [
+          {
+            opId: newId('op'),
+            entityType: 'session',
+            entityId: id,
+            opType: 'upsert',
+            payload: {
+              id,
+              groupId: '',
+              enrollmentId: (enr[0] as any)?.id || '',
+              studentId: student.id,
+              title: student.name,
+              date,
+              dayName: AR_DAYS[new Date(`${date}T12:00:00Z`).getUTCDay()],
+              month: Number(date.slice(5, 7)),
+              year: Number(date.slice(0, 4)),
+              startTime,
+              status: 'scheduled',
+              createdAt: new Date().toISOString(),
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        ];
+        return {
+          proposal: {
+            tool: 'propose_private_session',
+            summaryAr: `أسجل حصة لـ"${student.name}" يوم ${date} الساعة ${startTime}؟`,
+            ops,
+          },
+        };
       }
 
       case 'propose_attendance': {
