@@ -297,6 +297,13 @@ export interface PrivateLessonService {
 }
 
 // 5. Session Entity (حصة دراسية مرتبطة بالتاريخ والشهر والسنة، وتدعم أكثر من حصة في نفس اليوم)
+export interface SessionMark {
+  score: number; // 0..20
+  max: number; // always 20
+  kind: 'lesson' | 'exam';
+  note?: string;
+}
+
 export interface Session {
   id: string;
   userId?: string; // معرف حساب المعلم المالك
@@ -327,6 +334,7 @@ export interface Session {
   isExtraSession?: boolean; // علامة تمييز الحصة الإضافية (Extra Session)
   isIncomplete?: boolean; // هل الحصة غير مكتملة البيانات/الكمية للدرس الخاص؟
   notes?: string;
+  mark?: SessionMark; // درجة الحصة أو الامتحان، اختيارية
   createdAt: string;
   updatedAt?: string;
   // Historical Billing Snapshots

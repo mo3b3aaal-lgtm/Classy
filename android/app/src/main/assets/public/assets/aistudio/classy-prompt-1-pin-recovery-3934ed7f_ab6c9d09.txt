@@ -1,0 +1,682 @@
+أنت تعمل على مشروعي Classy (تطبيق إدارة دروس خصوصية، React + Vite + Cloudflare Worker + D1). نفّذ التعديل الآتي بالحرف.
+
+## القاعدة الأولى قبل أي سطر كود
+التعديل ده أمني وحسّاس. نفّذ الملفات والتعديلات المذكورة فقط، بنفس الترتيب، من غير أي إعادة هيكلة، ومن غير أي مكتبة جديدة، ومن غير أي migration أو تعديل في schema قاعدة البيانات. لو لقيت الكود الحالي مختلف عن اللي مكتوب هنا، وقف وقل لي بدل ما تخمّن.
+
+## المشكلة اللي بتحلها
+المسار `POST /api/auth/reset-password` بياخد الكود السري (PIN) ويغيّر كلمة المرور من غير جلسة، ومن غير حد أقصى للمحاولات، ومن غير صلاحية. والكود الافتراضي في الجدول `teachers` عمود `recovery_pin` قيمته `123456`. يعني أي حد يعرف رقم تليفون المعلم يقدر يغيّر كلمة مروره وياخد حسابه.
+
+## السلوك المطلوب بالظبط
+1. مفيش حساب جديد بيبدأ بكود 123456: وقت إنشاء الحساب الكود مطلوب، من 6 إلى 12 رقم، ومش من الأكواد الشائعة (123456، 654321، 000000، 111111، 121212، 123123، 123321، 112233، 666666، 888888، 999999) ومش رقم مكرر زي 555555.
+2. الكود يتخزن PBKDF2 hash باستخدام `hashPasswordPbkdf2` الموجود في `cloudflare/src/crypto.ts` — نفس اللي بيتستخدم لكلمات المرور. ممنوع يتخزن نص صريح.
+3. أكواد قديمة مكتوبة نص صريح (زي اللي موجودة دلوقتي في قاعدة البيانات) تفضل شغالة، وتتحول hash أول استخدام ناجح. لو الكود القديم نفسه من الأكواد الشائعة (زي 123456) يبقى ملغي ومش بيتقبل.
+4. الخادم ميرجّعش الكود ولا الهاش في أي رد API.
+5. المحاولات الغلط بتتحسب لكل حساب: بعد 5 محاولات غلط يتقفل استرداد كلمة المرور 15 دقيقة ويرجع 429. الحالة تتخزن في جدول `app_metadata` الموجود أصلاً، بمفتاح `recovery_pin_state:<teacherId>` وقيمة JSON فيها `failedAttempts` و `lockedUntil` و `pinSetAt`. ممنوع أي جدول جديد أو عمود جديد.
+6. الكود يبطل بعد 180 يوم من غير تسجيل دخول ناجح بكلمة المرور، وساعة الصلاحية ترجع لصفر مع كل تسجيل دخول ناجح.
+7. حساب مش موجود، وكود غلط، واسترداد متوقف: كلهم يرجّعوا نفس الرد بالظبط — 403 وكود الخطأ `INVALID_RECOVERY_PIN` — عشان محدش يعرف إذا كان فيه حساب برقم معيّن.
+8. مسار جديد `POST /api/auth/recovery-pin` بجلسة صحيحة + كلمة المرور الحالية، بيحدد كود جديد من 6 إلى 12 رقم. ده المسار الوحيد اللي يرجّع الاسترداد بعد ما الكود يتلغي أو تنتهي صلاحيته.
+
+## السلوك المرفوض
+- ممنوع تتغير كلمة مرور أي مستخدم من غير الكود الصح.
+- ممنوع يتقفل تسجيل الدخول بكلمة المرور في أي حالة؛ القفل للاسترداد فقط.
+- ممنوع تلمس بيانات الطلاب أو الحصص أو المدفوعات أو الحضور أو جدول `sync_meta` أو طابور المزامنة (`/api/sync/ops` و `applySyncOperations` و `stripSensitiveFieldsFromRecord`).
+- ممنوع تعمل migration أو `ALTER TABLE` أو تعدل `cloudflare/migrations/`.
+- ممنوع تثبيت أي حزمة جديدة، وممنوع تغيّر `createAuthSession` أو `withTeacherLock` أو `getTeacherByToken`.
+- ممنوع ترجع `recoveryPin` أو `recovery_pin` في أي رد API.
+
+## الملفات والتعديلات
+كل تعديل فيه "الكود الحالي" و"الكود الجديد". استبدل الأول بالتاني في نفس المكان بالظبط، من غير ما تلمس أي حاجة حواليهم.
+
+
+### الملف الأول: cloudflare/src/syncEngine.ts
+
+**1) ثوابت جديدة أعلى الملف**
+
+الكود الحالي:
+
+```ts
+const REFRESH_TOKEN_TTL_MS = 180 * 24 * 60 * 60 * 1000; // 180 days
+const MAX_CAS_RETRIES = 6;
+```
+
+الكود الجديد:
+
+```ts
+const REFRESH_TOKEN_TTL_MS = 180 * 24 * 60 * 60 * 1000; // 180 days
+const MAX_CAS_RETRIES = 6;
+
+// Password-recovery PIN hardening (see resetTeacherPassword / setRecoveryPin)
+const RECOVERY_PIN_MIN_LENGTH = 6;
+const RECOVERY_PIN_MAX_ATTEMPTS = 5;
+const RECOVERY_PIN_LOCK_MS = 15 * 60 * 1000; // 15 minutes
+const RECOVERY_PIN_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000; // 180 days without a login
+const RECOVERY_PIN_STATE_PREFIX = 'recovery_pin_state:';
+const RECOVERY_PIN_BLOCKLIST = new Set([
+  '123456',
+  '1234567',
+  '12345678',
+  '123456789',
+  '000000',
+  '111111',
+  '121212',
+  '123123',
+  '123321',
+  '654321',
+  '112233',
+  '666666',
+  '888888',
+  '999999',
+]);
+```
+
+**2) داخل authenticateTeacher — صيانة الكود عند كل تسجيل دخول بكلمة المرور**
+
+الكود الحالي:
+
+```ts
+  const extra: D1PreparedStatement[] = [];
+  if (pwdCheck.needsRehash && password) {
+    const rehashed = await hashPasswordPbkdf2(password);
+    extra.push(db.prepare('UPDATE teachers SET password_hash = ? WHERE id = ?').bind(rehashed, teacher.id));
+  }
+```
+
+الكود الجديد:
+
+```ts
+  const extra: D1PreparedStatement[] = [];
+  if (pwdCheck.needsRehash && password) {
+    const rehashed = await hashPasswordPbkdf2(password);
+    extra.push(db.prepare('UPDATE teachers SET password_hash = ? WHERE id = ?').bind(rehashed, teacher.id));
+  }
+
+  // A successful password login also maintains the recovery PIN: the old shared
+  // default is cleared, and a real PIN's age clock restarts while the account is in use.
+  const storedRecoveryPin = (teacher.recovery_pin || '').trim();
+  if (storedRecoveryPin) {
+    if (!isRecoveryPinHashed(storedRecoveryPin) && isGuessableRecoveryPin(storedRecoveryPin)) {
+      extra.push(db.prepare('UPDATE teachers SET recovery_pin = ? WHERE id = ?').bind('', teacher.id));
+    } else {
+      extra.push(
+        recoveryPinStateStatement(db, teacher.id, {
+          failedAttempts: 0,
+          lockedUntil: null,
+          pinSetAt: new Date().toISOString(),
+        })
+      );
+    }
+  }
+```
+
+**3) داخل registerTeacher — الجزء الأول (تشفير الكود)**
+
+الكود الحالي:
+
+```ts
+    const pwdHash = account.password ? await hashPasswordPbkdf2(account.password) : '';
+```
+
+الكود الجديد:
+
+```ts
+    const pwdHash = account.password ? await hashPasswordPbkdf2(account.password) : '';
+    // No account ever gets the shared default PIN. A missing PIN simply leaves
+    // password recovery off until the owner sets one while signed in.
+    const rawRecoveryPin = (account.recoveryPin || '').trim();
+    const recoveryPinHash = rawRecoveryPin ? await hashPasswordPbkdf2(assertUsableRecoveryPin(rawRecoveryPin)) : '';
+```
+
+**4) داخل registerTeacher — الجزء الثاني (السطر اللي بيكتب الكود)**
+
+الكود الحالي:
+
+```ts
+      recovery_pin: (account.recoveryPin || '123456').trim() || '123456',
+```
+
+الكود الجديد:
+
+```ts
+      recovery_pin: recoveryPinHash,
+```
+
+**5) استبدال دالة resetTeacherPassword بالكامل وإضافة setRecoveryPin بعدها**
+
+الكود الحالي:
+
+```ts
+export async function resetTeacherPassword(
+  db: D1Database,
+  identifier: string,
+  newPassword: string,
+  recoveryPin?: string
+): Promise<{ success: boolean; message: string }> {
+  const clean = (identifier || '').trim().toLowerCase();
+  if (!clean) {
+    throw new AuthDomainError('يرجى إدخال البريد الإلكتروني أو رقم الهاتف', 400, 'MISSING_IDENTIFIER');
+  }
+  if (!newPassword || String(newPassword).length < 4) {
+    throw new AuthDomainError('كلمة المرور الجديدة يجب ألا تقل عن 4 أحرف', 400, 'WEAK_PASSWORD');
+  }
+
+  let teacher: TeacherRow | null = null;
+  try {
+    teacher = await db
+      .prepare('SELECT * FROM teachers WHERE LOWER(email) = ? OR phone = ? LIMIT 1')
+      .bind(clean, (identifier || '').trim())
+      .first<TeacherRow>();
+  } catch (err) {
+    classifyDbError(err, 'resetTeacherPassword.lookup');
+  }
+
+  if (!teacher) {
+    throw new AuthDomainError(
+      'لم يتم العثور على حساب بهذا البريد الإلكتروني أو الهاتف في الخادم السحابي.',
+      404,
+      'USER_NOT_FOUND'
+    );
+  }
+
+  if (teacher.recovery_pin) {
+    const provided = (recoveryPin || '').trim();
+    const expected = teacher.recovery_pin.trim();
+    if (!provided || !timingSafeEqualStrings(provided, expected)) {
+      throw new AuthDomainError('كود الاسترداد السري (PIN) غير صحيح.', 403, 'INVALID_RECOVERY_PIN');
+    }
+  }
+
+  const newHash = await hashPasswordPbkdf2(newPassword);
+  const nowIso = new Date().toISOString();
+
+  try {
+    await db.batch([
+      db
+        .prepare('UPDATE teachers SET password_hash = ?, updated_at = ? WHERE id = ?')
+        .bind(newHash, nowIso, teacher.id),
+      db
+        .prepare('UPDATE auth_sessions SET revoked_at = ? WHERE teacher_id = ? AND revoked_at IS NULL')
+        .bind(nowIso, teacher.id),
+    ]);
+  } catch (err) {
+    classifyDbError(err, 'resetTeacherPassword.update');
+  }
+
+  return {
+    success: true,
+    message: 'تم تحديث كلمة المرور بنجاح في السيرفر السحابي وتجديد جلسة الأمان.',
+  };
+}
+```
+
+الكود الجديد:
+
+```ts
+// -----------------------------------------------------------------------------
+// Password-Recovery PIN: hashing, attempt limiting, lockout and age
+// -----------------------------------------------------------------------------
+interface RecoveryPinState {
+  failedAttempts: number;
+  lockedUntil: string | null;
+  pinSetAt: string | null;
+}
+
+function isRecoveryPinHashed(stored: string): boolean {
+  return (stored || '').trim().startsWith('pbkdf2v1:');
+}
+
+function isGuessableRecoveryPin(pin: string): boolean {
+  const clean = (pin || '').trim();
+  if (!clean) return true;
+  return RECOVERY_PIN_BLOCKLIST.has(clean) || /^(\d)\1+$/.test(clean);
+}
+
+function assertUsableRecoveryPin(rawPin?: string | null): string {
+  const pin = String(rawPin || '').trim();
+  if (!/^\d{6,12}$/.test(pin)) {
+    throw new AuthDomainError(
+      `كود الاسترداد يجب أن يتكون من ${RECOVERY_PIN_MIN_LENGTH} إلى 12 رقماً.`,
+      400,
+      'WEAK_RECOVERY_PIN'
+    );
+  }
+  if (isGuessableRecoveryPin(pin)) {
+    throw new AuthDomainError(
+      'كود الاسترداد هذا شائع وسهل التخمين، يرجى اختيار كود آخر.',
+      400,
+      'WEAK_RECOVERY_PIN'
+    );
+  }
+  return pin;
+}
+
+async function readRecoveryPinState(db: D1Database, teacherId: string): Promise<RecoveryPinState> {
+  try {
+    const row = await db
+      .prepare('SELECT value FROM app_metadata WHERE key = ? LIMIT 1')
+      .bind(`${RECOVERY_PIN_STATE_PREFIX}${teacherId}`)
+      .first<{ value: string }>();
+    if (!row || !row.value) return { failedAttempts: 0, lockedUntil: null, pinSetAt: null };
+    const parsed = JSON.parse(row.value) as Partial<RecoveryPinState>;
+    return {
+      failedAttempts: Number(parsed.failedAttempts) || 0,
+      lockedUntil: typeof parsed.lockedUntil === 'string' ? parsed.lockedUntil : null,
+      pinSetAt: typeof parsed.pinSetAt === 'string' ? parsed.pinSetAt : null,
+    };
+  } catch (err) {
+    classifyDbError(err, 'readRecoveryPinState');
+  }
+}
+
+function recoveryPinStateStatement(
+  db: D1Database,
+  teacherId: string,
+  state: RecoveryPinState
+): D1PreparedStatement {
+  const nowIso = new Date().toISOString();
+  return db
+    .prepare(
+      `INSERT INTO app_metadata (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
+    )
+    .bind(`${RECOVERY_PIN_STATE_PREFIX}${teacherId}`, JSON.stringify(state), nowIso);
+}
+
+async function verifyRecoveryPin(
+  provided: string,
+  storedPin: string
+): Promise<{ valid: boolean; needsRehash: boolean }> {
+  const cleanStored = (storedPin || '').trim();
+  if (isRecoveryPinHashed(cleanStored)) {
+    const result = await verifyPasswordHash(provided, cleanStored);
+    return { valid: result.valid, needsRehash: result.needsRehash };
+  }
+  // Legacy plaintext PIN written before this fix: compare, then upgrade to a hash.
+  return { valid: timingSafeEqualStrings(provided, cleanStored), needsRehash: true };
+}
+
+export async function resetTeacherPassword(
+  db: D1Database,
+  identifier: string,
+  newPassword: string,
+  recoveryPin?: string
+): Promise<{ success: boolean; message: string }> {
+  const rawIdentifier = (identifier || '').trim();
+  const clean = rawIdentifier.toLowerCase();
+  if (!clean) {
+    throw new AuthDomainError('يرجى إدخال البريد الإلكتروني أو رقم الهاتف', 400, 'MISSING_IDENTIFIER');
+  }
+  if (!newPassword || String(newPassword).length < 4) {
+    throw new AuthDomainError('كلمة المرور الجديدة يجب ألا تقل عن 4 أحرف', 400, 'WEAK_PASSWORD');
+  }
+  const providedPin = (recoveryPin || '').trim();
+  if (!providedPin) {
+    throw new AuthDomainError('كود الاسترداد السري (PIN) مطلوب.', 400, 'MISSING_RECOVERY_PIN');
+  }
+
+  let teacher: TeacherRow | null = null;
+  try {
+    teacher = await db
+      .prepare('SELECT * FROM teachers WHERE LOWER(email) = ? OR phone = ? LIMIT 1')
+      .bind(clean, rawIdentifier)
+      .first<TeacherRow>();
+  } catch (err) {
+    classifyDbError(err, 'resetTeacherPassword.lookup');
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  // Unknown account, disabled recovery and a wrong PIN all answer identically, so the
+  // endpoint cannot be used to find out which phone numbers have accounts.
+  const invalidPin = () =>
+    new AuthDomainError('كود الاسترداد السري (PIN) غير صحيح.', 403, 'INVALID_RECOVERY_PIN');
+
+  if (!teacher) {
+    throw invalidPin();
+  }
+
+  const pinState = await readRecoveryPinState(db, teacher.id);
+  const lockedUntil = (pinState.lockedUntil || '').trim();
+  if (lockedUntil && lockedUntil > nowIso) {
+    const minutesLeft = Math.max(1, Math.ceil((new Date(lockedUntil).getTime() - nowMs) / 60000));
+    throw new AuthDomainError(
+      `تم إيقاف محاولات الاسترداد مؤقتاً بعد ${RECOVERY_PIN_MAX_ATTEMPTS} محاولات خاطئة. حاول مجدداً بعد ${minutesLeft} دقيقة.`,
+      429,
+      'RECOVERY_LOCKED'
+    );
+  }
+
+  const storedPin = (teacher.recovery_pin || '').trim();
+  // No PIN set, or still the old shared default ("123456"): password recovery stays off.
+  if (!storedPin || (!isRecoveryPinHashed(storedPin) && isGuessableRecoveryPin(storedPin))) {
+    throw invalidPin();
+  }
+
+  if (pinState.pinSetAt && nowMs - new Date(pinState.pinSetAt).getTime() > RECOVERY_PIN_MAX_AGE_MS) {
+    throw new AuthDomainError(
+      'انتهت صلاحية كود الاسترداد بعد فترة طويلة بدون تسجيل دخول. سجّل الدخول بكلمة المرور ثم عيّن كود استرداد جديداً.',
+      403,
+      'RECOVERY_PIN_EXPIRED'
+    );
+  }
+
+  const pinCheck = await verifyRecoveryPin(providedPin, storedPin);
+  if (!pinCheck.valid) {
+    const attempts = pinState.failedAttempts + 1;
+    const lockUntil =
+      attempts >= RECOVERY_PIN_MAX_ATTEMPTS ? new Date(nowMs + RECOVERY_PIN_LOCK_MS).toISOString() : null;
+    try {
+      await recoveryPinStateStatement(db, teacher.id, {
+        failedAttempts: lockUntil ? 0 : attempts,
+        lockedUntil: lockUntil,
+        pinSetAt: pinState.pinSetAt,
+      }).run();
+    } catch (err) {
+      classifyDbError(err, 'resetTeacherPassword.attempts');
+    }
+    if (lockUntil) {
+      throw new AuthDomainError(
+        `تم إيقاف محاولات الاسترداد مؤقتاً بعد ${RECOVERY_PIN_MAX_ATTEMPTS} محاولات خاطئة. حاول مجدداً بعد 15 دقيقة.`,
+        429,
+        'RECOVERY_LOCKED'
+      );
+    }
+    throw invalidPin();
+  }
+
+  const newHash = await hashPasswordPbkdf2(newPassword);
+  const nextStoredPin = pinCheck.needsRehash ? await hashPasswordPbkdf2(providedPin) : storedPin;
+
+  try {
+    await db.batch([
+      db
+        .prepare('UPDATE teachers SET password_hash = ?, recovery_pin = ?, updated_at = ? WHERE id = ?')
+        .bind(newHash, nextStoredPin, nowIso, teacher.id),
+      db
+        .prepare('UPDATE auth_sessions SET revoked_at = ? WHERE teacher_id = ? AND revoked_at IS NULL')
+        .bind(nowIso, teacher.id),
+      recoveryPinStateStatement(db, teacher.id, {
+        failedAttempts: 0,
+        lockedUntil: null,
+        pinSetAt: pinState.pinSetAt || nowIso,
+      }),
+    ]);
+  } catch (err) {
+    classifyDbError(err, 'resetTeacherPassword.update');
+  }
+
+  return {
+    success: true,
+    message: 'تم تحديث كلمة المرور بنجاح في السيرفر السحابي وتجديد جلسة الأمان.',
+  };
+}
+
+export async function setRecoveryPin(
+  db: D1Database,
+  teacherId: string,
+  currentPassword: string,
+  newRecoveryPin: string
+): Promise<{ success: boolean; message: string }> {
+  const pin = assertUsableRecoveryPin(newRecoveryPin);
+
+  let teacher: TeacherRow | null = null;
+  try {
+    teacher = await db
+      .prepare('SELECT * FROM teachers WHERE id = ? LIMIT 1')
+      .bind(teacherId)
+      .first<TeacherRow>();
+  } catch (err) {
+    classifyDbError(err, 'setRecoveryPin.lookup');
+  }
+  if (!teacher) {
+    throw new AuthDomainError('لم يتم العثور على الحساب.', 404, 'USER_NOT_FOUND');
+  }
+
+  const pwdCheck = await verifyPasswordHash(currentPassword || '', teacher.password_hash);
+  if (!pwdCheck.hasPasswordSet || !pwdCheck.valid) {
+    throw new AuthDomainError('كلمة المرور الحالية غير صحيحة.', 403, 'INVALID_CREDENTIALS');
+  }
+
+  const pinHash = await hashPasswordPbkdf2(pin);
+  const nowIso = new Date().toISOString();
+
+  try {
+    await db.batch([
+      db
+        .prepare('UPDATE teachers SET recovery_pin = ?, updated_at = ? WHERE id = ?')
+        .bind(pinHash, nowIso, teacher.id),
+      recoveryPinStateStatement(db, teacher.id, {
+        failedAttempts: 0,
+        lockedUntil: null,
+        pinSetAt: nowIso,
+      }),
+    ]);
+  } catch (err) {
+    classifyDbError(err, 'setRecoveryPin.update');
+  }
+
+  return { success: true, message: 'تم حفظ كود الاسترداد الجديد.' };
+}
+```
+
+
+### الملف الثاني: cloudflare/src/index.ts
+
+**1) في الاستيراد من syncEngine**
+
+الكود الحالي:
+
+```ts
+  revokeTeacherSessionByToken,
+  stripSensitiveFieldsFromRecord,
+```
+
+الكود الجديد:
+
+```ts
+  revokeTeacherSessionByToken,
+  setRecoveryPin,
+  stripSensitiveFieldsFromRecord,
+```
+
+**2) داخل serializeTeacherUser — منع إرجاع الكود**
+
+الكود الحالي:
+
+```ts
+    recoveryPin: user.recovery_pin || '123456',
+```
+
+الكود الجديد:
+
+```ts
+    // The PIN itself never leaves the server; only whether one is set.
+    hasRecoveryPin: Boolean((user.recovery_pin || '').trim()),
+```
+
+**3) داخل مسار /api/auth/register — منع الكود الافتراضي**
+
+الكود الحالي:
+
+```ts
+      const recoveryPin = body.recoveryPin || body.recovery_pin || '123456';
+```
+
+الكود الجديد:
+
+```ts
+      const recoveryPin = body.recoveryPin || body.recovery_pin || '';
+```
+
+**4) مسارات المصادقة — استبدال مسار إعادة التعيين وإضافة مسار تغيير الكود**
+
+الكود الحالي:
+
+```ts
+  if (path === '/api/auth/reset-password' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const result = await resetTeacherPassword(
+        env.DB,
+        body.identifier,
+        body.newPassword,
+        body.recoveryPin
+      );
+      return jsonResponse(request, env, result);
+    } catch (err) {
+      return handleDomainError(request, env, err, 'RESET_PASSWORD_FAILED');
+    }
+  }
+```
+
+الكود الجديد:
+
+```ts
+  if (path === '/api/auth/reset-password' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const result = await resetTeacherPassword(
+        env.DB,
+        body.identifier,
+        body.newPassword,
+        body.recoveryPin
+      );
+      return jsonResponse(request, env, result);
+    } catch (err) {
+      return handleDomainError(request, env, err, 'RESET_PASSWORD_FAILED');
+    }
+  }
+
+  // Set or rotate the recovery PIN from inside a signed-in session. This is the
+  // only way back to password recovery once a PIN is cleared or has expired.
+  if (path === '/api/auth/recovery-pin' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const { user } = await requireTeacherAuth(request, env, body, url);
+      const result = await setRecoveryPin(env.DB, user.id, body.currentPassword, body.newRecoveryPin);
+      return jsonResponse(request, env, result);
+    } catch (err) {
+      return handleDomainError(request, env, err, 'SET_RECOVERY_PIN_FAILED');
+    }
+  }
+```
+
+
+### الملف الثالث: src/components/AuthView.tsx
+
+**1) داخل handleRegister — التحقق من الكود**
+
+الكود الحالي:
+
+```ts
+    if (regPassword.length < 6) {
+      setErrorMessage(isEn ? 'Password must be at least 6 characters.' : 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      return;
+    }
+```
+
+الكود الجديد:
+
+```ts
+    if (regPassword.length < 6) {
+      setErrorMessage(isEn ? 'Password must be at least 6 characters.' : 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      return;
+    }
+    if (!/^\d{6,12}$/.test(regRecoveryPin.trim())) {
+      setErrorMessage(
+        isEn
+          ? 'Recovery PIN must be 6 to 12 digits, and not a common number.'
+          : 'كود الاسترداد يجب أن يتكون من 6 إلى 12 رقماً، وألا يكون رقماً شائعاً مثل 123456.'
+      );
+      return;
+    }
+```
+
+**2) داخل handleRegister — إرسال الكود كما كتبه المستخدم**
+
+الكود الحالي:
+
+```ts
+        recoveryPin: regRecoveryPin.trim() || '123456',
+```
+
+الكود الجديد:
+
+```ts
+        recoveryPin: regRecoveryPin.trim(),
+```
+
+**3) عنوان خانة الكود في شاشة إنشاء الحساب**
+
+الكود الحالي:
+
+```ts
+                {isEn ? 'Recovery PIN (Optional)' : 'كود الاسترداد السري (اختياري)'}
+```
+
+الكود الجديد:
+
+```ts
+                {isEn ? 'Recovery PIN *' : 'كود الاسترداد السري *'}
+```
+
+**4) نص المساعدة تحت خانة الكود في شاشة إنشاء الحساب**
+
+الكود الحالي:
+
+```ts
+                  value={regRecoveryPin}
+                  onChange={(e) => setRegRecoveryPin(e.target.value)}
+                  placeholder={isEn ? 'Default: 123456' : 'الافتراضي: 123456'}
+```
+
+الكود الجديد:
+
+```ts
+                  value={regRecoveryPin}
+                  onChange={(e) => setRegRecoveryPin(e.target.value)}
+                  placeholder={isEn ? '6 to 12 digits' : 'من 6 إلى 12 رقماً'}
+```
+
+**5) نص المساعدة في شاشة استعادة كلمة المرور**
+
+الكود الحالي:
+
+```ts
+                  value={resetRecoveryPin}
+                  onChange={(e) => setResetRecoveryPin(e.target.value)}
+                  placeholder={isEn ? 'Default: 123456' : 'الافتراضي: 123456'}
+```
+
+الكود الجديد:
+
+```ts
+                  value={resetRecoveryPin}
+                  onChange={(e) => setResetRecoveryPin(e.target.value)}
+                  placeholder={isEn ? 'Your recovery PIN' : 'كود الاسترداد الخاص بك'}
+```
+
+## التحقق بعد التنفيذ
+نفّذ الخطوات دي بالترتيب، ولو أي واحدة فشلت صلّح وكرر.
+
+1. فحص الأنواع: في جذر المشروع نفّذ `npm run lint`، وفي مجلد `cloudflare` نفّذ `npm run typecheck`. لازم يعدّوا من غير أخطاء جديدة.
+2. اختبار السلوك: افتح شاشة "استعادة كلمة المرور"، اكتب رقم تليفوني، وفي خانة الكود اكتب `123456`، وأي كلمة مرور جديدة. لازم تظهر رسالة "كود الاسترداد السري (PIN) غير صحيح." وكلمة المرور تفضل زي ما هي. بعدها اعمل تسجيل خروج ودخول بكلمة المرور الحقيقية: لازم تدخل عادي.
+3. ترتيب النشر: انشر الـ Worker الأول (`cd cloudflare && npm run deploy`) وبعدها الفرونت. مش العكس، لأن الفرونت الجديد مبني على إن الخادم بيرفض الكود الافتراضي.
+
+## آخر خطوة، أنا بنفّذها بنفسي
+هات لي الأمرين دول جاهزين في ردك، بعنوان الـ Worker الحقيقي ورقم تليفوني (من غير ما تشغّلهم):
+
+```bash
+TOKEN=$(curl -s -X POST https://<worker-domain>/api/auth/login \
+  -H 'content-type: application/json' \
+  -d '{"identifier":"<رقم تليفوني>","password":"<كلمة مروري>"}' | jq -r '.token')
+
+curl -s -X POST https://<worker-domain>/api/auth/recovery-pin \
+  -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"currentPassword":"<كلمة مروري>","newRecoveryPin":"<كود جديد 6-12 رقم>"}'
+```
+
+لو الكود الحالي بتاعي `123456`، بعد التعديل ده يبقى ملغي، فلازم أحدد كود جديد بالأمر التاني. كلمة المرور نفسها مش بتتأثر، والدخول بيها شغال في كل الحالات.
+
+## ملاحظة أخيرة
+الكود اللي فوق متجرب بالكامل على نسخة من المشروع. التزم بيه حرفيًا؛ أي "تحسين" من عندك في منطق التحقق أو القفل يعتبر خطأ.

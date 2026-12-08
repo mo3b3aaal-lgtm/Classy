@@ -35,6 +35,7 @@ import {
 // Core Shell & Primary View (eager for instant initial paint)
 import { BottomNavBar } from './components/BottomNavBar';
 import { QuickAddSheet } from './components/QuickAddSheet';
+import { AssistantSheet } from './components/AssistantSheet';
 import { AuthView } from './components/AuthView';
 import { SplashScreen } from './components/SplashScreen';
 import { DashboardView } from './components/DashboardView';
@@ -1965,6 +1966,8 @@ export default function App() {
           type={navToast?.type || 'info'}
           onClose={() => setNavToast(null)}
         />
+
+        <AssistantSheet />
 
         {/* Quick Add Bottom Sheet (Center FAB Action) */}
         <QuickAddSheet

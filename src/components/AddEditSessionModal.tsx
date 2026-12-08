@@ -65,6 +65,7 @@ export const AddEditSessionModal: React.FC<AddEditSessionModalProps> = ({
   const [status, setStatus] = useState<'scheduled' | 'completed' | 'cancelled'>('scheduled');
   const [isExtraSession, setIsExtraSession] = useState<boolean>(isExtraSessionDefault);
   const [notes, setNotes] = useState('');
+  const [markScore, setMarkScore] = useState<string>('');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -156,6 +157,7 @@ export const AddEditSessionModal: React.FC<AddEditSessionModalProps> = ({
       setStatus(editingSession.status);
       setIsExtraSession(editingSession.isExtraSession || false);
       setNotes(editingSession.notes || '');
+      setMarkScore(editingSession.mark ? String(editingSession.mark.score) : '');
     } else {
       const isPriv = Boolean(defaultStudentId);
       setSessionType(isPriv ? 'private' : 'group');
@@ -285,6 +287,7 @@ export const AddEditSessionModal: React.FC<AddEditSessionModalProps> = ({
       isHourly: isHourlyBilling,
       isExtraSession: isExtraSession || false,
       notes: notes.trim(),
+      mark: markScore.trim() === '' ? undefined : { score: Math.max(0, Math.min(20, Number(markScore) || 0)), max: 20, kind: 'lesson' as const },
       createdAt: editingSession ? editingSession.createdAt : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -792,6 +795,28 @@ export const AddEditSessionModal: React.FC<AddEditSessionModalProps> = ({
             onChange={(e) => setNotes(e.target.value)}
             className="classy-textarea"
           />
+        </div>
+
+        {/* Grade out of 20 */}
+        <div className="p-3.5 rounded-2xl bg-page border border-line space-y-1.5 shadow-2xs">
+          <label className="field-label flex items-center gap-1">
+            <AppIcon name="edit" size={13} className="text-navy" />
+            <span>{isEn ? 'Grade (out of 20)' : 'الدرجة من 20'}</span>
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={20}
+              step={1}
+              placeholder={isEn ? 'optional' : 'اختياري'}
+              value={markScore}
+              onChange={(e) => setMarkScore(e.target.value)}
+              className="classy-input w-24 text-center"
+            />
+            <span className="text-sm text-slate">/ 20</span>
+          </div>
         </div>
       </form>
     </BottomSheet>
