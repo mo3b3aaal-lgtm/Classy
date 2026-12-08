@@ -189,6 +189,8 @@ export async function runAssistantTurn(
   const proposals: AssistantProposal[] = [];
   let steps = 0;
   let lastText = '';
+  // Money figures are rendered from the tool result, never from the model's prose.
+  let moneyResult: { tool: string; data: any } | null = null;
 
   while (steps < maxSteps) {
     steps += 1;
@@ -222,6 +224,9 @@ export async function runAssistantTurn(
     }
 
     const outcome = await runTool(ctx, call.tool, call.args);
+    if ((call.tool === 'money_overview' || call.tool === 'student_balance') && outcome.data) {
+      moneyResult = { tool: call.tool, data: outcome.data };
+    }
     if (outcome.proposal) {
       const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
       proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
@@ -266,6 +271,9 @@ export async function runAssistantTurn(
         continue;
       }
       const outcome = await runTool(ctx, call.tool, call.args);
+      if ((call.tool === 'money_overview' || call.tool === 'student_balance') && outcome.data) {
+        moneyResult = { tool: call.tool, data: outcome.data };
+      }
       if (outcome.proposal) {
         const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
         proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
@@ -284,8 +292,31 @@ export async function runAssistantTurn(
   let reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join('\n') : 'مش فاهم الطلب، قولي تاني بشكل أبسط.');
   // He asked to record something but we could not pin down who/when: ask one clear
   // question instead of reporting a lookup miss or a generic failure.
+  // "حصص امبارح" asked about sessions, not about a student: never answer it with an
+  // unknown-name message.
+  if (!wantsWrite && /حصص|lessons/.test(userText) && /امبارح|امس|أمس/.test(normalizeArabic(userText)) && /مفيش طالب/.test(reply)) {
+    reply = 'مفيش حصص مسجلة امبارح.';
+  }
   if (wantsWrite && proposals.length === 0 && /مفيش طالب|مش فاهم الطلب|مفيش مجموعات|مفيش طلاب/.test(reply)) {
     reply = 'أسجل حصة لمين وامتى؟ اكتب اسم الطالب والميعاد وأنا أجهزها للتأكيد.';
+  }
+  // He must never read a name next to an amount it does not own, so a money answer is
+  // rendered from the tool result only. If the shape is unexpected we drop the prose.
+  if (moneyResult) {
+    const fmt = (n: any) => String(Math.round(Number(n || 0) * 100) / 100);
+    const d = moneyResult.data || {};
+    if (moneyResult.tool === 'money_overview') {
+      const owing = Array.isArray(d.owing) ? d.owing : [];
+      const unpaid = Array.isArray(d.unpaidInPeriod) ? d.unpaidInPeriod : null;
+      const list = (unpaid || owing).slice(0, 8).map((s: any) => `${String(s.name || '')} ${fmt(s.amount)}`).join('، ');
+      if (!owing.length) reply = 'مفيش فلوس متأخرة على أي طالب.';
+      else if (unpaid) reply = `في ${d.unpaidInPeriodCount} طالب مدفعوش الشهر ${d.period}. المتأخر عليهم: ${list}.`;
+      else reply = `في ${d.owingCount} طالب عليهم فلوس متأخرة، الإجمالي ${fmt(d.totalOutstanding)} جنيه. أبرزهم: ${list}.`;
+    } else if (moneyResult.tool === 'student_balance' && d.student && d.student.name) {
+      reply = d.hasOutstanding && Number(d.outstanding) > 0
+        ? `المتأخر على ${d.student.name}: ${fmt(d.outstanding)} جنيه.`
+        : `مفيش متأخرات على ${d.student.name}.`;
+    }
   }
   return { reply, proposals, model, steps };
 }
