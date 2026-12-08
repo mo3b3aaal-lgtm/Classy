@@ -1,6 +1,7 @@
 import type { Env } from '../types';
 import { buildSystemPrompt } from './prompt';
 import { runTool, toolListForPrompt, type ProposedOp, type ToolContext } from './tools';
+import { LIST_TOOLS, MONEY_TOOLS, renderListBlock, renderMoneyBlock } from './render';
 
 const AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
@@ -189,12 +190,37 @@ export async function runAssistantTurn(
   const proposals: AssistantProposal[] = [];
   let steps = 0;
   let lastText = '';
-  // Money figures are rendered from the tool result, never from the model's prose.
-  let moneyResult: { tool: string; data: any } | null = null;
+  // Lists and money are rendered from the tool result, never from the model's prose.
+  const blocks: string[] = [];
+  let hadMoney = false;
+  let aiFailed = false;
+  const collect = (tool: string, data: any) => {
+    if (!data) return;
+    if (MONEY_TOOLS.has(tool)) {
+      const b = renderMoneyBlock(tool, data);
+      if (b) {
+        blocks.push(b);
+        hadMoney = true;
+      }
+      return;
+    }
+    if (LIST_TOOLS.has(tool)) {
+      const b = renderListBlock(tool, data, userText);
+      if (b) blocks.push(b);
+    }
+  };
 
   while (steps < maxSteps) {
     steps += 1;
-    const output = await runModel(env, model, messages);
+    let output: ModelOutput;
+    try {
+      output = await runModel(env, model, messages);
+    } catch {
+      // The model can be unavailable (daily free allocation used up, upstream 5xx).
+      // Never surface that as a 500 to the app: answer with what we already have.
+      aiFailed = true;
+      break;
+    }
     lastText = output.text;
     const call = output.toolCall;
     if (!call) break;
@@ -224,9 +250,7 @@ export async function runAssistantTurn(
     }
 
     const outcome = await runTool(ctx, call.tool, call.args);
-    if ((call.tool === 'money_overview' || call.tool === 'student_balance') && outcome.data) {
-      moneyResult = { tool: call.tool, data: outcome.data };
-    }
+    collect(call.tool, outcome.data);
     if (outcome.proposal) {
       const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
       proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
@@ -260,7 +284,13 @@ export async function runAssistantTurn(
     });
     for (let extra = 0; extra < 2 && steps < maxSteps; extra += 1) {
       steps += 1;
-      const out = await runModel(env, model, messages);
+      let out: ModelOutput;
+      try {
+        out = await runModel(env, model, messages);
+      } catch {
+        aiFailed = true;
+        break;
+      }
       lastText = out.text;
       const call = out.toolCall;
       if (!call) break;
@@ -271,9 +301,7 @@ export async function runAssistantTurn(
         continue;
       }
       const outcome = await runTool(ctx, call.tool, call.args);
-      if ((call.tool === 'money_overview' || call.tool === 'student_balance') && outcome.data) {
-        moneyResult = { tool: call.tool, data: outcome.data };
-      }
+      collect(call.tool, outcome.data);
       if (outcome.proposal) {
         const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
         proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
@@ -287,48 +315,30 @@ export async function runAssistantTurn(
   }
 
   const cleaned = stripToolJson(lastText);
-  // Never hand the client a non-string or the old coerced placeholder.
   const safeText = cleaned && cleaned !== '[object Object]' ? cleaned : '';
-  let reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join('\n') : 'مش فاهم الطلب، قولي تاني بشكل أبسط.');
-  // He asked to record something but we could not pin down who/when: ask one clear
-  // question instead of reporting a lookup miss or a generic failure.
-  // "حصص امبارح" asked about sessions, not about a student: never answer it with an
-  // unknown-name message.
-  if (!wantsWrite && /حصص|lessons/.test(userText) && /امبارح|امس|أمس/.test(normalizeArabic(userText)) && /مفيش طالب/.test(reply)) {
+
+  // Every list in the answer comes from the tool result. The model may add one short
+  // sentence that carries no numbers; if it disagrees with the block, the block stands.
+  const uniqueBlocks = blocks.filter((b, i) => Boolean(b) && blocks.indexOf(b) === i);
+  let reply: string;
+  if (uniqueBlocks.length) {
+    const first = uniqueBlocks[0] || '';
+    const intro = hadMoney || /^مفيش/.test(first) ? '' : introSentence(safeText);
+    reply = intro ? `${intro}\n${uniqueBlocks.join('\n')}` : uniqueBlocks.join('\n');
+  } else {
+    reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join('\n') : 'مش فاهم الطلب، قولي تاني بشكل أبسط.');
+  }
+
+  // "حصص امبارح" asked about sessions, not about a student.
+  if (!uniqueBlocks.length && !wantsWrite && /حصص|lessons/.test(userText) && /امبارح|امس|أمس/.test(normalizeArabic(userText)) && /مفيش طالب/.test(reply)) {
     reply = 'مفيش حصص مسجلة امبارح.';
   }
   if (wantsWrite && proposals.length === 0 && /مفيش طالب|مش فاهم الطلب|مفيش مجموعات|مفيش طلاب/.test(reply)) {
     reply = 'أسجل حصة لمين وامتى؟ اكتب اسم الطالب والميعاد وأنا أجهزها للتأكيد.';
   }
-  // He must never read a name next to an amount it does not own, so a money answer is
-  // rendered from the tool result only. If the shape is unexpected we drop the prose.
-  if (moneyResult) {
-    const fmt = (n: any) => String(Math.round(Number(n || 0) * 100) / 100);
-    const d = moneyResult.data || {};
-    if (moneyResult.tool === 'money_overview') {
-      const owing = Array.isArray(d.owing) ? d.owing : [];
-      const unpaid = Array.isArray(d.unpaidInPeriod) ? d.unpaidInPeriod : null;
-      const list = (unpaid || owing).slice(0, 8).map((s: any) => `${String(s.name || '')} ${fmt(s.amount)}`).join('، ');
-      if (!owing.length) reply = 'مفيش فلوس متأخرة على أي طالب.';
-      else if (unpaid) reply = `في ${d.unpaidInPeriodCount} طالب مدفعوش الشهر ${d.period}. المتأخر عليهم: ${list}.`;
-      else reply = `في ${d.owingCount} طالب عليهم فلوس متأخرة، الإجمالي ${fmt(d.totalOutstanding)} جنيه. أبرزهم: ${list}.`;
-    } else if (moneyResult.tool === 'student_balance') {
-      // No usable student record means the name was ambiguous or missing: say that,
-      // never fall back to the model's own prose about money.
-      if (d.student && d.student.name) {
-        reply = d.hasOutstanding && Number(d.outstanding) > 0
-          ? `المتأخر على ${d.student.name}: ${fmt(d.outstanding)} جنيه.`
-          : `مفيش متأخرات على ${d.student.name}.`;
-      } else {
-        const names = Array.isArray(d.needDisambiguation) ? d.needDisambiguation.map((x: any) => String(x.name || x)).join('، ') : '';
-        reply = names ? `مش واضح تقصد مين: ${names}. قولي الاسم كامل.` : 'مش لاقي بيانات فلوس للطالب ده.';
-      }
-    }
-  }
-  // No money tool ran in this turn, so the reply cannot contain a money claim. Drop any
-  // sentence that talks about money instead of letting the model guess.
+  // No money tool ran in this turn, so no sentence may claim a money fact.
   const capabilityQuestion = /بتساعدني|بتعمل ايه|تقدر تعمل|امكانيات|بتعرف تعمل/.test(normalizeArabic(userText));
-  if (!moneyResult && !capabilityQuestion && proposals.length === 0 && /جنيه|فلوس|متأخر|مدفوع|دفع|رصيد/.test(reply)) {
+  if (!hadMoney && !capabilityQuestion && proposals.length === 0 && /جنيه|فلوس|متأخر|مدفوع|دفع|رصيد/.test(reply)) {
     const kept = reply
       .split(/(?<=[.؟!])\s+|\n+/)
       .map((x) => x.trim())
@@ -336,5 +346,18 @@ export async function runAssistantTurn(
       .filter((x) => !/جنيه|فلوس|متأخر|مدفوع|دفع|رصيد/.test(x));
     reply = kept.length ? kept.join(' ') : 'مش لاقي بيانات الفلوس دي. اسألني عن الفلوس في سؤال لوحده وأنا أجيبها من بياناتك.';
   }
+  if (aiFailed && !blocks.length && !proposals.length) {
+    reply = 'مش قادر أوصل للموديل دلوقتي. جرب تاني بعد شوية.';
+  }
   return { reply, proposals, model, steps };
+}
+
+/** The model's first sentence, only when it carries no number at all. */
+function introSentence(text: string): string {
+  const first = String(text || '')
+    .split(/(?<=[.؟!\n])/)
+    .map((x) => x.trim())
+    .filter(Boolean)[0] || '';
+  if (!first || first.length > 120 || /\d/.test(first)) return '';
+  return first;
 }
