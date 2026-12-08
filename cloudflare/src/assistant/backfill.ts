@@ -49,6 +49,8 @@ export interface BackfillRowPreview {
   serviceAr: string | null;
   groupName: string | null;
   matched: boolean;
+  /** True when the row has no group: it is saved as a private session for the student. */
+  isPrivate: boolean;
 }
 
 export interface BackfillPreview {
@@ -58,6 +60,8 @@ export interface BackfillPreview {
   rows: BackfillRowPreview[];
   matchedCount: number;
   unmatchedCount: number;
+  /** Rows whose date or time could not be read: the only rows that are never saved. */
+  unreadableCount: number;
 }
 
 export interface BackfillResult {
@@ -196,13 +200,17 @@ export async function previewBackfill(env: Env, teacherId: string, req: Backfill
   const target = await resolveTargetStudent(env, teacherId, req);
   const rows: BackfillRowPreview[] = req.lessons.map((lesson) => {
     const match = matchGroup(groups, lesson);
+    // A row with no group is not a failure: it is a private session for this student.
+    // Only an unreadable date or time keeps a row out of the save.
+    const readable = DATE_RE.test(String(lesson.date || '')) && TIME_RE.test(String(lesson.time || ''));
     return {
       date: String(lesson.date || ''),
       time: lesson.time ? String(lesson.time) : null,
       status: String(lesson.status || 'unknown'),
       serviceAr: lesson.serviceAr ? String(lesson.serviceAr) : null,
       groupName: match.groupName,
-      matched: Boolean(match.groupId) && DATE_RE.test(String(lesson.date || '')) && TIME_RE.test(String(lesson.time || '')),
+      matched: readable,
+      isPrivate: !match.groupId,
     };
   });
   return {
@@ -212,6 +220,7 @@ export async function previewBackfill(env: Env, teacherId: string, req: Backfill
     rows,
     matchedCount: rows.filter((r) => r.matched).length,
     unmatchedCount: rows.filter((r) => !r.matched).length,
+    unreadableCount: rows.filter((r) => !r.matched).length,
   };
 }
 
@@ -262,11 +271,12 @@ export async function applyBackfill(env: Env, teacherId: string, req: BackfillRe
       status: String(lesson.status || 'unknown'),
       serviceAr: lesson.serviceAr ? String(lesson.serviceAr) : null,
       groupName: match.groupName,
-      matched: Boolean(match.groupId),
+      matched: DATE_RE.test(date) && TIME_RE.test(time),
+      isPrivate: !match.groupId,
     };
-    if (!match.groupId || !DATE_RE.test(date) || !TIME_RE.test(time)) {
+    if (!row.matched) {
       // Left out of the save and shown to him, instead of guessed or used as a blocker.
-      if (!DATE_RE.test(date) || !TIME_RE.test(time)) skippedNoTime += 1;
+      skippedNoTime += 1;
       unmatched.push(row);
       continue;
     }
@@ -293,7 +303,8 @@ export async function applyBackfill(env: Env, teacherId: string, req: BackfillRe
       entityId: sessionId,
       opType: 'upsert',
       payload: {
-        groupId: match.groupId,
+        // '' is how the app itself stores a private session (src/utils/storage.ts).
+        groupId: match.groupId || '',
         studentId,
         date,
         startTime: time,

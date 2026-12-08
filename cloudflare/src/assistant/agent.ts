@@ -260,6 +260,11 @@ export async function runAssistantTurn(
       const call = out.toolCall;
       if (!call) break;
       if (call.tool.startsWith('propose_') && !wantsWrite) break;
+      if (/حضور|غياب/.test(normalizeArabic(userText)) && call.tool === 'propose_private_session') {
+        messages.push({ role: 'assistant', content: out.text || JSON.stringify({ tool: call.tool, args: call.args }) });
+        messages.push({ role: 'user', content: 'TOOL_RESULT system {"note":"المعلم طلب حضور، مش حصة جديدة. اسأله: حضور أنهي حصة؟"}' });
+        continue;
+      }
       const outcome = await runTool(ctx, call.tool, call.args);
       if (outcome.proposal) {
         const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
