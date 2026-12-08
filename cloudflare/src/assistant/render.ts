@@ -178,8 +178,11 @@ export function renderMoneyBlock(tool: string, data: any): string | null {
     const owing = Array.isArray(d.owing) ? d.owing : [];
     const unpaid = Array.isArray(d.unpaidInPeriod) ? d.unpaidInPeriod : null;
     const list = (unpaid || owing).slice(0, 8).map((s: any) => `${clean(s?.name)} ${fmt(s?.amount)}`).join('، ');
+    if (unpaid) {
+      if (!unpaid.length) return `كل الطلاب دفعوا الشهر ${clean(d.period)}.`;
+      return `في ${d.unpaidInPeriodCount} طالب مدفعوش الشهر ${clean(d.period)}. المتأخر عليهم: ${list}.`;
+    }
     if (!owing.length) return 'مفيش فلوس متأخرة على أي طالب.';
-    if (unpaid) return `في ${d.unpaidInPeriodCount} طالب مدفعوش الشهر ${clean(d.period)}. المتأخر عليهم: ${list}.`;
     return `في ${d.owingCount} طالب عليهم فلوس متأخرة، الإجمالي ${fmt(d.totalOutstanding)} جنيه. أبرزهم: ${list}.`;
   }
   if (tool === 'student_balance') {

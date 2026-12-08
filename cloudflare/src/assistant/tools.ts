@@ -56,6 +56,7 @@ export const TOOL_SPECS: Array<{ name: string; description: string; args: Record
   { name: 'money_overview', description: 'مين عليه فلوس متأخرة وإجمالي المتأخرات (قراءة فقط)', args: { month: 'YYYY-MM اختياري: مين مدفعش الشهر ده' } },
   { name: 'student_balance', description: 'رصيد طالب: المتأخر عليه وآخر مدفوعاته (قراءة فقط)', args: { studentId: 'المعرف أو جزء من الاسم' } },
   { name: 'grades', description: 'درجات وواجبات وسلوك طالب', args: { studentId: 'المعرف' } },
+  { name: 'parent_facts', description: 'بيانات ولي أمر طالب لصياغة رسالة له: حضور الطالب، أيام حصصه، المتأخر عليه، آخر الدرجات (قراءة فقط)', args: { studentId: 'المعرف أو اسم الطالب' } },
   { name: 'propose_sessions', description: 'اقتراح تسجيل حصص — لما المعلم يطلب تسجيل أو إضافة حصة صراحةً بس، مش للسؤال عن الحصص', args: { groupId: 'المعرف', date: 'YYYY-MM-DD', startTime: 'HH:MM', weeks: 'عدد الأسابيع (اختياري)' } },
   { name: 'propose_private_session', description: 'اقتراح تسجيل حصة لطالب (حصة فردية) — لما المعلم يطلب تسجيل حصة صراحةً', args: { studentId: 'المعرف أو الاسم', date: 'YYYY-MM-DD', startTime: 'HH:MM' } },
   { name: 'propose_attendance', description: 'اقتراح تسجيل حضور — لما المعلم يطلب تسجيل الحضور صراحةً بس', args: { sessionId: 'المعرف', present: 'مصفوفة معرفات الطلاب الحاضرين', absent: 'مصفوفة الغائبين' } },
@@ -381,6 +382,57 @@ export async function runTool(ctx: ToolContext, name: string, args: any): Promis
           [ctx.teacherId, student.id]
         );
         return { data: { student: { id: student.id, name: student.name }, assignments, results, behaviour } };
+      }
+
+      case 'parent_facts': {
+        const student: any = await resolveStudent(ctx, args?.studentId || args?.name);
+        if (!student) return { error: 'مفيش طالب بالاسم ده' };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
+        const full = await rows(
+          ctx,
+          `SELECT id, name, data_json, parent_phone FROM students WHERE teacher_id = ? AND id = ? AND deleted = 0`,
+          [ctx.teacherId, student.id]
+        );
+        const srow: any = full[0] || {};
+        const extra = parseJson(srow.data_json, {} as any);
+        const weekly = Array.from(new Set([...daysOf(extra, 'scheduleDays'), ...daysOf(extra, 'privateDays')]))
+          .sort((a, b) => a - b)
+          .map((d) => {
+            const raw = timesForDay(extra, d);
+            const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+            return { day: AR_DAYS[d], times: list.map((t) => String(t).slice(0, 5)) };
+          });
+        const att = await rows(
+          ctx,
+          `SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END) AS attended,
+                  SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) AS absent,
+                  SUM(CASE WHEN status = 'excused' THEN 1 ELSE 0 END) AS excused
+             FROM attendance WHERE teacher_id = ? AND student_id = ? AND deleted = 0`,
+          [ctx.teacherId, student.id]
+        );
+        const marks = await rows(
+          ctx,
+          `SELECT a.status, a.assigned_at, t.title FROM homework_assignments a
+             LEFT JOIN homework_tests t ON t.teacher_id = a.teacher_id AND t.id = a.test_id
+            WHERE a.teacher_id = ? AND a.student_id = ? AND a.deleted = 0
+            ORDER BY a.assigned_at DESC LIMIT 3`,
+          [ctx.teacherId, student.id]
+        );
+        const money = await studentBalance(ctx.env, ctx.teacherId, ctx.today, String(student.id), String(student.name || ''));
+        const parentName = String(extra.parentName || '').trim() || null;
+        const parentPhone = String(extra.parentPhone || srow.parent_phone || '').trim() || null;
+        return {
+          data: {
+            student: { name: String(student.name || '') },
+            parent: { name: parentName, phone: parentPhone },
+            weekly,
+            attendance: att[0] || { total: 0, attended: 0, absent: 0, excused: 0 },
+            marks,
+            outstanding: money.outstanding,
+            hasOutstanding: money.hasOutstanding,
+          },
+        };
       }
 
       case 'propose_sessions': {
