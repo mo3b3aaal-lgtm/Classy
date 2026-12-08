@@ -131,8 +131,11 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
     }
   };
 
-  const confirm = async () => {
-    if (!payload) return;
+  const lessonCount = payload?.lessons.length || 0;
+  const needsReviewCount = payload ? payload.lessons.filter((lesson) => !lesson.time).length : 0;
+  const readyCount = Math.max(lessonCount - needsReviewCount, 0);
+
+  const confirm = async () => {    if (!payload) return;
     setStage('saving');
     try {
       const response = await assistantClient.backfillApply(payload);
@@ -242,7 +245,8 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                       {fileName ? ` · ${fileName}` : ''}
                     </div>
                     <div className="text-[11px] text-slate">
-                      متطابقة مع مجموعة: {preview.matchedCount} · مش متطابقة: {preview.unmatchedCount}
+                      {readyCount} حصة جاهزة للتسجيل
+                      {needsReviewCount > 0 ? ` · ${needsReviewCount} محتاجة مراجعة` : ''}
                     </div>
                     {preview.possibleDuplicate && (
                       <div className="text-[11px] text-slate">
@@ -253,29 +257,36 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                   </div>
 
                   <div className="space-y-1.5">
-                    {preview.rows.map((row, index) => (
-                      <div
-                        key={`${row.date}-${row.time || 'x'}-${index}`}
-                        className="rounded-xl border border-line px-3 py-2 flex items-center justify-between gap-2"
-                      >
-                        <div className="min-w-0 text-right">
-                          <div className="text-xs font-bold text-navy">
-                            {row.date} {row.time || ''}
-                          </div>
-                          <div className="text-[10px] text-slate truncate">
-                            {STATUS_AR[row.status] || row.status}
-                            {row.serviceAr ? ` · ${row.serviceAr}` : ''}
-                          </div>
-                        </div>
+                    {preview.rows.map((row, index) => {
+                      const missingTime = !payload?.lessons[index]?.time;
+                      return (
                         <div
-                          className={`text-[10px] font-bold shrink-0 ${
-                            row.matched ? 'text-navy' : 'text-slate'
-                          }`}
+                          key={`${row.date}-${row.time || 'x'}-${index}`}
+                          className="rounded-xl border border-line px-3 py-2 flex items-center justify-between gap-2"
                         >
-                          {row.matched ? row.groupName : 'مش متطابقة'}
+                          <div className="min-w-0 text-right">
+                            <div className="text-xs font-bold text-navy">
+                              {row.date} {row.time || ''}
+                            </div>
+                            <div className="text-[10px] text-slate truncate">
+                              {STATUS_AR[row.status] || row.status}
+                              {row.serviceAr ? ` · ${row.serviceAr}` : ''}
+                            </div>
+                          </div>
+                          <div
+                            className={`text-[10px] font-bold shrink-0 ${
+                              missingTime ? 'text-amber-600' : 'text-navy'
+                            }`}
+                          >
+                            {missingTime
+                              ? 'وقت مش مقروء'
+                              : row.matched && row.groupName
+                              ? row.groupName
+                              : 'درس خاص'}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {parsed && parsed.reviewNotesAr.length > 0 && (
@@ -324,9 +335,10 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                         {result.skippedNoTime} حصة من غير وقت مقروء، مسجلتهاش.
                       </div>
                     )}
-                    {result.unmatched.length > 0 && (
+                    {result.written === 0 && result.unmatched.length > 0 && (
                       <div className="text-[11px] text-slate">
-                        {result.unmatched.length} حصة مش متطابقة مع أي مجموعة.
+                        مفيش حصص اتسجلت. التقرير اتقرا صح، بس التسجيل على السيرفر مرجعش حاجة. جرّب تاني، ولو
+                        فضلت زي ما هي قولي.
                       </div>
                     )}
                   </div>

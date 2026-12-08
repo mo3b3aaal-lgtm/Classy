@@ -9,10 +9,7 @@
  * are one line, left to right. The parser keys on the ISO date, the clock time and
  * the counters, and those only line up when the page is put back together this way.
  */
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf';
-import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.js?url';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf';
 
 export type ReportReadErrorCode = 'image' | 'empty' | 'broken' | 'password';
 
@@ -77,8 +74,15 @@ export async function extractReportText(file: File): Promise<string> {
     throw new ReportReadError('broken', 'مقدرتش أقرا الملف');
   }
 
-  let doc: { numPages: number; getPage: (n: number) => Promise<any>; destroy: () => Promise<void> };
+  let doc: PDFDocumentProxy;
   try {
+    // Loaded only when a report is actually picked: the reader is a megabyte the rest
+    // of the app never needs, and his phone should not pay for it at every start.
+    const [pdfjsLib, workerModule] = await Promise.all([
+      import('pdfjs-dist/legacy/build/pdf'),
+      import('pdfjs-dist/legacy/build/pdf.worker.min.js?url'),
+    ]);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
     doc = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
   } catch (err) {
     const name = String((err as { name?: string })?.name || '');
