@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { assistantClient, type AssistantProposal } from '../utils/assistantClient';
+import { ReportBackfillSheet } from './ReportBackfillSheet';
+import { canUseVoiceInput, listenForArabicSpeech, SPEECH_ERROR_AR, SpeechError, stopListening } from '../utils/speech';
 
 interface Msg {
   role: 'user' | 'assistant';
@@ -20,6 +22,8 @@ export function AssistantSheet({ studentId, studentName }: Props) {
   const [threadId, setThreadId] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, string>>({});
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string>('');
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -43,6 +47,30 @@ export function AssistantSheet({ studentId, studentName }: Props) {
       ]);
     } finally {
       setSending(false);
+    }
+  };
+
+  const startVoice = async () => {
+    if (listening) {
+      await stopListening();
+      setListening(false);
+      return;
+    }
+    if (!canUseVoiceInput()) {
+      setVoiceNote(SPEECH_ERROR_AR.unavailable);
+      return;
+    }
+    setVoiceNote('');
+    setListening(true);
+    try {
+      const heard = await listenForArabicSpeech();
+      setInput((current) => (current.trim() ? `${current.trim()} ${heard}` : heard));
+      setVoiceNote('اتكتب اللي قلته. عدّله لو محتاج وبعدين ابعت.');
+    } catch (err) {
+      const code = err instanceof SpeechError ? err.code : 'failed';
+      setVoiceNote(SPEECH_ERROR_AR[code]);
+    } finally {
+      setListening(false);
     }
   };
 
@@ -79,7 +107,10 @@ export function AssistantSheet({ studentId, studentName }: Props) {
                 <div className="font-semibold text-navy">المساعد</div>
                 {studentName && <div className="text-xs text-slate">{studentName}</div>}
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="text-slate px-2">إغلاق</button>
+              <div className="flex items-center gap-2">
+                <ReportBackfillSheet studentId={studentId} studentName={studentName} variant="chip" />
+                <button type="button" onClick={() => setOpen(false)} className="text-slate px-2">إغلاق</button>
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -136,7 +167,26 @@ export function AssistantSheet({ studentId, studentName }: Props) {
               <div ref={endRef} />
             </div>
 
+            {voiceNote && <div className="px-3 pb-1 text-[11px] text-slate text-right leading-5">{voiceNote}</div>}
+
             <div className="p-3 border-t border-line flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void startVoice()}
+                disabled={sending}
+                aria-label={listening ? 'إيقاف التسجيل' : 'قول بصوتك'}
+                className={
+                  listening
+                    ? 'h-10 w-10 shrink-0 rounded-xl bg-red-500 text-white flex items-center justify-center animate-pulse'
+                    : 'h-10 w-10 shrink-0 rounded-xl border border-line text-navy flex items-center justify-center disabled:opacity-50'
+                }
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                </svg>
+              </button>
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}

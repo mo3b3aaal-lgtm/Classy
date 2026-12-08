@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AutoSyncSchedulerPlugin.class);
         registerPlugin(ReportFileSaverPlugin.class);
         registerPlugin(DriveOAuthPlugin.class);
+        registerPlugin(SpeechInputPlugin.class);
         super.onCreate(savedInstanceState);
         configureWebViewDownloads();
         applyFullscreen();

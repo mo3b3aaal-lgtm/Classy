@@ -19,6 +19,49 @@ async function post(path: string, body: any) {
 
 export interface AssistantProposal { actionId: string; tool: string; summaryAr: string; opCount: number }
 
+/** One lesson row as the confirm screen shows it, straight from the Worker's preview. */
+export interface BackfillRowPreview {
+  date: string;
+  time: string | null;
+  status: string;
+  serviceAr: string | null;
+  groupName: string | null;
+  matched: boolean;
+}
+
+export interface BackfillPreviewResponse {
+  success?: boolean;
+  studentId: string | null;
+  studentCreatedBefore: boolean;
+  possibleDuplicate: { id: string; name: string } | null;
+  rows: BackfillRowPreview[];
+  matchedCount: number;
+  unmatchedCount: number;
+}
+
+export interface BackfillApplyResponse {
+  success?: boolean;
+  studentId: string;
+  studentCreated: boolean;
+  written: number;
+  alreadyRecorded: number;
+  skippedNoTime: number;
+  unmatched: BackfillRowPreview[];
+}
+
+export interface BackfillRequestPayload {
+  reportKey: string;
+  studentId?: string | null;
+  header: { name: string; gradeLevel?: string | null; parentName?: string | null; parentPhone?: string | null };
+  lessons: Array<{
+    date: string;
+    time?: string | null;
+    status?: string;
+    serviceAr?: string | null;
+    rawAr?: string | null;
+  }>;
+}
+
 export const assistantClient = {
   chat: (message: string, threadId?: string, studentId?: string) =>
     post(API_ROUTES.ASSISTANT_CHAT, { message, threadId, studentId }) as Promise<{
@@ -26,6 +69,12 @@ export const assistantClient = {
     }>,
   apply: (actionId: string, decision: 'apply' | 'reject' = 'apply') =>
     post(API_ROUTES.ASSISTANT_APPLY, { actionId, decision }) as Promise<{ success: boolean; status: string }>,
+  /** Read-only: what the confirm list shows before anything is written. */
+  backfillPreview: (payload: BackfillRequestPayload) =>
+    post(API_ROUTES.ASSISTANT_BACKFILL_PREVIEW, payload) as Promise<BackfillPreviewResponse>,
+  /** Writes the lessons the teacher confirmed. The only call in this screen that saves anything. */
+  backfillApply: (payload: BackfillRequestPayload) =>
+    post(API_ROUTES.ASSISTANT_BACKFILL_APPLY, payload) as Promise<BackfillApplyResponse>,
   health: async () => {
     const token = authToken();
     const res = await fetch(getFullApiUrl(API_ROUTES.ASSISTANT_HEALTH), {

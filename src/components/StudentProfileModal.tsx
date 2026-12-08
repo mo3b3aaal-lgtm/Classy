@@ -76,6 +76,8 @@ import { MintCard } from './ui/MintCard';
 import { ProgressRing } from './ui/ProgressRing';
 import { useCurrentLocalDate } from '../utils/useCurrentLocalDate';
 import { PrivateClassIntakeModal, PrivateClassIntakeResult } from './PrivateClassIntakeModal';
+import { StudentMarksSection } from './StudentMarksSection';
+import { ReportBackfillSheet } from './ReportBackfillSheet';
 
 /**
  * Normalizes date and time strings into a reliable Unix epoch timestamp (ms).
@@ -551,6 +553,28 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
       return b.id.localeCompare(a.id);
     });
   }, [studentId, student, isOpen, attendanceList, allSessions, sessionsById, enrollments, isEn, isRTL]);
+
+  /** This student's lessons that carry a mark, newest first, for the grades card. */
+  const studentMarkedSessions = useMemo(() => {
+    const byId = new Map<string, Session>();
+    sortedSessionHistory.forEach((item) => {
+      const session = item.session;
+      if (session && session.mark && typeof session.mark.score === 'number') {
+        byId.set(session.id, session);
+      }
+    });
+    allSessions.forEach((session) => {
+      if (
+        studentId &&
+        session.studentId === studentId &&
+        session.mark &&
+        typeof session.mark.score === 'number'
+      ) {
+        byId.set(session.id, session);
+      }
+    });
+    return Array.from(byId.values());
+  }, [sortedSessionHistory, allSessions, studentId]);
   const allCreditLogs = useMemo(
     () => (studentId && isOpen ? db.getCreditLogs().filter((l) => l.studentId === studentId) : []),
     [studentId, isOpen, profileDataVersion, domainRevision]
@@ -3023,6 +3047,15 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                     {isEn ? `Rate: ${attendanceRate}%` : `معدل الالتزام: ${attendanceRate}%`}
                   </span>
                 </div>
+
+                <StudentMarksSection sessions={studentMarkedSessions} isEn={isEn} />
+
+                <ReportBackfillSheet
+                  studentId={student.id}
+                  studentName={student.name}
+                  variant="card"
+                  onApplied={onDataChanged}
+                />
 
                 {sortedSessionHistory.length === 0 ? (
                   <div className="classy-card p-8 text-center space-y-3 bg-[#FFFFFF]">

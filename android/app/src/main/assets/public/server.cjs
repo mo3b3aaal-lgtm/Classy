@@ -4887,18 +4887,86 @@ function cairoToday() {
   const wd = (/* @__PURE__ */ new Date(`${iso}T12:00:00Z`)).getUTCDay();
   return { iso, weekdayAr: AR_DAYS2[wd] };
 }
-function extractToolCall(text) {
-  const matches = text.match(/\{[\s\S]*?\}/g) || [];
-  for (const raw of matches.reverse()) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.tool === "string") {
-        return { tool: parsed.tool, args: parsed.args && typeof parsed.args === "object" ? parsed.args : {} };
+function jsonObjects(text) {
+  const found = [];
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] !== "{") continue;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let j = i; j < text.length; j += 1) {
+      const ch = text[j];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === "\\") escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
       }
-    } catch {
+      if (ch === '"') inString = true;
+      else if (ch === "{") depth += 1;
+      else if (ch === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          try {
+            found.push({ value: JSON.parse(text.slice(i, j + 1)), start: i, end: j + 1 });
+          } catch {
+          }
+          i = j;
+          break;
+        }
+      }
+    }
+  }
+  return found;
+}
+function extractToolCall(text) {
+  const objects = jsonObjects(text);
+  for (const item of objects.reverse()) {
+    const parsed = item.value;
+    if (parsed && typeof parsed.tool === "string") {
+      return { tool: parsed.tool, args: parsed.args && typeof parsed.args === "object" ? parsed.args : {} };
     }
   }
   return null;
+}
+function stripToolJson(text) {
+  const calls = jsonObjects(text).filter((o) => o.value && typeof o.value.tool === "string");
+  if (!calls.length) return text.trim();
+  let out = "";
+  let cursor = 0;
+  for (const call of calls) {
+    out += text.slice(cursor, call.start);
+    cursor = call.end;
+  }
+  out += text.slice(cursor);
+  return out.replace(/\s{2,}/g, " ").trim();
+}
+function normalizeModelOutput(res) {
+  const raw = res?.response;
+  if (raw && typeof raw === "object" && typeof raw.tool === "string") {
+    const args = raw.args;
+    return { text: "", toolCall: { tool: raw.tool, args: args && typeof args === "object" ? args : {} } };
+  }
+  if (typeof raw === "string") {
+    const text = raw.trim();
+    return { text, toolCall: extractToolCall(text) };
+  }
+  const choice = res?.choices?.[0]?.message;
+  if (typeof choice?.content === "string" && choice.content.trim()) {
+    const text = choice.content.trim();
+    return { text, toolCall: extractToolCall(text) };
+  }
+  const fn = Array.isArray(choice?.tool_calls) ? choice.tool_calls[0]?.function : null;
+  if (fn && typeof fn.name === "string") {
+    let args = {};
+    try {
+      args = fn.arguments ? JSON.parse(fn.arguments) : {};
+    } catch {
+      args = {};
+    }
+    return { text: "", toolCall: { tool: fn.name, args: args && typeof args === "object" ? args : {} } };
+  }
+  return { text: "", toolCall: null };
 }
 async function runModel(env, model, messages) {
   const res = await env.AI.run(model, {
@@ -4906,7 +4974,7 @@ async function runModel(env, model, messages) {
     max_tokens: 700,
     temperature: 0.2
   });
-  return String(res?.response || "").trim();
+  return normalizeModelOutput(res);
 }
 async function runAssistantTurn(env, teacherId, history, userText, teacherProfile, persistProposal, currentStudent) {
   const today = cairoToday();
@@ -4934,22 +5002,27 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
   let lastText = "";
   while (steps < maxSteps) {
     steps += 1;
-    lastText = await runModel(env, model, messages);
-    const call = extractToolCall(lastText);
+    const output = await runModel(env, model, messages);
+    lastText = output.text;
+    const call = output.toolCall;
     if (!call) break;
     const outcome = await runTool(ctx, call.tool, call.args);
     if (outcome.proposal) {
       const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
       proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
     }
-    messages.push({ role: "assistant", content: lastText });
+    messages.push({
+      role: "assistant",
+      content: output.text || JSON.stringify({ tool: call.tool, args: call.args })
+    });
     messages.push({
       role: "user",
       content: `TOOL_RESULT ${call.tool} ${JSON.stringify(outcome.error ? { error: outcome.error } : outcome.data ?? { proposal: outcome.proposal?.summaryAr })}`
     });
   }
-  const cleaned = lastText.replace(/\{[\s\S]*?"tool"[\s\S]*?\}/g, "").trim();
-  const reply = cleaned || (proposals.length ? proposals.map((p) => p.summaryAr).join("\n") : "\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0637\u0644\u0628\u060C \u0642\u0648\u0644\u064A \u062A\u0627\u0646\u064A \u0628\u0634\u0643\u0644 \u0623\u0628\u0633\u0637.");
+  const cleaned = stripToolJson(lastText);
+  const safeText = cleaned && cleaned !== "[object Object]" ? cleaned : "";
+  const reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join("\n") : "\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0637\u0644\u0628\u060C \u0642\u0648\u0644\u064A \u062A\u0627\u0646\u064A \u0628\u0634\u0643\u0644 \u0623\u0628\u0633\u0637.");
   return { reply, proposals, model, steps };
 }
 
