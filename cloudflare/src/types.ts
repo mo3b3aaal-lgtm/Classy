@@ -84,8 +84,18 @@ export interface AssetsFetcher {
   fetch(request: Request): Promise<Response>;
 }
 
+/** Minimal shape of the Workers AI binding. Declared here so the type does not
+ *  depend on the exact name a given @cloudflare/workers-types version ships. */
+export interface AiBinding {
+  run(model: string, input: Record<string, any>): Promise<any>;
+}
+
 export interface Env {
   DB: D1Database;
+  /** Workers AI binding - the assistant's model */
+  AI: AiBinding;
+  ASSISTANT_MODEL?: string;
+  ASSISTANT_MAX_STEPS?: string;
   BUCKET?: R2Bucket;
   ASSETS?: AssetsFetcher;
   APP_VERSION?: string;

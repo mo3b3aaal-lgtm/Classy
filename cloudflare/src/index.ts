@@ -55,6 +55,9 @@ import {
   rotateBackupRecoveryPassphrase,
   updateDriveSettings,
 } from './driveBackup';
+import { runAssistantTurn } from './assistant/agent';
+import { applyProposal, type ProposedOp } from './assistant/tools';
+import { applyBackfill, previewBackfill } from './assistant/backfill';
 
 interface ExecutionCtxLike {
   waitUntil(promise: Promise<unknown>): void;
@@ -1345,6 +1348,191 @@ export async function handleWorkerRequest(
       { systemInstruction: 'You are an expert K-12 educator assisting a teacher in Arabic.' }
     );
     return jsonResponse(request, env, { response: text || fallbackResponse.response });
+  }
+
+  // ---------------------------------------------------------------- Assistant
+  if (path === '/api/assistant/health' && method === 'GET') {
+    try {
+      const { user } = await requireTeacherAuth(request, env, undefined, url);
+      const model = env.ASSISTANT_MODEL || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+      let modelOk = false;
+      let sample = '';
+      try {
+        const probe: any = await (env.AI as any).run(model, {
+          messages: [{ role: 'user', content: 'قول كلمة: تمام' }],
+          max_tokens: 20,
+        });
+        sample = String(probe?.response || '').slice(0, 60);
+        modelOk = true;
+      } catch (e: any) {
+        sample = String(e?.message || e).slice(0, 160);
+      }
+      return jsonResponse(request, env, { success: true, teacher: user.email, model, modelOk, sample });
+    } catch (err) {
+      return handleDomainError(request, env, err, 'ASSISTANT_HEALTH_FAILED');
+    }
+  }
+
+  if (path === '/api/assistant/chat' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const { user } = await requireTeacherAuth(request, env, body, url);
+      const message = String(body.message || '').trim();
+      if (!message) {
+        return jsonResponse(request, env, { success: false, errorCode: 'EMPTY_MESSAGE', error: 'الرسالة فاضية' }, 400);
+      }
+
+      // Opened from a student profile: the student is given, and it must be his student.
+      let currentStudent: { id: string; name: string; gradeLevel: string } | null = null;
+      if (body.studentId) {
+        const row: any = await env.DB.prepare(
+          `SELECT id, name, grade_level FROM students WHERE teacher_id = ? AND id = ? AND deleted = 0`
+        ).bind(user.id, String(body.studentId)).first();
+        if (!row) {
+          return jsonResponse(request, env, { success: false, errorCode: 'STUDENT_NOT_FOUND', error: 'الطالب ده مش موجود عندك' }, 404);
+        }
+        currentStudent = { id: row.id, name: row.name, gradeLevel: row.grade_level || '' };
+      }
+      const threadId = String(body.threadId || `thr_${crypto.randomUUID()}`);
+      const now = new Date().toISOString();
+
+      await env.DB.prepare(
+        `INSERT INTO assistant_threads (id, teacher_id, title, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at`
+      ).bind(threadId, user.id, message.slice(0, 60), now, now).run();
+
+      await env.DB.prepare(
+        `INSERT INTO assistant_messages (id, thread_id, teacher_id, role, content, created_at)
+         VALUES (?, ?, ?, 'user', ?, ?)`
+      ).bind(`msg_${crypto.randomUUID()}`, threadId, user.id, message, now).run();
+
+      const historyRows = await env.DB.prepare(
+        `SELECT role, content FROM assistant_messages
+          WHERE thread_id = ? AND teacher_id = ? AND role IN ('user','assistant')
+          ORDER BY created_at DESC LIMIT 8`
+      ).bind(threadId, user.id).all();
+      const history = ((historyRows.results || []) as any[]).reverse();
+
+      const profile = { name: user.name || 'المعلم', subject: user.subject || 'عام', center: '' };
+
+      const result = await runAssistantTurn(
+        env,
+        user.id,
+        history,
+        message,
+        profile,
+        async (tool, args, summaryAr, ops: ProposedOp[]) => {
+          const actionId = `act_${crypto.randomUUID()}`;
+          await env.DB.prepare(
+            `INSERT INTO assistant_actions (id, teacher_id, thread_id, tool_name, args_json, ops_json, summary_ar, status, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'proposed', ?)`
+          ).bind(actionId, user.id, threadId, tool, JSON.stringify(args), JSON.stringify(ops), summaryAr, new Date().toISOString()).run();
+          return actionId;
+        },
+        currentStudent
+      );
+
+      await env.DB.prepare(
+        `INSERT INTO assistant_messages (id, thread_id, teacher_id, role, content, created_at)
+         VALUES (?, ?, ?, 'assistant', ?, ?)`
+      ).bind(`msg_${crypto.randomUUID()}`, threadId, user.id, result.reply, new Date().toISOString()).run();
+
+      return jsonResponse(request, env, {
+        success: true,
+        threadId,
+        reply: result.reply,
+        proposals: result.proposals,
+        model: result.model,
+        steps: result.steps,
+      });
+    } catch (err) {
+      return handleDomainError(request, env, err, 'ASSISTANT_CHAT_FAILED');
+    }
+  }
+
+  if (path === '/api/assistant/apply' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const { user } = await requireTeacherAuth(request, env, body, url);
+      const actionId = String(body.actionId || '').trim();
+      const decision = String(body.decision || 'apply');
+      if (!actionId) {
+        return jsonResponse(request, env, { success: false, errorCode: 'MISSING_ACTION', error: 'مفيش إجراء محدد' }, 400);
+      }
+      const row: any = await env.DB.prepare(
+        `SELECT id, ops_json, status FROM assistant_actions WHERE teacher_id = ? AND id = ?`
+      ).bind(user.id, actionId).first();
+      if (!row) {
+        return jsonResponse(request, env, { success: false, errorCode: 'ACTION_NOT_FOUND', error: 'الإجراء مش موجود' }, 404);
+      }
+      if (row.status !== 'proposed') {
+        return jsonResponse(request, env, { success: false, errorCode: 'ACTION_ALREADY_HANDLED', error: `الإجراء اتنفذ قبل كده (${row.status})` }, 409);
+      }
+      if (decision === 'reject') {
+        await env.DB.prepare(`UPDATE assistant_actions SET status = 'rejected', applied_at = ? WHERE id = ?`).bind(new Date().toISOString(), actionId).run();
+        return jsonResponse(request, env, { success: true, status: 'rejected' });
+      }
+      const ops = JSON.parse(row.ops_json) as ProposedOp[];
+      const applied = await applyProposal(env, user.id, ops);
+      const ok = (applied.rejectedOps || []).length === 0;
+      await env.DB.prepare(
+        `UPDATE assistant_actions SET status = ?, result_json = ?, applied_at = ? WHERE id = ?`
+      ).bind(ok ? 'applied' : 'failed', JSON.stringify({ acked: applied.ackedOpIds, rejected: applied.rejectedOps }), new Date().toISOString(), actionId).run();
+      return jsonResponse(request, env, {
+        success: ok,
+        status: ok ? 'applied' : 'failed',
+        ackedOpIds: applied.ackedOpIds,
+        rejectedOps: applied.rejectedOps,
+        serverSeq: applied.serverSeq,
+      });
+    } catch (err) {
+      return handleDomainError(request, env, err, 'ASSISTANT_APPLY_FAILED');
+    }
+  }
+
+  if (path === '/api/assistant/backfill/preview' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const { user } = await requireTeacherAuth(request, env, body, url);
+      const preview = await previewBackfill(env, user.id, {
+        reportKey: String(body.reportKey || ''),
+        studentId: body.studentId ? String(body.studentId) : null,
+        header: {
+          name: String(body.header && body.header.name ? body.header.name : ''),
+          gradeLevel: body.header && body.header.gradeLevel ? String(body.header.gradeLevel) : null,
+          parentName: body.header && body.header.parentName ? String(body.header.parentName) : null,
+          parentPhone: body.header && body.header.parentPhone ? String(body.header.parentPhone) : null,
+        },
+        lessons: Array.isArray(body.lessons) ? body.lessons : [],
+      });
+      return jsonResponse(request, env, { success: true, ...preview });
+    } catch (err: any) {
+      if (typeof err?.status === 'number') return handleDomainError(request, env, err, 'BACKFILL_PREVIEW_FAILED');
+      return jsonResponse(request, env, { success: false, errorCode: 'BACKFILL_PREVIEW_FAILED', error: String(err?.message || err) }, 400);
+    }
+  }
+
+  if (path === '/api/assistant/backfill/apply' && method === 'POST') {
+    try {
+      const body = await readJsonBody(request);
+      const { user } = await requireTeacherAuth(request, env, body, url);
+      const result = await applyBackfill(env, user.id, {
+        reportKey: String(body.reportKey || ''),
+        studentId: body.studentId ? String(body.studentId) : null,
+        header: {
+          name: String(body.header && body.header.name ? body.header.name : ''),
+          gradeLevel: body.header && body.header.gradeLevel ? String(body.header.gradeLevel) : null,
+          parentName: body.header && body.header.parentName ? String(body.header.parentName) : null,
+          parentPhone: body.header && body.header.parentPhone ? String(body.header.parentPhone) : null,
+        },
+        lessons: Array.isArray(body.lessons) ? body.lessons : [],
+      });
+      return jsonResponse(request, env, { success: true, ...result });
+    } catch (err: any) {
+      if (typeof err?.status === 'number') return handleDomainError(request, env, err, 'BACKFILL_APPLY_FAILED');
+      return jsonResponse(request, env, { success: false, errorCode: 'BACKFILL_APPLY_FAILED', error: String(err?.message || err) }, 400);
+    }
   }
 
   if (path.startsWith('/api/')) {

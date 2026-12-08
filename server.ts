@@ -60,6 +60,13 @@ function getDevR2(): MemoryOrDiskR2Bucket {
 function buildDevWorkerEnv(db: SqlJsD1Database): Env {
   return {
     DB: db,
+    // Workers AI is not available in the local dev server; the assistant routes
+    // report it as unavailable instead of crashing.
+    AI: {
+      run: async () => {
+        throw new Error('Workers AI binding is not available in the local dev server');
+      },
+    },
     BUCKET: getDevR2(),
     APP_VERSION: '2.2.0',
     BACKUP_SCHEMA_VERSION: '1.0',

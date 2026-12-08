@@ -11,6 +11,12 @@ BACKUP_SCHEMA_VERSION = "1.0"
 GOOGLE_DRIVE_FOLDER_NAME = "Classy Backups"
 DEFAULT_BACKUP_RETENTION = "30"
 ALLOWED_ORIGINS = "https://localhost,capacitor://localhost,http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000"
+ASSISTANT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+ASSISTANT_MAX_STEPS = "5"
+
+# Workers AI - the assistant's model runs here, on this account
+[ai]
+binding = "AI"
 
 # Bind Cloudflare D1 primary SQL database
 # Create via: npx wrangler d1 create classy-db
