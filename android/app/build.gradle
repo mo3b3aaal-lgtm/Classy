@@ -2,6 +2,14 @@ apply plugin: 'com.android.application'
 
 // One signing key for every Classy build, so a new version installs over the old one.
 // The key and its passwords stay out of git (android/keystore.properties, android/*.jks).
+//
+// To restore the key for a build: the encrypted copy lives at android/classy-release.jks.enc
+// and the passphrase is the password of the vault item "Classy Android signing keystore"
+// (alias: classy). Then:
+//   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in classy-release.jks.enc \
+//     -out classy-release.jks -pass pass:<passphrase>
+//   printf 'storeFile=classy-release.jks\nstorePassword=<passphrase>\nkeyAlias=classy\nkeyPassword=<passphrase>\n' \
+//     > keystore.properties
 def keystorePropsFile = rootProject.file('keystore.properties')
 def keystoreProps = new Properties()
 if (keystorePropsFile.exists()) {
