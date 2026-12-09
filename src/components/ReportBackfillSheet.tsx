@@ -114,6 +114,7 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
           status: lesson.status,
           serviceAr: lesson.serviceAr,
           rawAr: lesson.rawAr,
+          units: lesson.units,
         })),
       };
       setParsed(report);
@@ -134,6 +135,9 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
   const lessonCount = payload?.lessons.length || 0;
   const needsReviewCount = payload ? payload.lessons.filter((lesson) => !lesson.time).length : 0;
   const readyCount = Math.max(lessonCount - needsReviewCount, 0);
+  const totalUnits = payload
+    ? payload.lessons.reduce((sum, lesson) => sum + (Number(lesson.units) || 1), 0)
+    : 0;
 
   const confirm = async () => {    if (!payload) return;
     setStage('saving');
@@ -245,8 +249,8 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                       {fileName ? ` · ${fileName}` : ''}
                     </div>
                     <div className="text-[11px] text-slate">
-                      {readyCount} حصة جاهزة للتسجيل
-                      {needsReviewCount > 0 ? ` · ${needsReviewCount} محتاجة مراجعة` : ''}
+                      {readyCount} صف جاهز للتسجيل · الإجمالي {formatUnits(totalUnits)} حصة
+                      {needsReviewCount > 0 ? ` · ${needsReviewCount} محتاج مراجعة` : ''}
                     </div>
                     {preview.possibleDuplicate && (
                       <div className="text-[11px] text-slate">
@@ -259,6 +263,8 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                   <div className="space-y-1.5">
                     {preview.rows.map((row, index) => {
                       const missingTime = !payload?.lessons[index]?.time;
+                      const units = Number(payload?.lessons[index]?.units) || 1;
+                      const unitsKnown = parsed?.lessons[index]?.unitsKnown !== false;
                       return (
                         <div
                           key={`${row.date}-${row.time || 'x'}-${index}`}
@@ -271,18 +277,22 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                             <div className="text-[10px] text-slate truncate">
                               {STATUS_AR[row.status] || row.status}
                               {row.serviceAr ? ` · ${row.serviceAr}` : ''}
+                              {unitsKnown ? '' : ' · المدة مش مقروءة'}
                             </div>
                           </div>
-                          <div
-                            className={`text-[10px] font-bold shrink-0 ${
-                              missingTime ? 'text-amber-600' : 'text-navy'
-                            }`}
-                          >
-                            {missingTime
-                              ? 'وقت مش مقروء'
-                              : row.matched && row.groupName
-                              ? row.groupName
-                              : 'درس خاص'}
+                          <div className="flex flex-col items-end gap-0.5 shrink-0">
+                            <span className="text-[11px] font-bold text-navy">{formatUnits(units)} حصة</span>
+                            <span
+                              className={`text-[10px] font-bold ${
+                                missingTime ? 'text-amber-600' : 'text-slate'
+                              }`}
+                            >
+                              {missingTime
+                                ? 'وقت مش مقروء'
+                                : row.matched && row.groupName
+                                ? row.groupName
+                                : 'درس خاص'}
+                            </span>
                           </div>
                         </div>
                       );
@@ -368,6 +378,10 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
       )}
     </>
   );
+}
+
+function formatUnits(units: number): string {
+  return Number.isInteger(units) ? String(units) : units.toFixed(1);
 }
 
 function describeFailure(err: unknown): string {

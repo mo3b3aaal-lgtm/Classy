@@ -765,6 +765,12 @@ export interface TeacherProfile {
   centerOrSchool?: string;
   academicYear?: string;
   currency: string; // e.g. "ج.م"
+  // Optional teacher identity photo + decorative frame, stored exactly like a student's:
+  // profilePhoto is the compressed 256x256 data URL, achievementFrame is one of the
+  // shared STUDENT_AVATAR_DEFINITIONS ids (avatar_1..avatar_12). Both sync with the profile.
+  profilePhoto?: string;
+  profilePhotoFileId?: string;
+  achievementFrame?: AchievementFrame;
 }
 
 // ==========================================

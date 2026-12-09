@@ -11,6 +11,7 @@ import {
   ActiveTab,
 } from '../types';
 import { AppIcon, type AppIconName } from './ui/AppIcon';
+import { TeacherIdentityRow } from './TeacherIdentity';
 import { MintCard } from './ui/MintCard';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { Toggle } from './ui/Toggle';
@@ -992,6 +993,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </h2>
         <MintCard className="bg-mint-soft p-4 sm:p-5 space-y-4">
           <form onSubmit={handleSaveProfile} className="space-y-3.5">
+            {/* Row 0: Teacher photo & frame */}
+            <TeacherIdentityRow teacherProfile={teacherProfile} onSaved={onProfileUpdated} />
+
             {/* Row 1: Teacher Name */}
             <div className="flex items-center gap-3 p-2 rounded-2xl bg-page/70 border border-line/60">
               <div className="w-10 h-10 rounded-full bg-page flex items-center justify-center text-navy shrink-0 shadow-xs">

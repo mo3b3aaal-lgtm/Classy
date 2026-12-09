@@ -59,6 +59,8 @@ export interface BackfillRequestPayload {
     status?: string;
     serviceAr?: string | null;
     rawAr?: string | null;
+    /** lesson quantity for this row: 1, 1.5, 2, ... (the report's duration cell, read back) */
+    units: number;
   }>;
 }
 

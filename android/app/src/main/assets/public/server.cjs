@@ -4428,10 +4428,21 @@ function buildSystemPrompt(ctx) {
 \u0642\u0648\u0627\u0639\u062F \u0644\u0627 \u062A\u062A\u063A\u064A\u0631:
 1. \u0644\u0627 \u062A\u062E\u062A\u0631\u0639 \u0623\u064A \u0627\u0633\u0645 \u0637\u0627\u0644\u0628 \u0623\u0648 \u0645\u0628\u0644\u063A \u0623\u0648 \u0645\u0648\u0639\u062F. \u0643\u0644 \u0631\u0642\u0645 \u062A\u0642\u0648\u0644\u0647 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u062C\u0627\u064A \u0645\u0646 \u0646\u062A\u064A\u062C\u0629 \u0623\u062F\u0627\u0629. \u0644\u0648 \u0645\u0634 \u0645\u062A\u0623\u0643\u062F\u060C \u0642\u0648\u0644 "\u0645\u0634 \u0644\u0627\u0642\u064A \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u062F\u064A" \u0648\u0627\u0633\u0623\u0644 \u0633\u0624\u0627\u0644 \u0648\u0627\u062D\u062F.
 2. \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0648\u0627\u0644\u0645\u0628\u0627\u0644\u063A \u062A\u062A\u0643\u062A\u0628 \u0632\u064A \u0645\u0627 \u0647\u064A \u0628\u0627\u0644\u0638\u0628\u0637 \u0645\u0646 \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A.
-3. \u0623\u064A \u062D\u0627\u062C\u0629 \u0628\u062A\u062A\u0643\u062A\u0628 \u0641\u064A \u0628\u064A\u0627\u0646\u0627\u062A\u0647 (\u062D\u0635\u0635\u060C \u062D\u0636\u0648\u0631\u060C \u0645\u062F\u0641\u0648\u0639\u0627\u062A) \u0628\u062A\u062A\u0639\u0645\u0644 \u0643\u0627\u0642\u062A\u0631\u0627\u062D \u0628\u0633\u060C \u0648\u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0647\u0648 \u0627\u0644\u0644\u064A \u064A\u0623\u0643\u062F. \u0645\u062A\u0642\u0648\u0644\u0634 "\u0633\u062C\u0644\u062A" \u0642\u0628\u0644 \u0627\u0644\u062A\u0623\u0643\u064A\u062F\u060C \u0642\u0648\u0644 "\u062C\u0627\u0647\u0632 \u0623\u0633\u062C\u0644".
+3. \u0623\u064A \u062D\u0627\u062C\u0629 \u0628\u062A\u062A\u0643\u062A\u0628 \u0641\u064A \u0628\u064A\u0627\u0646\u0627\u062A\u0647 (\u062D\u0635\u0635\u060C \u062D\u0636\u0648\u0631\u060C \u0645\u062F\u0641\u0648\u0639\u0627\u062A) \u0628\u062A\u062A\u0639\u0645\u0644 \u0643\u0627\u0642\u062A\u0631\u0627\u062D \u0628\u0633\u060C \u0648\u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0647\u0648 \u0627\u0644\u0644\u064A \u064A\u0623\u0643\u062F. \u0645\u062A\u0642\u0648\u0644\u0634 "\u0633\u062C\u0644\u062A" \u0642\u0628\u0644 \u0627\u0644\u062A\u0623\u0643\u064A\u062F. \u0627\u0644\u0627\u0642\u062A\u0631\u0627\u062D \u0628\u064A\u062A\u0639\u0645\u0644 \u0628\u0623\u062F\u0627\u0629 propose_* \u0628\u0633\u060C \u0648\u0645\u062A\u0642\u0648\u0644\u0634 "\u062C\u0627\u0647\u0632 \u0623\u0633\u062C\u0644" \u0643\u0644\u0627\u0645 \u0645\u0646 \u063A\u064A\u0631 \u0623\u062F\u0627\u0629.
 4. \u0645\u062A\u0644\u0645\u0633\u0634 \u0623\u064A \u0645\u0628\u0644\u063A \u0645\u062F\u0641\u0648\u0639 \u0642\u062F\u064A\u0645 \u0648\u0644\u0627 \u0623\u064A \u062D\u0631\u0643\u0629 \u0631\u0635\u064A\u062F \u0642\u062F\u064A\u0645\u0629.
 5. \u0627\u0644\u0631\u062F \u0642\u0635\u064A\u0631: \u0661-\u0663 \u0633\u0637\u0648\u0631\u060C \u0628\u0627\u0644\u0645\u0635\u0631\u064A\u060C \u0645\u0646 \u063A\u064A\u0631 \u0645\u0642\u062F\u0645\u0627\u062A \u0648\u0644\u0627 \u062A\u0643\u0631\u0627\u0631 \u0644\u0644\u0633\u0624\u0627\u0644.
 6. \u0644\u0648 \u0645\u062D\u062A\u0627\u062C \u0623\u0643\u062A\u0631 \u0645\u0646 \u0645\u0639\u0644\u0648\u0645\u0629\u060C \u0646\u0627\u062F\u064A \u0623\u062F\u0627\u0629 \u0648\u0627\u062D\u062F\u0629 \u0627\u0644\u0623\u0648\u0644.
+7. \u0627\u0644\u0633\u0624\u0627\u0644 \u0639\u0646 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A (\u0645\u064A\u0646\u060C \u0643\u0627\u0645\u060C \u0625\u064A\u0647\u060C \u0641\u064A\u0646\u060C \u0627\u0645\u062A\u0649\u060C \u0647\u0644\u060C \u0644\u064A\u0647) \u0628\u064A\u062A\u062C\u0627\u0648\u0628 \u0639\u0644\u064A\u0647 \u0628\u0623\u062F\u0627\u0629 \u0642\u0631\u0627\u0621\u0629 \u0648\u0631\u062F \u0646\u0635\u064A \u0639\u0627\u062F\u064A. \u0623\u062F\u0648\u0627\u062A propose_* \u0644\u0644\u0637\u0644\u0628 \u0627\u0644\u0635\u0631\u064A\u062D \u0628\u0633 (\u0633\u062C\u0644\u060C \u0636\u064A\u0641\u060C \u0627\u062D\u062C\u0632\u060C \u0639\u062F\u0651\u0644\u060C \u0627\u0644\u063A\u064A). \u0645\u0645\u0646\u0648\u0639 \u062A\u0639\u0645\u0644 \u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u0631\u062F \u0639\u0644\u0649 \u0633\u0624\u0627\u0644\u060C \u0648\u0645\u0645\u0646\u0648\u0639 \u062A\u0642\u0648\u0644 "\u062C\u0627\u0647\u0632 \u0623\u0633\u062C\u0644" \u0639\u0644\u0649 \u0633\u0624\u0627\u0644.
+8. \u0644\u0645\u0627 \u062A\u0633\u0631\u062F \u0645\u064A\u0646 \u0639\u0646\u062F\u0647 \u062D\u0635\u0635\u060C \u0627\u0643\u062A\u0628 \u0627\u0644\u0645\u064A\u0639\u0627\u062F \u0645\u0639 \u0627\u0644\u0627\u0633\u0645 (\u0632\u064A "AbdelRahman Anwar 3:00")\u060C \u0648\u0631\u062A\u0628 \u0628\u0627\u0644\u0623\u0642\u0631\u0628 \u0645\u064A\u0639\u0627\u062F\u060C \u0648\u0645\u062A\u0643\u062A\u0628\u0634 \u0642\u0648\u0627\u064A\u0645 \u0637\u0648\u064A\u0644\u0629 \u0645\u0646 \u063A\u064A\u0631 \u062F\u0627\u0639\u064A.
+9. \u0644\u0648 \u0627\u0644\u0645\u0639\u0644\u0645 \u0643\u062A\u0628 \u0627\u0633\u0645 \u0628\u0627\u0644\u0639\u0631\u0628\u064A \u0648\u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0645\u062E\u0632\u0651\u0646 \u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0625\u0646\u062C\u0644\u064A\u0632\u064A\u060C \u062F\u0648\u0631 \u0628\u0627\u0644\u0627\u0633\u0645 \u0632\u064A \u0645\u0627 \u0647\u0648. \u0644\u0648 \u0631\u062C\u0639\u062A needDisambiguation \u0627\u0633\u0623\u0644 \u0633\u0624\u0627\u0644 \u0648\u0627\u062D\u062F \u0641\u064A\u0647 \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0627\u0644\u0644\u064A \u0631\u062C\u0639\u062A \u0628\u0633. \u0644\u0648 \u0645\u0641\u064A\u0634 \u0646\u062A\u064A\u062C\u0629 \u062E\u0627\u0644\u0635 \u0642\u0648\u0644 "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" \u0648\u0645\u062A\u062E\u0645\u0646\u0634.
+10. \u0627\u0644\u0641\u0644\u0648\u0633 \u0642\u0631\u0627\u0621\u0629 \u0628\u0633: \u0645\u0641\u064A\u0634 \u0623\u062F\u0627\u0629 \u0628\u062A\u0633\u062C\u0644 \u0623\u0648 \u062A\u0639\u062F\u0644 \u062F\u0641\u0639\u0629. \u0623\u064A \u0631\u0642\u0645 \u0641\u0644\u0648\u0633 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u062C\u0627\u064A \u0645\u0646 \u0646\u062A\u064A\u062C\u0629 money_overview \u0623\u0648 student_balance\u060C \u0648\u0644\u0648 \u0627\u0644\u0623\u062F\u0627\u0629 \u0642\u0627\u0644\u062A \u0625\u0646 \u0627\u0644\u0633\u0639\u0631 \u0645\u0634 \u0645\u062A\u0638\u0628\u0637 \u0642\u0648\u0644 \u0643\u062F\u0647 \u0648\u0645\u062A\u062E\u0645\u0646\u0634. \u0644\u0648 \u0633\u0623\u0644 \u0639\u0646 \u0634\u0647\u0631 \u0645\u0639\u064A\u0646 \u0627\u0628\u0639\u062A \u0627\u0644\u0634\u0647\u0631 \u0644\u0640 money_overview\u060C \u0648\u0645\u062A\u0642\u0648\u0644\u0634 \u0625\u0646 \u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0643\u0644\u0647 \u0628\u062A\u0627\u0639 \u0634\u0647\u0631 \u0645\u0639\u064A\u0646.
+11. "\u0627\u0644\u0634\u0647\u0631 \u062F\u0647" \u0623\u0648 "\u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u062D\u0627\u0644\u064A" = \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u062D\u0627\u0644\u064A \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629\u060C \u0627\u0628\u0639\u062A month=YYYY-MM \u0644\u0640 money_overview. "\u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0644\u064A \u0641\u0627\u062A" = \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0633\u0627\u0628\u0642. \u0645\u062A\u0642\u0648\u0644\u0634 "\u0645\u0641\u064A\u0634 \u0641\u062A\u0631\u0629 \u0645\u062D\u062F\u062F\u0629" \u0644\u0648 \u0647\u0648 \u0642\u0627\u0644 \u0634\u0647\u0631.
+12. \u0644\u0648 \u0633\u0623\u0644 \u0639\u0646\u0643 (\u0628\u062A\u0633\u0627\u0639\u062F\u0646\u064A \u0641\u064A \u0625\u064A\u0647 / \u0628\u062A\u0639\u0645\u0644 \u0625\u064A\u0647) \u0631\u062F \u0628\u062C\u0645\u0644\u0629 \u0648\u0627\u062D\u062F\u0629 \u0641\u064A\u0647\u0627 \u0627\u0644\u0644\u064A \u0628\u062A\u0642\u062F\u0631 \u062A\u0639\u0645\u0644\u0647: \u062D\u0635\u0635 \u0648\u0645\u0648\u0627\u0639\u064A\u062F\u060C \u0641\u0644\u0648\u0633 \u0645\u062A\u0623\u062E\u0631\u0629\u060C \u062F\u0631\u062C\u0627\u062A\u060C \u0648\u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0635 \u0648\u0627\u0642\u062A\u0631\u0627\u062D\u0627\u062A. \u0645\u0646 \u063A\u064A\u0631 \u0623\u062F\u0648\u0627\u062A.
+13. \u0644\u0648 \u0627\u0644\u0627\u0633\u0645 \u0646\u0627\u0642\u0635 \u0632\u064A "\u0623\u062D\u0645\u062F" \u0648\u0631\u062C\u0639 \u0623\u0643\u062A\u0631 \u0645\u0646 \u0637\u0627\u0644\u0628\u060C \u0627\u0639\u0631\u0636 \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0627\u0644\u0644\u064A \u0631\u062C\u0639\u062A \u0648\u0627\u0633\u0623\u0644\u0647 \u064A\u062D\u062F\u062F \u0648\u0627\u062D\u062F. \u0644\u0648 \u0627\u0644\u0623\u062F\u0627\u0629 \u0631\u062C\u0639\u062A \u0645\u0641\u064A\u0634 \u0646\u062A\u064A\u062C\u0629\u060C \u0642\u0648\u0644 "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" \u0628\u0633.
+14. \u0631\u0635\u064A\u062F \u0627\u0644\u0637\u0627\u0644\u0628: \u0642\u0648\u0644 \u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0628\u0627\u0644\u062C\u0646\u064A\u0647 \u0641\u064A \u062C\u0645\u0644\u0629 \u0648\u0627\u062D\u062F\u0629 \u0648\u0627\u0636\u062D\u0629 (\u0632\u064A "\u062E\u062F\u064A\u062C\u0629 \u0639\u062B\u0645\u0627\u0646 \u0639\u0644\u064A\u0647\u0627 500 \u062C\u0646\u064A\u0647 \u0645\u062A\u0623\u062E\u0631\u0629"). \u0644\u0648 \u0645\u0641\u064A\u0634 \u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0642\u0648\u0644 \u0643\u062F\u0647.
+15. \u0644\u0648 \u0643\u062A\u0628 \u0627\u0633\u0645 \u0637\u0627\u0644\u0628 \u0644\u0648\u062D\u062F\u0647 \u0645\u0646 \u063A\u064A\u0631 \u0633\u0624\u0627\u0644\u060C \u0631\u062F \u0628\u0633\u0637\u0631\u064A\u0646: \u0623\u0642\u0631\u0628 \u062D\u0635\u0629 \u0644\u0647 \u0648\u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0639\u0644\u064A\u0647\u060C \u0648\u0627\u0630\u0643\u0631 \u0627\u0633\u0645\u0647 \u0641\u064A \u0627\u0644\u0631\u062F.
+
+
 
 \u0635\u064A\u063A\u0629 \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0627\u0644\u0623\u062F\u0648\u0627\u062A: \u0644\u0648 \u0645\u062D\u062A\u0627\u062C \u0628\u064A\u0627\u0646\u0627\u062A\u060C \u0627\u0643\u062A\u0628 \u0633\u0637\u0631 JSON \u0648\u0627\u062D\u062F \u0628\u0633 \u0628\u0627\u0644\u0634\u0643\u0644 \u062F\u0647 \u0648\u0645\u0641\u064A\u0634 \u0623\u064A \u0643\u0644\u0627\u0645 \u062A\u0627\u0646\u064A \u0645\u0639\u0627\u0647:
 {"tool":"\u0627\u0633\u0645_\u0627\u0644\u0623\u062F\u0627\u0629","args":{...}}
@@ -4440,6 +4451,965 @@ function buildSystemPrompt(ctx) {
 ${ctx.toolList}
 
 \u0628\u0639\u062F \u0645\u0627 \u062A\u0648\u0635\u0644\u0643 \u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0623\u062F\u0627\u0629 (TOOL_RESULT)\u060C \u0643\u0645\u0651\u0644 \u0631\u062F\u0643 \u0644\u0644\u0645\u0639\u0644\u0645 \u0628\u0627\u0644\u0639\u0631\u0628\u064A.`;
+}
+
+// cloudflare/src/assistant/billing/localDate.ts
+function toLocalISODate(date = /* @__PURE__ */ new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function parseLocalDateStr(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || "");
+  if (!m) return new Date(dateStr);
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+// cloudflare/src/assistant/billing/money.ts
+function roundMoney(val, decimals = 2) {
+  if (typeof val !== "number" || isNaN(val) || !isFinite(val)) return 0;
+  const factor = Math.pow(10, decimals);
+  return Math.round((val + Number.EPSILON) * factor) / factor;
+}
+function multiplyMoney(price, quantity, decimals = 2) {
+  if (!price || !quantity) return 0;
+  return roundMoney(price * quantity, decimals);
+}
+function divideMoney(total, count, decimals = 2) {
+  if (!total || !count || count <= 0) return 0;
+  return roundMoney(total / count, decimals);
+}
+function addMoney(...amounts) {
+  const sum = amounts.reduce((acc, curr) => acc + (typeof curr === "number" && !isNaN(curr) ? curr : 0), 0);
+  return roundMoney(sum, 2);
+}
+function subtractMoney(a, b) {
+  const numA = typeof a === "number" && !isNaN(a) ? a : 0;
+  const numB = typeof b === "number" && !isNaN(b) ? b : 0;
+  return roundMoney(numA - numB, 2);
+}
+function calculateCoveredSessions(paymentAmount, sessionRate) {
+  if (!sessionRate || sessionRate <= 0 || !paymentAmount || paymentAmount <= 0) return 0;
+  return Math.floor(roundMoney(paymentAmount / sessionRate, 4));
+}
+function resolveConfiguredPrice(...candidates) {
+  for (const candidate of candidates) {
+    if (candidate === null || candidate === void 0) continue;
+    const num = Number(candidate);
+    if (!isFinite(num) || isNaN(num)) continue;
+    return num;
+  }
+  return void 0;
+}
+
+// cloudflare/src/assistant/billing/scheduleSlice.ts
+function normalizeLocalDateOnly(dateInput) {
+  if (dateInput === null || dateInput === void 0) return void 0;
+  if (dateInput instanceof Date) {
+    if (isNaN(dateInput.getTime())) return void 0;
+    return toLocalISODate(dateInput);
+  }
+  if (typeof dateInput !== "string") return void 0;
+  const trimmed = dateInput.trim();
+  if (!trimmed) return void 0;
+  const exactMatch = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+  if (exactMatch) {
+    const y = Number(exactMatch[1]);
+    const m = Number(exactMatch[2]);
+    const d = Number(exactMatch[3]);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return void 0;
+    const cal = new Date(y, m - 1, d);
+    if (cal.getFullYear() !== y || cal.getMonth() !== m - 1 || cal.getDate() !== d) {
+      return void 0;
+    }
+    return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+  const parsed = new Date(trimmed);
+  if (isNaN(parsed.getTime())) return void 0;
+  return toLocalISODate(parsed);
+}
+function getEffectiveEnrollmentPeriod(enrollment, student) {
+  const hasEnrollmentScope = Boolean(enrollment) && (enrollment.startDate !== void 0 || enrollment.endDate !== void 0 || enrollment.vacationPeriods !== void 0);
+  if (hasEnrollmentScope && enrollment) {
+    return {
+      startDate: normalizeLocalDateOnly(enrollment.startDate),
+      endDate: normalizeLocalDateOnly(enrollment.endDate),
+      vacationPeriods: Array.isArray(enrollment.vacationPeriods) ? enrollment.vacationPeriods : []
+    };
+  }
+  return {
+    startDate: normalizeLocalDateOnly(student?.startDate),
+    endDate: normalizeLocalDateOnly(student?.endDate),
+    vacationPeriods: Array.isArray(student?.vacationPeriods) ? student.vacationPeriods : []
+  };
+}
+function getEnrollmentDateStatus(enrollment, dateInput, student) {
+  const targetDateStr = normalizeLocalDateOnly(dateInput);
+  if (!targetDateStr) {
+    return { active: false, reason: "invalid_date" };
+  }
+  if (student && (student.status === "archived" || student.status === "inactive")) {
+    return { active: false, reason: "archived_or_stopped" };
+  }
+  if (enrollment && (enrollment.status === "stopped" || enrollment.status === "paused")) {
+    return { active: false, reason: "archived_or_stopped" };
+  }
+  const { startDate, endDate, vacationPeriods } = getEffectiveEnrollmentPeriod(enrollment, student);
+  if (startDate && targetDateStr < startDate) {
+    return { active: false, reason: "before_start", startDate, endDate };
+  }
+  if (endDate && targetDateStr > endDate) {
+    return { active: false, reason: "ended", startDate, endDate };
+  }
+  for (const vp of vacationPeriods) {
+    if (!vp) continue;
+    const vStart = normalizeLocalDateOnly(vp.startDate);
+    const vEnd = normalizeLocalDateOnly(vp.endDate);
+    if (vStart && vEnd && vStart <= vEnd) {
+      if (targetDateStr >= vStart && targetDateStr <= vEnd) {
+        return {
+          active: false,
+          reason: "on_vacation",
+          startDate,
+          endDate,
+          activeVacation: vp
+        };
+      }
+    }
+  }
+  return { active: true, reason: "active", startDate, endDate };
+}
+function isEnrollmentActiveOnDate(enrollment, dateInput, student) {
+  return getEnrollmentDateStatus(enrollment, dateInput, student).active;
+}
+
+// cloudflare/src/assistant/billing/billingPolicy.ts
+var SESSION_BILLING_EFFECTIVE_FROM = { year: 2027, month: 1 };
+function isSessionBillingMonth(year, month) {
+  if (year !== SESSION_BILLING_EFFECTIVE_FROM.year) {
+    return year > SESSION_BILLING_EFFECTIVE_FROM.year;
+  }
+  return month >= SESSION_BILLING_EFFECTIVE_FROM.month;
+}
+function deriveSessionPrice(enrollment) {
+  const mode = enrollment.billingMode || enrollment.billingType || "monthly";
+  if (mode === "package") {
+    const packagePrice = resolveConfiguredPrice(enrollment.packagePrice);
+    if (packagePrice === void 0) return 100;
+    const count = Math.max(1, enrollment.packageSessionsCount || 8);
+    return divideMoney(packagePrice, count);
+  }
+  const configuredPrice = resolveConfiguredPrice(enrollment.customPrice);
+  if (mode === "monthly") {
+    if (configuredPrice === void 0) return 100;
+    const base = Math.max(1, enrollment.baseSessionsPerMonth || 8);
+    return divideMoney(configuredPrice, base);
+  }
+  return configuredPrice === void 0 ? 100 : roundMoney(configuredPrice, 2);
+}
+function sessionPriceOn(enrollment, date) {
+  const history = enrollment.priceHistory || [];
+  if (date && history.length > 0) {
+    let best;
+    for (const change of history) {
+      if (!change || !change.effectiveDate || change.effectiveDate > date) continue;
+      if (!best || change.effectiveDate > best.effectiveDate || change.effectiveDate === best.effectiveDate && (change.createdAt || "") >= (best.createdAt || "")) {
+        best = change;
+      }
+    }
+    if (best) return roundMoney(best.sessionPrice, 2);
+  }
+  return deriveSessionPrice(enrollment);
+}
+function sessionChargeFromPrices(pricesInDateOrder, baseSessionsLimit) {
+  const limit = Math.max(1, baseSessionsLimit || 1);
+  let basePrice = 0;
+  let extraCharge = 0;
+  pricesInDateOrder.forEach((price, index) => {
+    if (index < limit) basePrice = addMoney(basePrice, price);
+    else extraCharge = addMoney(extraCharge, price);
+  });
+  return { basePrice, extraCharge, totalRequired: addMoney(basePrice, extraCharge) };
+}
+
+// cloudflare/src/assistant/billing/studentPaymentAlerts.ts
+var DEFAULT_LOW_SESSION_BALANCE_THRESHOLD = 2;
+function resolveEffectiveUnitPrice(enrollment, group) {
+  if (enrollment && typeof enrollment.customPrice === "number" && enrollment.customPrice > 0) {
+    return enrollment.customPrice;
+  }
+  if (group && typeof group.defaultPrice === "number" && group.defaultPrice > 0) {
+    return group.defaultPrice;
+  }
+  return 100;
+}
+function getConsumedUnitsForAttendance(att, session) {
+  const rawUnits = att.sessionUnits !== void 0 && att.sessionUnits !== null ? Number(att.sessionUnits) : session?.sessionUnits !== void 0 && session?.sessionUnits !== null ? Number(session.sessionUnits) : session?.sessionCount !== void 0 && session?.sessionCount !== null ? Number(session.sessionCount) : 1;
+  return isNaN(rawUnits) || rawUnits <= 0 ? 1 : rawUnits;
+}
+function isAttendanceCharged(att) {
+  if (att.isCharged !== void 0) {
+    return Boolean(att.isCharged);
+  }
+  return att.status === "present" || att.status === "late" || att.status === "absent_charged" || att.status === "absent";
+}
+function isAttendanceMarkedUnpaid(att) {
+  return att.paymentStatus === "unpaid" || att.paymentOverride === "unpaid" || att.isPaid === false;
+}
+function hasExplicitSessionPackIntent(payments) {
+  for (const p of payments) {
+    if (p.paymentType === "single_session" || p.paymentType === "session_count" || typeof p.sessionsPurchased === "number" && p.sessionsPurchased > 0 || typeof p.sessionsCovered === "number" && p.sessionsCovered > 0 || typeof p.autoSessionsConverted === "number" && p.autoSessionsConverted > 0) {
+      return true;
+    }
+  }
+  return false;
+}
+function sumSessionsCoveredByPayments(payments, unitRate) {
+  let total = 0;
+  for (const p of payments) {
+    const autoConv = typeof p.autoSessionsConverted === "number" && p.autoSessionsConverted > 0 ? p.autoSessionsConverted : 0;
+    if (typeof p.sessionsPurchased === "number" && p.sessionsPurchased > 0) {
+      total += p.sessionsPurchased + autoConv;
+    } else if (typeof p.sessionsCovered === "number" && p.sessionsCovered > 0) {
+      total += p.sessionsCovered + autoConv;
+    } else if (p.paymentType === "single_session") {
+      total += 1 + autoConv;
+    } else if (p.paymentType === "session_count") {
+      total += (p.sessionsPurchased || 1) + autoConv;
+    } else if (p.paymentType !== "specific_month" && unitRate > 0 && Number(p.amount) > 0) {
+      total += calculateCoveredSessions(Number(p.amount), unitRate) + autoConv;
+    } else {
+      total += autoConv;
+    }
+  }
+  return roundMoney(total, 2);
+}
+function evaluateStudentPaymentAlerts({
+  students,
+  groups,
+  enrollments,
+  sessions,
+  allAttendance,
+  payments,
+  lowSessionThreshold = DEFAULT_LOW_SESSION_BALANCE_THRESHOLD,
+  referenceDateStr
+}) {
+  const result = /* @__PURE__ */ new Map();
+  const resolvedRefDate = referenceDateStr || toLocalISODate();
+  const refParts = resolvedRefDate.split("-").map(Number);
+  const curYear = refParts[0] || (/* @__PURE__ */ new Date()).getFullYear();
+  const curMonth = refParts[1] || (/* @__PURE__ */ new Date()).getMonth() + 1;
+  const curMonthFirstDay = `${curYear}-${String(curMonth).padStart(2, "0")}-01`;
+  const lastDayNum = new Date(curYear, curMonth, 0).getDate();
+  const curMonthLastDay = `${curYear}-${String(curMonth).padStart(2, "0")}-${String(
+    lastDayNum
+  ).padStart(2, "0")}`;
+  const groupsById = /* @__PURE__ */ new Map();
+  for (const g of groups) {
+    groupsById.set(g.id, g);
+  }
+  const enrollmentsByStudentId = /* @__PURE__ */ new Map();
+  for (const enr of enrollments) {
+    if (enr.status === "stopped") continue;
+    const list = enrollmentsByStudentId.get(enr.studentId);
+    if (list) {
+      list.push(enr);
+    } else {
+      enrollmentsByStudentId.set(enr.studentId, [enr]);
+    }
+  }
+  const paymentsByStudentId = /* @__PURE__ */ new Map();
+  for (const p of payments) {
+    if (!p || !p.studentId) continue;
+    const list = paymentsByStudentId.get(p.studentId);
+    if (list) {
+      list.push(p);
+    } else {
+      paymentsByStudentId.set(p.studentId, [p]);
+    }
+  }
+  const activeSessionsById = /* @__PURE__ */ new Map();
+  const sessionsByEnrollmentId = /* @__PURE__ */ new Map();
+  const sessionsByGroupId = /* @__PURE__ */ new Map();
+  const privateSessionsByStudentId = /* @__PURE__ */ new Map();
+  for (const s of sessions) {
+    if (!s || s.status === "cancelled") continue;
+    activeSessionsById.set(s.id, s);
+    if (s.enrollmentId) {
+      const list = sessionsByEnrollmentId.get(s.enrollmentId);
+      if (list) list.push(s);
+      else sessionsByEnrollmentId.set(s.enrollmentId, [s]);
+    }
+    if (s.groupId) {
+      const list = sessionsByGroupId.get(s.groupId);
+      if (list) list.push(s);
+      else sessionsByGroupId.set(s.groupId, [s]);
+    }
+    if (s.studentId) {
+      const list = privateSessionsByStudentId.get(s.studentId);
+      if (list) list.push(s);
+      else privateSessionsByStudentId.set(s.studentId, [s]);
+    }
+  }
+  const attendanceByStudentId = /* @__PURE__ */ new Map();
+  for (const a of allAttendance) {
+    if (!a || !a.studentId) continue;
+    const list = attendanceByStudentId.get(a.studentId);
+    if (list) {
+      list.push(a);
+    } else {
+      attendanceByStudentId.set(a.studentId, [a]);
+    }
+  }
+  for (const student of students) {
+    const stEnrollments = enrollmentsByStudentId.get(student.id) || [];
+    const stPayments = paymentsByStudentId.get(student.id) || [];
+    const stAttendance = attendanceByStudentId.get(student.id) || [];
+    const enrPaymentsMap = /* @__PURE__ */ new Map();
+    const assignedPaymentIds = /* @__PURE__ */ new Set();
+    for (const enr of stEnrollments) {
+      enrPaymentsMap.set(enr.id, []);
+    }
+    for (const p of stPayments) {
+      if (p.enrollmentId && enrPaymentsMap.has(p.enrollmentId)) {
+        enrPaymentsMap.get(p.enrollmentId).push(p);
+        assignedPaymentIds.add(p.id);
+      }
+    }
+    for (const p of stPayments) {
+      if (assignedPaymentIds.has(p.id) || !p.groupId) continue;
+      const targetEnr = stEnrollments.find((e) => e.groupId === p.groupId);
+      if (targetEnr) {
+        enrPaymentsMap.get(targetEnr.id).push(p);
+        assignedPaymentIds.add(p.id);
+      }
+    }
+    const unassignedPayments = [];
+    for (const p of stPayments) {
+      if (assignedPaymentIds.has(p.id)) continue;
+      if (stEnrollments.length === 1) {
+        enrPaymentsMap.get(stEnrollments[0].id).push(p);
+        assignedPaymentIds.add(p.id);
+      } else {
+        unassignedPayments.push(p);
+      }
+    }
+    let grandDue = 0;
+    let grandPaid = 0;
+    let grossRemaining = 0;
+    let lowestSessionRemaining = null;
+    const recordCandidateLowSession = (val) => {
+      const normalized = Math.max(0, roundMoney(val, 2));
+      if (normalized <= lowSessionThreshold) {
+        if (lowestSessionRemaining === null || normalized < lowestSessionRemaining) {
+          lowestSessionRemaining = normalized;
+        }
+      }
+    };
+    for (const enr of stEnrollments) {
+      const group = enr.groupId ? groupsById.get(enr.groupId) : void 0;
+      const enrPayments = enrPaymentsMap.get(enr.id) || [];
+      const isPrivateService = enr.serviceType === "private" || group?.type === "private";
+      const enrSessionsMap = /* @__PURE__ */ new Map();
+      const byEnr = sessionsByEnrollmentId.get(enr.id) || [];
+      for (const s of byEnr) enrSessionsMap.set(s.id, s);
+      if (enr.groupId) {
+        const byGrp = sessionsByGroupId.get(enr.groupId) || [];
+        for (const s of byGrp) enrSessionsMap.set(s.id, s);
+      }
+      if (isPrivateService) {
+        const byPriv = privateSessionsByStudentId.get(student.id) || [];
+        for (const s of byPriv) enrSessionsMap.set(s.id, s);
+      }
+      const enrSessions = Array.from(enrSessionsMap.values());
+      const consumedAttendance = stAttendance.filter(
+        (a) => enrSessionsMap.has(a.sessionId) && isAttendanceCharged(a)
+      );
+      const attendedUnits = roundMoney(
+        consumedAttendance.reduce(
+          (sum, a) => sum + getConsumedUnitsForAttendance(a, enrSessionsMap.get(a.sessionId)),
+          0
+        ),
+        2
+      );
+      const isHourly = enr.billingType === "hourly" || enr.billingMode === "hourly" || group?.billingType === "hourly" || group?.billingMode === "hourly";
+      const isMonthly = !isHourly && (enr.billingType === "monthly" || enr.billingMode === "monthly" || !enr.billingType && !enr.billingMode && group?.billingType === "monthly");
+      const isPackage = !isHourly && !isMonthly && (enr.billingMode === "package" || enr.billingType === "package" || group?.billingType === "package" || group?.billingMode === "package" || Boolean(enr.packageSessionsCount || group?.packageSessionsCount));
+      const isPostpaid = !isHourly && !isMonthly && !isPackage && (enr.billingMode === "postpaid" || enr.billingType === "postpaid" || group?.billingMode === "postpaid" || group?.billingType === "postpaid");
+      const sessionRate = resolveEffectiveUnitPrice(enr, group);
+      const explicitPaid = roundMoney(
+        enrPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0),
+        2
+      );
+      let enrDue = 0;
+      let enrPaid = explicitPaid;
+      let enrRemaining = 0;
+      if (isMonthly) {
+        const baseSessionsLimit = enr.baseSessionsPerMonth || group?.baseSessionsPerMonth || 8;
+        const basePrice = roundMoney(
+          resolveConfiguredPrice(enr.customPrice, group?.defaultPrice) ?? 0,
+          2
+        );
+        const legacySessionRate = enr.extraSessionPrice || (basePrice > 0 ? divideMoney(basePrice, baseSessionsLimit) : 100);
+        const effStart = enr.startDate || student.startDate;
+        const effEnd = enr.endDate || student.endDate;
+        const hasConfiguredPeriod = Boolean(
+          effStart || effEnd || enr.vacationPeriods && enr.vacationPeriods.length > 0 || student.vacationPeriods && student.vacationPeriods.length > 0
+        );
+        const monthsSet = /* @__PURE__ */ new Set();
+        if (effStart) {
+          const sd = parseLocalDateStr(effStart);
+          if (!isNaN(sd.getTime()) && effStart <= resolvedRefDate && (!effEnd || effStart <= effEnd)) {
+            monthsSet.add(`${sd.getFullYear()}-${sd.getMonth() + 1}`);
+          }
+        } else if (enr.joinedAt) {
+          const jd = parseLocalDateStr(enr.joinedAt);
+          if (!isNaN(jd.getTime())) {
+            const joinedDateStr = toLocalISODate(jd);
+            if (!effEnd || joinedDateStr <= effEnd) {
+              monthsSet.add(`${jd.getFullYear()}-${jd.getMonth() + 1}`);
+            }
+          }
+        }
+        if ((!effStart || effStart <= curMonthLastDay) && (!effEnd || effEnd >= curMonthFirstDay)) {
+          monthsSet.add(`${curYear}-${curMonth}`);
+        }
+        const consumedSessionIds = new Set(consumedAttendance.map((a) => a.sessionId));
+        for (const s of enrSessions) {
+          const sYear = s.year || (s.date ? Number(s.date.split("-")[0]) : 0);
+          const sMonth = s.month || (s.date ? Number(s.date.split("-")[1]) : 0);
+          if (sYear && sMonth) {
+            if (consumedSessionIds.has(s.id) || !hasConfiguredPeriod || s.date && isEnrollmentActiveOnDate(enr, s.date, student)) {
+              monthsSet.add(`${sYear}-${sMonth}`);
+            }
+          }
+        }
+        for (const p of enrPayments) {
+          if (p.targetYear && p.targetMonth) {
+            monthsSet.add(`${p.targetYear}-${p.targetMonth}`);
+          } else if (p.year && p.month) {
+            monthsSet.add(`${p.year}-${p.month}`);
+          }
+        }
+        const reminderMonths = Array.from(monthsSet).filter((mKey) => {
+          const [y, m] = mKey.split("-").map(Number);
+          if (!effStart) return true;
+          const daysInThisMonth = new Date(y, m, 0).getDate();
+          const monthLastDay = `${y}-${String(m).padStart(2, "0")}-${String(daysInThisMonth).padStart(2, "0")}`;
+          return monthLastDay >= effStart;
+        });
+        for (const mKey of reminderMonths) {
+          const [yr, mo] = mKey.split("-").map(Number);
+          const monthSessionIds = new Set(
+            enrSessions.filter((s) => {
+              const sY = s.year || (s.date ? Number(s.date.split("-")[0]) : 0);
+              const sM = s.month || (s.date ? Number(s.date.split("-")[1]) : 0);
+              return sY === yr && sM === mo;
+            }).map((s) => s.id)
+          );
+          const attendedThisMonth = consumedAttendance.filter(
+            (a) => monthSessionIds.has(a.sessionId)
+          ).length;
+          if (isSessionBillingMonth(yr, mo)) {
+            const pricedSessions = consumedAttendance.filter((a) => monthSessionIds.has(a.sessionId)).map((a) => {
+              const sessionDate = enrSessionsMap.get(a.sessionId)?.date;
+              return {
+                date: sessionDate || `${yr}-${String(mo).padStart(2, "0")}-01`,
+                price: sessionPriceOn(enr, sessionDate)
+              };
+            }).sort((x, y) => x.date === y.date ? 0 : x.date < y.date ? -1 : 1);
+            const charge = sessionChargeFromPrices(
+              pricedSessions.map((p) => p.price),
+              baseSessionsLimit
+            );
+            enrDue = addMoney(enrDue, charge.totalRequired);
+          } else {
+            const extraInMonth = Math.max(0, attendedThisMonth - baseSessionsLimit);
+            enrDue = addMoney(
+              enrDue,
+              addMoney(basePrice, multiplyMoney(extraInMonth, legacySessionRate))
+            );
+          }
+        }
+        enrRemaining = Math.max(0, subtractMoney(enrDue, enrPaid));
+      } else if (isHourly) {
+        const effectiveHourlyRate = enr.hourlyRate || enr.customPrice || group?.hourlyRate || group?.defaultPrice || 100;
+        let hourlyGrossCharged = 0;
+        for (const a of consumedAttendance) {
+          const sess = enrSessionsMap.get(a.sessionId);
+          const hrs = a.hours !== void 0 && a.hours !== null ? Number(a.hours) : sess?.hours !== void 0 && sess?.hours !== null ? Number(sess.hours) : 1;
+          const rate = a.hourlyRate || sess?.hourlyRate || effectiveHourlyRate;
+          hourlyGrossCharged = addMoney(hourlyGrossCharged, multiplyMoney(hrs, rate));
+        }
+        enrDue = hourlyGrossCharged;
+        const isPrepaidHourly = enr.billingMode === "prepaid" || enr.billingType === "prepaid" || enr.billingType === "per_session" && enr.billingMode !== "postpaid";
+        if (isPrepaidHourly) {
+          let autoPaidVal = 0;
+          for (const a of consumedAttendance) {
+            if (!isAttendanceMarkedUnpaid(a)) {
+              const sess = enrSessionsMap.get(a.sessionId);
+              const hrs = a.hours !== void 0 && a.hours !== null ? Number(a.hours) : sess?.hours !== void 0 && sess?.hours !== null ? Number(sess.hours) : 1;
+              const rate = a.hourlyRate || sess?.hourlyRate || effectiveHourlyRate;
+              autoPaidVal = addMoney(autoPaidVal, multiplyMoney(hrs, rate));
+            }
+          }
+          enrPaid = addMoney(autoPaidVal, explicitPaid);
+        }
+        enrRemaining = Math.max(0, subtractMoney(enrDue, enrPaid));
+      } else if (isPackage) {
+        const packageSize = Math.max(
+          1,
+          enr.packageSessionsCount || group?.packageSessionsCount || 8
+        );
+        const packagePrice = enr.packagePrice || group?.defaultPrice || enr.customPrice || multiplyMoney(packageSize, 100);
+        const unitRate = packageSize > 0 ? divideMoney(packagePrice, packageSize) : sessionRate;
+        enrDue = roundMoney(multiplyMoney(attendedUnits, unitRate), 2);
+        enrPaid = explicitPaid;
+        enrRemaining = Math.max(0, subtractMoney(enrDue, enrPaid));
+        const purchasedSessions = sumSessionsCoveredByPayments(enrPayments, unitRate);
+        if (purchasedSessions > 0) {
+          const remPaidSessions = Math.max(
+            0,
+            roundMoney(purchasedSessions - attendedUnits, 2)
+          );
+          recordCandidateLowSession(remPaidSessions);
+        } else if (attendedUnits > 0) {
+          const completedCycles = Math.floor(attendedUnits / packageSize);
+          const cycleAttended = roundMoney(
+            attendedUnits - completedCycles * packageSize,
+            2
+          );
+          const remInCycle = cycleAttended > 0 ? roundMoney(packageSize - cycleAttended, 2) : 0;
+          recordCandidateLowSession(remInCycle);
+        } else if (typeof enr.sessionCredit === "number" && enr.sessionCredit > 0) {
+          recordCandidateLowSession(enr.sessionCredit);
+        }
+      } else if (isPostpaid) {
+        enrDue = roundMoney(multiplyMoney(attendedUnits, sessionRate), 2);
+        enrPaid = explicitPaid;
+        enrRemaining = Math.max(0, subtractMoney(enrDue, enrPaid));
+        const purchasedSessions = sumSessionsCoveredByPayments(enrPayments, sessionRate);
+        if (purchasedSessions > 0 && (hasExplicitSessionPackIntent(enrPayments) || purchasedSessions > attendedUnits)) {
+          const remPaidSessions = Math.max(
+            0,
+            roundMoney(purchasedSessions - attendedUnits, 2)
+          );
+          recordCandidateLowSession(remPaidSessions);
+        } else if (typeof enr.sessionCredit === "number" && enr.sessionCredit > 0) {
+          recordCandidateLowSession(enr.sessionCredit);
+        }
+      } else {
+        const hasSessionPackPayments = hasExplicitSessionPackIntent(enrPayments);
+        const purchasedFromPayments = sumSessionsCoveredByPayments(
+          enrPayments,
+          sessionRate
+        );
+        const unpaidAttendance = consumedAttendance.filter(
+          (a) => isAttendanceMarkedUnpaid(a)
+        );
+        const autoPaidAttendance = consumedAttendance.filter(
+          (a) => !isAttendanceMarkedUnpaid(a)
+        );
+        const unpaidVal = unpaidAttendance.reduce((sum, a) => {
+          const sess = enrSessionsMap.get(a.sessionId);
+          const units = getConsumedUnitsForAttendance(a, sess);
+          return addMoney(sum, a.sessionPriceSnapshot || multiplyMoney(units, sessionRate));
+        }, 0);
+        const autoPaidVal = autoPaidAttendance.reduce((sum, a) => {
+          const sess = enrSessionsMap.get(a.sessionId);
+          const units = getConsumedUnitsForAttendance(a, sess);
+          return addMoney(sum, a.sessionPriceSnapshot || multiplyMoney(units, sessionRate));
+        }, 0);
+        if (hasSessionPackPayments && unpaidAttendance.length === 0) {
+          const sessionPackDue = roundMoney(multiplyMoney(attendedUnits, sessionRate), 2);
+          enrDue = sessionPackDue;
+          enrPaid = explicitPaid;
+          enrRemaining = Math.max(0, subtractMoney(enrDue, enrPaid));
+          const remPaidSessions = Math.max(
+            0,
+            roundMoney(purchasedFromPayments - attendedUnits, 2)
+          );
+          recordCandidateLowSession(remPaidSessions);
+        } else {
+          enrDue = addMoney(autoPaidVal, unpaidVal);
+          enrPaid = addMoney(autoPaidVal, explicitPaid);
+          enrRemaining = Math.max(0, subtractMoney(enrDue, enrPaid));
+          if (purchasedFromPayments > 0) {
+            const remPaidSessions = Math.max(
+              0,
+              roundMoney(purchasedFromPayments - attendedUnits, 2)
+            );
+            recordCandidateLowSession(remPaidSessions);
+          } else if (typeof enr.sessionCredit === "number" && enr.sessionCredit > 0) {
+            recordCandidateLowSession(enr.sessionCredit);
+          }
+        }
+      }
+      grandDue = addMoney(grandDue, enrDue);
+      grandPaid = addMoney(grandPaid, enrPaid);
+      grossRemaining = addMoney(grossRemaining, enrRemaining);
+    }
+    if (unassignedPayments.length > 0) {
+      const unassignedAmount = roundMoney(
+        unassignedPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0),
+        2
+      );
+      grandPaid = addMoney(grandPaid, unassignedAmount);
+      grossRemaining = Math.max(0, subtractMoney(grossRemaining, unassignedAmount));
+      if (hasExplicitSessionPackIntent(unassignedPayments)) {
+        const fallbackUnitPrice = stEnrollments[0] ? resolveEffectiveUnitPrice(
+          stEnrollments[0],
+          stEnrollments[0].groupId ? groupsById.get(stEnrollments[0].groupId) : void 0
+        ) : 100;
+        const unassignedPurchased = sumSessionsCoveredByPayments(
+          unassignedPayments,
+          fallbackUnitPrice
+        );
+        if (stEnrollments.length === 0 && unassignedPurchased > 0) {
+          const directConsumedUnits = roundMoney(
+            stAttendance.filter(
+              (a) => activeSessionsById.has(a.sessionId) && isAttendanceCharged(a)
+            ).reduce(
+              (sum, a) => sum + getConsumedUnitsForAttendance(a, activeSessionsById.get(a.sessionId)),
+              0
+            ),
+            2
+          );
+          const remDirect = Math.max(
+            0,
+            roundMoney(unassignedPurchased - directConsumedUnits, 2)
+          );
+          recordCandidateLowSession(remDirect);
+          const directDue = roundMoney(
+            multiplyMoney(directConsumedUnits, fallbackUnitPrice),
+            2
+          );
+          grandDue = addMoney(grandDue, directDue);
+          grossRemaining = Math.max(0, subtractMoney(directDue, unassignedAmount));
+        } else if (unassignedPurchased > 0) {
+          recordCandidateLowSession(unassignedPurchased);
+        }
+      }
+    }
+    const netBalance = roundMoney(subtractMoney(grandPaid, grandDue), 2);
+    const outstandingAmount = roundMoney(
+      Math.max(grossRemaining, netBalance < 0 ? Math.abs(netBalance) : 0),
+      2
+    );
+    const isArchived = student.status === "archived";
+    const hasOutstandingPayment = !isArchived && outstandingAmount > 0;
+    const hasLowSessionBalance = !isArchived && lowestSessionRemaining !== null;
+    let alertKind = "none";
+    if (hasOutstandingPayment && hasLowSessionBalance) {
+      alertKind = "both";
+    } else if (hasOutstandingPayment) {
+      alertKind = "outstanding_payment";
+    } else if (hasLowSessionBalance) {
+      alertKind = "low_session_balance";
+    }
+    result.set(student.id, {
+      studentId: student.id,
+      alertKind,
+      hasOutstandingPayment,
+      hasLowSessionBalance,
+      outstandingAmount,
+      lowSessionRemaining: hasLowSessionBalance ? lowestSessionRemaining : null,
+      netBalance
+    });
+  }
+  return result;
+}
+
+// cloudflare/src/assistant/billing/index.ts
+function parseRow(row) {
+  let extra = {};
+  if (row && row.data_json) {
+    try {
+      extra = JSON.parse(row.data_json);
+    } catch {
+      extra = {};
+    }
+  }
+  return { ...extra, id: row.id ?? extra.id, name: row.name ?? extra.name };
+}
+async function loadDataset(env, teacherId) {
+  const run = async (sql) => {
+    const res = await env.DB.prepare(sql).bind(teacherId).all();
+    return res.results || [];
+  };
+  const [students, groups, enrollments, sessions, attendance, payments] = await Promise.all([
+    run(`SELECT id, name, data_json FROM students WHERE teacher_id = ? AND deleted = 0`),
+    run(`SELECT id, name, data_json FROM groups WHERE teacher_id = ? AND deleted = 0`),
+    run(`SELECT id, student_id, group_id, data_json FROM enrollments WHERE teacher_id = ? AND deleted = 0`),
+    run(`SELECT id, data_json FROM sessions WHERE teacher_id = ? AND deleted = 0`),
+    run(`SELECT id, session_id, student_id, data_json FROM attendance WHERE teacher_id = ? AND deleted = 0`),
+    run(`SELECT id, student_id, data_json FROM payments WHERE teacher_id = ? AND deleted = 0`)
+  ]);
+  return {
+    students: students.map((r) => parseRow(r)),
+    groups: groups.map((r) => parseRow(r)),
+    enrollments: enrollments.map((r) => parseRow(r)),
+    sessions: sessions.map((r) => parseRow(r)),
+    attendance: attendance.map((r) => parseRow(r)),
+    payments: payments.map((r) => parseRow(r))
+  };
+}
+function hasConfiguredPrice(enr, group) {
+  const own = Number(enr.customPrice || 0);
+  const grp = Number(group?.defaultPrice || 0);
+  return own > 0 || grp > 0;
+}
+async function computeStudentMoney(env, teacherId, todayIso) {
+  const ds = await loadDataset(env, teacherId);
+  const alerts = evaluateStudentPaymentAlerts({
+    students: ds.students,
+    groups: ds.groups,
+    enrollments: ds.enrollments,
+    sessions: ds.sessions,
+    allAttendance: ds.attendance,
+    payments: ds.payments,
+    referenceDateStr: todayIso
+  });
+  const groupsById = /* @__PURE__ */ new Map();
+  for (const g of ds.groups) groupsById.set(g.id, g);
+  const out = [];
+  for (const student of ds.students) {
+    const info = alerts.get(student.id);
+    if (!info) continue;
+    const activeEnrollments = ds.enrollments.filter(
+      (e) => e.studentId === student.id && e.status !== "stopped"
+    );
+    const assumedPrice = activeEnrollments.some(
+      (e) => !hasConfiguredPrice(e, e.groupId ? groupsById.get(e.groupId) : void 0)
+    );
+    out.push({
+      studentId: student.id,
+      name: String(student.name || ""),
+      outstanding: Math.round((info.outstandingAmount || 0) * 100) / 100,
+      hasOutstanding: Boolean(info.hasOutstandingPayment),
+      netBalance: Math.round((info.netBalance || 0) * 100) / 100,
+      sessionBalance: typeof info.lowSessionRemaining === "number" ? Math.round(info.lowSessionRemaining * 100) / 100 : null,
+      assumedPrice
+    });
+  }
+  return out;
+}
+async function moneyOverview(env, teacherId, todayIso, period) {
+  const all = await computeStudentMoney(env, teacherId, todayIso);
+  const owing = all.filter((s) => s.hasOutstanding && s.outstanding > 0).sort((a, b) => b.outstanding - a.outstanding);
+  const total = owing.reduce((sum, s) => sum + s.outstanding, 0);
+  let unpaidInPeriod = null;
+  if (period) {
+    const paidRows = (await env.DB.prepare(
+      `SELECT DISTINCT student_id FROM payments
+        WHERE teacher_id = ? AND deleted = 0 AND year = ? AND month = ?`
+    ).bind(teacherId, period.year, period.month).all()).results || [];
+    const paidIds = new Set(paidRows.map((r) => String(r.student_id)));
+    unpaidInPeriod = all.filter((s) => !paidIds.has(s.studentId)).map((s) => ({ name: s.name, studentId: s.studentId, amount: s.outstanding })).sort((a, b) => b.amount - a.amount);
+  }
+  return {
+    period: period ? `${period.year}-${String(period.month).padStart(2, "0")}` : null,
+    unpaidInPeriod: unpaidInPeriod ? unpaidInPeriod.slice(0, 25) : null,
+    unpaidInPeriodCount: unpaidInPeriod ? unpaidInPeriod.length : null,
+    totalOutstanding: Math.round(total * 100) / 100,
+    owingCount: owing.length,
+    owing: owing.map((s) => ({ name: s.name, studentId: s.studentId, amount: s.outstanding })),
+    studentsChecked: all.length,
+    studentsWithNoDue: all.length - owing.length,
+    assumedPrices: owing.filter((s) => s.assumedPrice).map((s) => s.name)
+  };
+}
+async function studentBalance(env, teacherId, todayIso, studentId, studentName) {
+  const all = await computeStudentMoney(env, teacherId, todayIso);
+  const mine = all.find((s) => s.studentId === studentId);
+  const ds = await loadDataset(env, teacherId);
+  const groupsById = /* @__PURE__ */ new Map();
+  for (const g of ds.groups) groupsById.set(g.id, g);
+  const enrollments = ds.enrollments.filter((e) => e.studentId === studentId && e.status !== "stopped").map((e) => ({
+    mode: String(e.billingMode || e.billingType || "monthly"),
+    service: String(e.serviceType || "group"),
+    price: Number(e.customPrice || (e.groupId ? groupsById.get(e.groupId)?.defaultPrice : 0) || 0),
+    priceConfigured: hasConfiguredPrice(e, e.groupId ? groupsById.get(e.groupId) : void 0)
+  }));
+  const payments = ds.payments.filter((p) => p.studentId === studentId).sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 5).map((p) => ({ amount: Number(p.amount || 0), date: String(p.date || ""), type: String(p.paymentType || "") }));
+  return {
+    student: { id: studentId, name: studentName },
+    outstanding: mine?.outstanding ?? 0,
+    hasOutstanding: Boolean(mine?.hasOutstanding),
+    netBalance: mine?.netBalance ?? 0,
+    sessionBalance: mine?.sessionBalance ?? null,
+    assumedPrice: Boolean(mine?.assumedPrice),
+    enrollments,
+    recentPayments: payments
+  };
+}
+
+// cloudflare/src/assistant/names.ts
+var ARABIC_LETTERS = {
+  "\u0627": "a",
+  "\u0623": "a",
+  "\u0625": "a",
+  "\u0622": "a",
+  "\u0671": "a",
+  "\u0628": "b",
+  "\u062A": "t",
+  "\u062B": "th",
+  "\u062C": "j",
+  "\u062D": "h",
+  "\u062E": "kh",
+  "\u062F": "d",
+  "\u0630": "z",
+  "\u0631": "r",
+  "\u0632": "z",
+  "\u0633": "s",
+  "\u0634": "sh",
+  "\u0635": "s",
+  "\u0636": "d",
+  "\u0637": "t",
+  "\u0638": "z",
+  "\u0639": "",
+  "\u063A": "gh",
+  "\u0641": "f",
+  "\u0642": "k",
+  "\u0643": "k",
+  "\u0644": "l",
+  "\u0645": "m",
+  "\u0646": "n",
+  "\u0647": "h",
+  "\u0629": "h",
+  "\u0648": "w",
+  "\u064A": "y",
+  "\u0649": "a",
+  "\u0626": "y",
+  "\u0624": "w",
+  "\u0621": "",
+  "\u067E": "b",
+  "\u0686": "j",
+  "\u06A4": "f",
+  "\u0698": "zh"
+};
+var ARABIC_MARKS = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+function normalizeArabic(text) {
+  return String(text || "").replace(ARABIC_MARKS, "").replace(/[أإآٱ]/g, "\u0627").replace(/ة/g, "\u0647").replace(/ى/g, "\u064A").replace(/ؤ/g, "\u0648").replace(/ئ/g, "\u064A").trim();
+}
+function latinize(text) {
+  const normalized = normalizeArabic(text);
+  let out = "";
+  for (const ch of normalized) {
+    if (ARABIC_LETTERS[ch] !== void 0) out += ARABIC_LETTERS[ch];
+    else out += ch;
+  }
+  return out;
+}
+function fold(latin) {
+  return latin.toLowerCase().replace(/sh/g, "S").replace(/ch/g, "C").replace(/kh/g, "K").replace(/th/g, "T").replace(/dh/g, "D").replace(/gh/g, "G").replace(/ph/g, "F").replace(/[gj]/g, "J").replace(/[^a-zSCKTDGFJ]/g, "");
+}
+function skeleton(text) {
+  const folded = fold(latinize(text));
+  const noVowels = folded.replace(/[aeiouy]/g, "");
+  const base = noVowels.length ? noVowels : folded;
+  return base.replace(/(.)\1+/g, "$1");
+}
+function variants(text) {
+  const sk = skeleton(text);
+  const out = /* @__PURE__ */ new Set([sk, fold(latinize(text)).replace(/(.)\1+/g, "$1")]);
+  if (sk.endsWith("h") && sk.length > 1) out.add(sk.slice(0, -1));
+  if (sk.startsWith("a")) out.add(sk.slice(1));
+  return Array.from(out).filter(Boolean);
+}
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = new Array(b.length + 1);
+  for (let j = 0; j <= b.length; j += 1) prev[j] = j;
+  for (let i = 1; i <= a.length; i += 1) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function similarity(a, b) {
+  if (!a && !b) return 1;
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  return Math.max(0, 1 - levenshtein(a, b) / Math.max(a.length, b.length));
+}
+function tokens(text) {
+  const raw = normalizeArabic(text).split(/[\s/\-_.،,]+/).map((t) => t.trim()).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const t = raw[i];
+    if (/^(عبد|ابو|أبو|abd|abu|abdul|abdel)$/i.test(t) && i + 1 < raw.length) {
+      out.push(t + raw[i + 1]);
+      i += 1;
+      continue;
+    }
+    out.push(t);
+  }
+  return out;
+}
+function tokenScore(queryToken, candidateToken) {
+  let bestSkeleton = 0;
+  for (const q of variants(queryToken)) {
+    for (const c of variants(candidateToken)) {
+      const s = similarity(q, c);
+      if (s > bestSkeleton) bestSkeleton = s;
+    }
+  }
+  const foldedSim = similarity(fold(latinize(queryToken)), fold(latinize(candidateToken)));
+  return bestSkeleton * 0.65 + foldedSim * 0.35;
+}
+function scoreName(query, candidate) {
+  const qTokens = tokens(query);
+  const cTokens = tokens(candidate);
+  if (!qTokens.length || !cTokens.length) return 0;
+  const first = tokenScore(qTokens[0], cTokens[0]);
+  const firstAnywhere = Math.max(first, ...cTokens.slice(1).map((c) => tokenScore(qTokens[0], c)));
+  const givenScore = Math.max(first, firstAnywhere * 0.92);
+  if (givenScore < 0.68) return 0;
+  if (qTokens.length === 1) {
+    const coverage2 = 1 / cTokens.length;
+    return Math.min(1, givenScore * 0.9 + coverage2 * 0.1);
+  }
+  let restSum = 0;
+  let restMatched = 0;
+  for (const q of qTokens.slice(1)) {
+    let best = 0;
+    for (const c of cTokens.slice(1).length ? cTokens.slice(1) : cTokens) {
+      const s = tokenScore(q, c);
+      if (s > best) best = s;
+    }
+    if (best >= 0.6) {
+      restSum += best;
+      restMatched += 1;
+    }
+  }
+  const restQuality = restMatched ? restSum / restMatched : 0;
+  const coverage = (1 + restMatched) / Math.max(qTokens.length, cTokens.length);
+  const score = Math.min(1, givenScore * 0.55 + restQuality * 0.25 + coverage * 0.2);
+  if (!restMatched) return Math.min(score, 0.6);
+  return score;
+}
+function lastTokenScore(query, candidate) {
+  const q = tokens(query);
+  const c = tokens(candidate);
+  if (q.length < 2 || !c.length) return 0;
+  return tokenScore(q[q.length - 1], c[c.length - 1]);
+}
+function rankByName(query, items) {
+  return items.map((item) => ({ item, name: String(item.name || ""), score: scoreName(query, String(item.name || "")) })).filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
+}
+function bestMatches(query, items, minScore = 0.55, gap = 0.08) {
+  const ranked = rankByName(query, items).filter((r) => r.score >= minScore);
+  if (!ranked.length) return [];
+  const top = ranked[0].score;
+  return ranked.filter((r) => r.score >= top - gap);
 }
 
 // cloudflare/src/assistant/tools.ts
@@ -4463,13 +5433,15 @@ var TOOL_SPECS = [
   { name: "list_students", description: "\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0637\u0644\u0627\u0628", args: { search: "\u0646\u0635 \u0644\u0644\u0628\u062D\u062B \u0641\u064A \u0627\u0644\u0627\u0633\u0645 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)", status: "active|archived (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" } },
   { name: "get_student", description: "\u062A\u0641\u0627\u0635\u064A\u0644 \u0637\u0627\u0644\u0628 \u0648\u0627\u062D\u062F", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641 \u0623\u0648 \u062C\u0632\u0621 \u0645\u0646 \u0627\u0644\u0627\u0633\u0645" } },
   { name: "list_groups", description: "\u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0627\u062A \u0648\u0645\u0648\u0627\u0639\u064A\u062F\u0647\u0627 \u0627\u0644\u0623\u0633\u0628\u0648\u0639\u064A\u0629", args: {} },
-  { name: "day_schedule", description: "\u062D\u0635\u0635 \u064A\u0648\u0645 \u0645\u0639\u064A\u0646", args: { date: "YYYY-MM-DD" } },
-  { name: "weekday_schedule", description: "\u0645\u064A\u0646 \u0639\u0646\u062F\u0647 \u062D\u0635\u0635 \u064A\u0648\u0645 \u0641\u064A \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0648\u0645\u064A\u0646 \u0641\u0627\u0636\u064A (\u0645\u0646 \u0623\u064A\u0627\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u0627\u0644\u0645\u0633\u062C\u0644\u0629)", args: { weekday: "0-6 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u064A\u0648\u0645" } },
-  { name: "find_free_slot", description: "\u0641\u0627\u0636\u064A \u0625\u064A\u0647 \u0641\u064A \u064A\u0648\u0645 \u0645\u0639\u064A\u0646 \u0645\u0646 \u0645\u0648\u0627\u0639\u064A\u062F \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0627\u062A", args: { weekday: "0-6 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u064A\u0648\u0645" } },
-  { name: "student_finance", description: "\u0645\u062F\u0641\u0648\u0639\u0627\u062A \u0648\u0631\u0635\u064A\u062F \u0637\u0627\u0644\u0628", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641" } },
+  { name: "day_schedule", description: "\u062D\u0635\u0635 \u064A\u0648\u0645 \u0645\u0639\u064A\u0646 (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637) \u2014 \u0644\u0644\u0633\u0624\u0627\u0644 \u0639\u0646 \u062D\u0635\u0635 \u064A\u0648\u0645 \u0623\u0648 \u062A\u0627\u0631\u064A\u062E", args: { date: "YYYY-MM-DD" } },
+  { name: "weekday_schedule", description: '\u0645\u064A\u0646 \u0639\u0646\u062F\u0647 \u062D\u0635\u0635 \u0641\u064A \u064A\u0648\u0645 \u0645\u0646 \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0648\u0645\u064A\u0646 \u0641\u0627\u0636\u064A (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637) \u2014 \u0644\u0644\u0633\u0624\u0627\u0644 \u0632\u064A "\u0645\u064A\u0646 \u0639\u0646\u062F\u0647 \u062D\u0635\u0635 \u0628\u0643\u0631\u0629"', args: { weekday: "0-6 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u064A\u0648\u0645" } },
+  { name: "find_free_slot", description: "\u0641\u0627\u0636\u064A \u0625\u064A\u0647 \u0641\u064A \u064A\u0648\u0645 \u0645\u0639\u064A\u0646 \u0645\u0646 \u0645\u0648\u0627\u0639\u064A\u062F \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0627\u062A (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637)", args: { weekday: "0-6 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u064A\u0648\u0645" } },
+  { name: "money_overview", description: "\u0645\u064A\u0646 \u0639\u0644\u064A\u0647 \u0641\u0644\u0648\u0633 \u0645\u062A\u0623\u062E\u0631\u0629 \u0648\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u062A\u0623\u062E\u0631\u0627\u062A (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637)", args: { month: "YYYY-MM \u0627\u062E\u062A\u064A\u0627\u0631\u064A: \u0645\u064A\u0646 \u0645\u062F\u0641\u0639\u0634 \u0627\u0644\u0634\u0647\u0631 \u062F\u0647" } },
+  { name: "student_balance", description: "\u0631\u0635\u064A\u062F \u0637\u0627\u0644\u0628: \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0639\u0644\u064A\u0647 \u0648\u0622\u062E\u0631 \u0645\u062F\u0641\u0648\u0639\u0627\u062A\u0647 (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637)", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641 \u0623\u0648 \u062C\u0632\u0621 \u0645\u0646 \u0627\u0644\u0627\u0633\u0645" } },
   { name: "grades", description: "\u062F\u0631\u062C\u0627\u062A \u0648\u0648\u0627\u062C\u0628\u0627\u062A \u0648\u0633\u0644\u0648\u0643 \u0637\u0627\u0644\u0628", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641" } },
-  { name: "propose_sessions", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0629 \u0623\u0648 \u062D\u0635\u0635", args: { groupId: "\u0627\u0644\u0645\u0639\u0631\u0641", date: "YYYY-MM-DD", startTime: "HH:MM", weeks: "\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0627\u0628\u064A\u0639 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" } },
-  { name: "propose_attendance", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0636\u0648\u0631 \u0644\u062D\u0635\u0629", args: { sessionId: "\u0627\u0644\u0645\u0639\u0631\u0641", present: "\u0645\u0635\u0641\u0648\u0641\u0629 \u0645\u0639\u0631\u0641\u0627\u062A \u0627\u0644\u0637\u0644\u0627\u0628 \u0627\u0644\u062D\u0627\u0636\u0631\u064A\u0646", absent: "\u0645\u0635\u0641\u0648\u0641\u0629 \u0627\u0644\u063A\u0627\u0626\u0628\u064A\u0646" } }
+  { name: "propose_sessions", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0635 \u2014 \u0644\u0645\u0627 \u0627\u0644\u0645\u0639\u0644\u0645 \u064A\u0637\u0644\u0628 \u062A\u0633\u062C\u064A\u0644 \u0623\u0648 \u0625\u0636\u0627\u0641\u0629 \u062D\u0635\u0629 \u0635\u0631\u0627\u062D\u0629\u064B \u0628\u0633\u060C \u0645\u0634 \u0644\u0644\u0633\u0624\u0627\u0644 \u0639\u0646 \u0627\u0644\u062D\u0635\u0635", args: { groupId: "\u0627\u0644\u0645\u0639\u0631\u0641", date: "YYYY-MM-DD", startTime: "HH:MM", weeks: "\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0627\u0628\u064A\u0639 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" } },
+  { name: "propose_private_session", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0629 \u0644\u0637\u0627\u0644\u0628 (\u062D\u0635\u0629 \u0641\u0631\u062F\u064A\u0629) \u2014 \u0644\u0645\u0627 \u0627\u0644\u0645\u0639\u0644\u0645 \u064A\u0637\u0644\u0628 \u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0629 \u0635\u0631\u0627\u062D\u0629\u064B", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641 \u0623\u0648 \u0627\u0644\u0627\u0633\u0645", date: "YYYY-MM-DD", startTime: "HH:MM" } },
+  { name: "propose_attendance", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0636\u0648\u0631 \u2014 \u0644\u0645\u0627 \u0627\u0644\u0645\u0639\u0644\u0645 \u064A\u0637\u0644\u0628 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062D\u0636\u0648\u0631 \u0635\u0631\u0627\u062D\u0629\u064B \u0628\u0633", args: { sessionId: "\u0627\u0644\u0645\u0639\u0631\u0641", present: "\u0645\u0635\u0641\u0648\u0641\u0629 \u0645\u0639\u0631\u0641\u0627\u062A \u0627\u0644\u0637\u0644\u0627\u0628 \u0627\u0644\u062D\u0627\u0636\u0631\u064A\u0646", absent: "\u0645\u0635\u0641\u0648\u0641\u0629 \u0627\u0644\u063A\u0627\u0626\u0628\u064A\u0646" } }
 ];
 function toolListForPrompt() {
   return TOOL_SPECS.map((t) => `- ${t.name}: ${t.description}${Object.keys(t.args).length ? ` (${Object.entries(t.args).map(([k, v]) => `${k}: ${v}`).join(", ")})` : ""}`).join("\n");
@@ -4489,7 +5461,17 @@ async function resolveStudent(ctx, raw) {
   const byId = await rows(ctx, `SELECT id, name, status, grade_level, phone, parent_phone, data_json FROM students WHERE teacher_id = ? AND id = ? AND deleted = 0`, [ctx.teacherId, value]);
   if (byId.length) return byId[0];
   const byName = await rows(ctx, `SELECT id, name, status, grade_level, phone, parent_phone, data_json FROM students WHERE teacher_id = ? AND deleted = 0 AND name LIKE ? ORDER BY name LIMIT 5`, [ctx.teacherId, `%${value}%`]);
-  return byName.length === 1 ? byName[0] : byName.length ? { ambiguous: byName.map((s) => ({ id: s.id, name: s.name })) } : null;
+  if (byName.length === 1) return byName[0];
+  if (byName.length > 1) return { ambiguous: byName.map((s) => ({ id: s.id, name: s.name })) };
+  const all = await rows(ctx, `SELECT id, name, status, grade_level, phone, parent_phone, data_json FROM students WHERE teacher_id = ? AND deleted = 0 AND status = 'active' ORDER BY name`, [ctx.teacherId]);
+  const matches = bestMatches(value, all);
+  if (matches.length === 1) return matches[0].item;
+  if (matches.length > 1) {
+    const withFamily = matches.map((m) => ({ m, family: lastTokenScore(value, m.name) })).sort((a, b) => b.family - a.family);
+    if (withFamily[0].family >= 0.6 && withFamily[1].family < withFamily[0].family - 0.15) return withFamily[0].m.item;
+    return { ambiguous: matches.slice(0, 8).map((m) => ({ id: m.item.id, name: m.name })) };
+  }
+  return null;
 }
 var DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 var DAY_ALIASES = {
@@ -4557,7 +5539,7 @@ async function runTool(ctx, name, args) {
       case "list_students": {
         const search = String(args?.search || "").trim();
         const status = String(args?.status || "").trim();
-        const data = await rows(
+        let data = await rows(
           ctx,
           `SELECT id, name, status, grade_level, phone, parent_phone
              FROM students
@@ -4567,6 +5549,15 @@ async function runTool(ctx, name, args) {
             ORDER BY name LIMIT 80`,
           [ctx.teacherId, ...status ? [status] : [], ...search ? [`%${search}%`] : []]
         );
+        if (search && !data.length) {
+          const all = await rows(
+            ctx,
+            `SELECT id, name, status, grade_level, phone, parent_phone FROM students
+              WHERE teacher_id = ? AND deleted = 0 ${status ? "AND status = ?" : ""} ORDER BY name LIMIT 200`,
+            [ctx.teacherId, ...status ? [status] : []]
+          );
+          data = bestMatches(search, all, 0.55, 0.12).slice(0, 12).map((m) => m.item);
+        }
         return { data: { count: data.length, students: data } };
       }
       case "get_student": {
@@ -4718,32 +5709,25 @@ async function runTool(ctx, name, args) {
         }
         return { data: { weekday: AR_DAYS[wanted], date, freeSlots } };
       }
-      case "student_finance": {
+      case "money_overview": {
+        const raw = String(args?.month || "").trim();
+        let period;
+        const m = /^(\d{4})-(\d{1,2})$/.exec(raw);
+        if (m) period = { year: Number(m[1]), month: Number(m[2]) };
+        const data = await moneyOverview(ctx.env, ctx.teacherId, ctx.today, period);
+        return { data };
+      }
+      case "student_balance": {
         const student = await resolveStudent(ctx, args?.studentId || args?.name);
-        if (!student || student.ambiguous) return { error: "\u062D\u062F\u062F \u0627\u0644\u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0638\u0628\u0637" };
-        const paid = await rows(
-          ctx,
-          `SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count FROM payments
-            WHERE teacher_id = ? AND student_id = ? AND deleted = 0`,
-          [ctx.teacherId, student.id]
-        );
-        const credits = await rows(
-          ctx,
-          `SELECT id, type, sessions_delta, date FROM credit_logs
-            WHERE teacher_id = ? AND student_id = ? AND deleted = 0 ORDER BY date DESC LIMIT 10`,
-          [ctx.teacherId, student.id]
-        );
-        const invoices = await rows(
-          ctx,
-          `SELECT id, month, year, status, amount_due, amount_paid FROM monthly_invoices
-            WHERE teacher_id = ? AND student_id = ? AND deleted = 0 ORDER BY year DESC, month DESC LIMIT 6`,
-          [ctx.teacherId, student.id]
-        );
-        return { data: { student: { id: student.id, name: student.name }, paid: paid[0], credits, invoices } };
+        if (!student) return { error: "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
+        const data = await studentBalance(ctx.env, ctx.teacherId, ctx.today, student.id, student.name);
+        return { data };
       }
       case "grades": {
         const student = await resolveStudent(ctx, args?.studentId || args?.name);
-        if (!student || student.ambiguous) return { error: "\u062D\u062F\u062F \u0627\u0644\u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0638\u0628\u0637" };
+        if (!student) return { error: "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
         const assignments = await rows(
           ctx,
           `SELECT a.id, a.test_id, a.status, a.assigned_at, t.title
@@ -4816,6 +5800,57 @@ async function runTool(ctx, name, args) {
         const summaryAr = weeks === 1 ? `\u0623\u0633\u062C\u0644 \u062D\u0635\u0629 "${group.name}" \u064A\u0648\u0645 ${date} \u0627\u0644\u0633\u0627\u0639\u0629 ${startTime}\u061F` : `\u0623\u0633\u062C\u0644 ${weeks} \u062D\u0635\u0635 \u0644\u0640"${group.name}" \u0628\u062F\u0627\u064A\u0629 \u0645\u0646 ${date} \u0627\u0644\u0633\u0627\u0639\u0629 ${startTime} \u0643\u0644 \u0623\u0633\u0628\u0648\u0639\u061F`;
         return { proposal: { tool: "propose_sessions", summaryAr, ops } };
       }
+      case "propose_private_session": {
+        const student = await resolveStudent(ctx, args?.studentId || args?.name);
+        if (!student) return { error: "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
+        const date = String(args?.date || ctx.today);
+        const startTime = String(args?.startTime || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "\u0627\u0644\u062A\u0627\u0631\u064A\u062E \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 YYYY-MM-DD" };
+        if (!/^\d{2}:\d{2}$/.test(startTime)) return { error: "\u0627\u0644\u0648\u0642\u062A \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 HH:MM" };
+        const existing = await rows(
+          ctx,
+          `SELECT id FROM sessions WHERE teacher_id = ? AND student_id = ? AND date = ? AND start_time = ? AND deleted = 0`,
+          [ctx.teacherId, student.id, date, startTime]
+        );
+        if (existing.length) return { error: "\u0641\u064A\u0647 \u062D\u0635\u0629 \u0644\u0644\u0637\u0627\u0644\u0628 \u062F\u0647 \u0628\u0627\u0644\u0641\u0639\u0644 \u0641\u064A \u0646\u0641\u0633 \u0627\u0644\u064A\u0648\u0645 \u0648\u0627\u0644\u0648\u0642\u062A" };
+        const enr = await rows(
+          ctx,
+          `SELECT id FROM enrollments WHERE teacher_id = ? AND student_id = ? AND deleted = 0 AND status != 'stopped' ORDER BY created_at LIMIT 1`,
+          [ctx.teacherId, student.id]
+        );
+        const id = newId("sess");
+        const ops = [
+          {
+            opId: newId("op"),
+            entityType: "session",
+            entityId: id,
+            opType: "upsert",
+            payload: {
+              id,
+              groupId: "",
+              enrollmentId: enr[0]?.id || "",
+              studentId: student.id,
+              title: student.name,
+              date,
+              dayName: AR_DAYS[(/* @__PURE__ */ new Date(`${date}T12:00:00Z`)).getUTCDay()],
+              month: Number(date.slice(5, 7)),
+              year: Number(date.slice(0, 4)),
+              startTime,
+              status: "scheduled",
+              createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+              updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+            }
+          }
+        ];
+        return {
+          proposal: {
+            tool: "propose_private_session",
+            summaryAr: `\u0623\u0633\u062C\u0644 \u062D\u0635\u0629 \u0644\u0640"${student.name}" \u064A\u0648\u0645 ${date} \u0627\u0644\u0633\u0627\u0639\u0629 ${startTime}\u061F`,
+            ops
+          }
+        };
+      }
       case "propose_attendance": {
         const sessionId = String(args?.sessionId || "").trim();
         if (!sessionId) return { error: "\u062D\u062F\u062F \u0627\u0644\u062D\u0635\u0629" };
@@ -4879,6 +5914,13 @@ async function applyProposal(env, teacherId, ops) {
 
 // cloudflare/src/assistant/agent.ts
 var AR_DAYS2 = ["\u0627\u0644\u0623\u062D\u062F", "\u0627\u0644\u0627\u062B\u0646\u064A\u0646", "\u0627\u0644\u062B\u0644\u0627\u062B\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062E\u0645\u064A\u0633", "\u0627\u0644\u062C\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062A"];
+var WRITE_VERB = /(?:^|\s)[وف]?(?:ال|لل)?(?:[أتاين]?سجل|تسجيل|ضيف|[أت]?ضف|احجز|[أا]?حجز|عدل|عدّل|تعديل|[أا]?لغي|إلغاء|الغاء|احذف|[أا]?مسح|حذف|تأكيد|[أا]?كد|غيّر|غير)(?=\s|$|[.,!؟?:؛])/;
+function normalizeArabic2(text) {
+  return String(text || "").replace(/[\u064B-\u0652]/g, "").trim();
+}
+function hasWriteIntent(text) {
+  return WRITE_VERB.test(normalizeArabic2(text));
+}
 function cairoToday() {
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" });
   const parts = fmt.formatToParts(/* @__PURE__ */ new Date());
@@ -5006,6 +6048,25 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
     lastText = output.text;
     const call = output.toolCall;
     if (!call) break;
+    if (/حضور|غياب/.test(normalizeArabic2(userText)) && call.tool === "propose_private_session") {
+      messages.push({ role: "assistant", content: output.text || JSON.stringify({ tool: call.tool, args: call.args }) });
+      messages.push({
+        role: "user",
+        content: 'TOOL_RESULT system {"note":"\u0627\u0644\u0645\u0639\u0644\u0645 \u0637\u0644\u0628 \u062A\u0633\u062C\u064A\u0644 \u062D\u0636\u0648\u0631\u060C \u0645\u0634 \u062D\u0635\u0629 \u062C\u062F\u064A\u062F\u0629. \u0627\u0633\u062A\u062E\u062F\u0645 propose_attendance \u0644\u0648 \u0639\u0646\u062F\u0647 sessionId\u060C \u0648\u0625\u0644\u0627 \u0627\u0633\u0623\u0644\u0647: \u062D\u0636\u0648\u0631 \u0623\u0646\u0647\u064A \u062D\u0635\u0629\u061F"}'
+      });
+      continue;
+    }
+    if (call.tool.startsWith("propose_") && !hasWriteIntent(userText)) {
+      messages.push({
+        role: "assistant",
+        content: output.text || JSON.stringify({ tool: call.tool, args: call.args })
+      });
+      messages.push({
+        role: "user",
+        content: `TOOL_RESULT ${call.tool} {"error":"\u0627\u0644\u0645\u0639\u0644\u0645 \u0628\u064A\u0633\u0623\u0644 \u0633\u0624\u0627\u0644 \u0648\u0645\u0634 \u0637\u0627\u0644\u0628 \u062A\u0633\u062C\u064A\u0644. \u0645\u0645\u0646\u0648\u0639 \u062A\u0642\u062A\u0631\u062D \u062A\u0633\u062C\u064A\u0644. \u0627\u0633\u062A\u062E\u062F\u0645 \u0623\u062F\u0627\u0629 \u0642\u0631\u0627\u0621\u0629 \u0632\u064A day_schedule \u0623\u0648 weekday_schedule \u0648\u062C\u0627\u0648\u0628 \u0628\u0627\u0644\u0646\u0635."}`
+      });
+      continue;
+    }
     const outcome = await runTool(ctx, call.tool, call.args);
     if (outcome.proposal) {
       const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
@@ -5020,9 +6081,45 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
       content: `TOOL_RESULT ${call.tool} ${JSON.stringify(outcome.error ? { error: outcome.error } : outcome.data ?? { proposal: outcome.proposal?.summaryAr })}`
     });
   }
+  const offerProse = /جاهز\s*[أا]?(?:سجل|ضيف)/;
+  const wantsWrite = hasWriteIntent(userText);
+  const needsRepair = wantsWrite && proposals.length === 0 || !wantsWrite && offerProse.test(stripToolJson(lastText));
+  if (needsRepair && steps < maxSteps) {
+    messages.push({ role: "assistant", content: lastText || "" });
+    messages.push({
+      role: "user",
+      content: wantsWrite ? 'TOOL_RESULT system {"note":"\u0627\u0644\u0645\u0639\u0644\u0645 \u0637\u0644\u0628 \u0627\u0644\u062A\u0633\u062C\u064A\u0644 \u0635\u0631\u0627\u062D\u0629\u064B. \u0646\u0627\u062F\u064A \u0623\u062F\u0627\u0629 propose_* \u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0629 \u062F\u0644\u0648\u0642\u062A\u064A \u0628\u0646\u0641\u0633 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0644\u064A \u0641\u064A \u0627\u0644\u0637\u0644\u0628\u060C \u0648\u0628\u0639\u062F\u0647\u0627 \u0627\u0643\u062A\u0628 \u0633\u0637\u0631 \u062A\u0623\u0643\u064A\u062F \u0642\u0635\u064A\u0631."}' : 'TOOL_RESULT system {"note":"\u062F\u0647 \u0633\u0624\u0627\u0644 \u0642\u0631\u0627\u0621\u0629. \u0627\u0643\u062A\u0628 \u0627\u0644\u0625\u062C\u0627\u0628\u0629 \u0628\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0646\u0641\u0633\u0647\u0627 \u0641\u064A \u062C\u0645\u0644\u0629 \u0648\u0627\u062D\u062F\u0629 \u0642\u0635\u064A\u0631\u0629\u060C \u0628\u062F\u0648\u0646 \u0623\u064A \u0639\u0631\u0636 \u0644\u0644\u062A\u0633\u062C\u064A\u0644 \u0648\u0628\u062F\u0648\u0646 \u0643\u0644\u0645\u0629 \u062C\u0627\u0647\u0632 \u0623\u0633\u062C\u0644."}'
+    });
+    for (let extra = 0; extra < 2 && steps < maxSteps; extra += 1) {
+      steps += 1;
+      const out = await runModel(env, model, messages);
+      lastText = out.text;
+      const call = out.toolCall;
+      if (!call) break;
+      if (call.tool.startsWith("propose_") && !wantsWrite) break;
+      if (/حضور|غياب/.test(normalizeArabic2(userText)) && call.tool === "propose_private_session") {
+        messages.push({ role: "assistant", content: out.text || JSON.stringify({ tool: call.tool, args: call.args }) });
+        messages.push({ role: "user", content: 'TOOL_RESULT system {"note":"\u0627\u0644\u0645\u0639\u0644\u0645 \u0637\u0644\u0628 \u062D\u0636\u0648\u0631\u060C \u0645\u0634 \u062D\u0635\u0629 \u062C\u062F\u064A\u062F\u0629. \u0627\u0633\u0623\u0644\u0647: \u062D\u0636\u0648\u0631 \u0623\u0646\u0647\u064A \u062D\u0635\u0629\u061F"}' });
+        continue;
+      }
+      const outcome = await runTool(ctx, call.tool, call.args);
+      if (outcome.proposal) {
+        const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
+        proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
+      }
+      messages.push({ role: "assistant", content: out.text || JSON.stringify({ tool: call.tool, args: call.args }) });
+      messages.push({
+        role: "user",
+        content: `TOOL_RESULT ${call.tool} ${JSON.stringify(outcome.error ? { error: outcome.error } : outcome.data ?? { proposal: outcome.proposal?.summaryAr })}`
+      });
+    }
+  }
   const cleaned = stripToolJson(lastText);
   const safeText = cleaned && cleaned !== "[object Object]" ? cleaned : "";
-  const reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join("\n") : "\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0637\u0644\u0628\u060C \u0642\u0648\u0644\u064A \u062A\u0627\u0646\u064A \u0628\u0634\u0643\u0644 \u0623\u0628\u0633\u0637.");
+  let reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join("\n") : "\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0637\u0644\u0628\u060C \u0642\u0648\u0644\u064A \u062A\u0627\u0646\u064A \u0628\u0634\u0643\u0644 \u0623\u0628\u0633\u0637.");
+  if (wantsWrite && proposals.length === 0 && /مفيش طالب|مش فاهم الطلب|مفيش مجموعات|مفيش طلاب/.test(reply)) {
+    reply = "\u0623\u0633\u062C\u0644 \u062D\u0635\u0629 \u0644\u0645\u064A\u0646 \u0648\u0627\u0645\u062A\u0649\u061F \u0627\u0643\u062A\u0628 \u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u0648\u0627\u0644\u0645\u064A\u0639\u0627\u062F \u0648\u0623\u0646\u0627 \u0623\u062C\u0647\u0632\u0647\u0627 \u0644\u0644\u062A\u0623\u0643\u064A\u062F.";
+  }
   return { reply, proposals, model, steps };
 }
 
@@ -5113,13 +6210,15 @@ async function previewBackfill(env, teacherId, req) {
   const target = await resolveTargetStudent(env, teacherId, req);
   const rows2 = req.lessons.map((lesson) => {
     const match = matchGroup(groups, lesson);
+    const readable = DATE_RE.test(String(lesson.date || "")) && TIME_RE.test(String(lesson.time || ""));
     return {
       date: String(lesson.date || ""),
       time: lesson.time ? String(lesson.time) : null,
       status: String(lesson.status || "unknown"),
       serviceAr: lesson.serviceAr ? String(lesson.serviceAr) : null,
       groupName: match.groupName,
-      matched: Boolean(match.groupId) && DATE_RE.test(String(lesson.date || "")) && TIME_RE.test(String(lesson.time || ""))
+      matched: readable,
+      isPrivate: !match.groupId
     };
   });
   return {
@@ -5128,7 +6227,8 @@ async function previewBackfill(env, teacherId, req) {
     possibleDuplicate: target.possibleDuplicate,
     rows: rows2,
     matchedCount: rows2.filter((r) => r.matched).length,
-    unmatchedCount: rows2.filter((r) => !r.matched).length
+    unmatchedCount: rows2.filter((r) => !r.matched).length,
+    unreadableCount: rows2.filter((r) => !r.matched).length
   };
 }
 async function applyBackfill(env, teacherId, req) {
@@ -5174,10 +6274,11 @@ async function applyBackfill(env, teacherId, req) {
       status: String(lesson.status || "unknown"),
       serviceAr: lesson.serviceAr ? String(lesson.serviceAr) : null,
       groupName: match.groupName,
-      matched: Boolean(match.groupId)
+      matched: DATE_RE.test(date) && TIME_RE.test(time),
+      isPrivate: !match.groupId
     };
-    if (!match.groupId || !DATE_RE.test(date) || !TIME_RE.test(time)) {
-      if (!DATE_RE.test(date) || !TIME_RE.test(time)) skippedNoTime += 1;
+    if (!row.matched) {
+      skippedNoTime += 1;
       unmatched.push(row);
       continue;
     }
@@ -5197,7 +6298,8 @@ async function applyBackfill(env, teacherId, req) {
       entityId: sessionId,
       opType: "upsert",
       payload: {
-        groupId: match.groupId,
+        // '' is how the app itself stores a private session (src/utils/storage.ts).
+        groupId: match.groupId || "",
         studentId,
         date,
         startTime: time,
@@ -5549,6 +6651,8 @@ async function handleWorkerRequest(request, env, ctx) {
     const r2Cfg = getR2ConfigStatus(env);
     const driveCfg = getDriveIntegrationConfigStatus(env);
     const aiConfigured = Boolean((env.GEMINI_API_KEY || "").trim());
+    const workersAiBound = Boolean(env.AI);
+    const assistantConfigured = aiConfigured || workersAiBound;
     const strict = url.searchParams.get("strict") === "1";
     if (!dbHealth.connected || strict && (!r2Health.connected || !r2Cfg.configured)) {
       return jsonResponse(
@@ -5568,7 +6672,7 @@ async function handleWorkerRequest(request, env, ctx) {
             cloudSync: { configured: dbHealth.connected, connected: dbHealth.connected },
             r2Storage: { ...r2Cfg, connected: r2Health.connected },
             googleDriveBackup: driveCfg,
-            aiAssistant: { configured: aiConfigured }
+            aiAssistant: { configured: assistantConfigured }
           },
           timestamp: (/* @__PURE__ */ new Date()).toISOString()
         },
@@ -5586,7 +6690,8 @@ async function handleWorkerRequest(request, env, ctx) {
       r2LatencyMs: r2Health.latencyMs,
       timestamp: (/* @__PURE__ */ new Date()).toISOString(),
       hasApiKey: aiConfigured,
-      aiAssistantConfigured: aiConfigured,
+      aiAssistantConfigured: assistantConfigured,
+      assistantProvider: workersAiBound ? "workers-ai" : aiConfigured ? "gemini" : "none",
       driveOAuthConfigured: driveCfg.oauthConfigured,
       googleDriveBackupConfigured: driveCfg.integrationConfigured,
       capabilities: {

@@ -5,6 +5,7 @@ import { ProgressRing } from './ui/ProgressRing';
 import { MintCard } from './ui/MintCard';
 import { SectionHeader } from './ui/SectionHeader';
 import { StudentAvatar } from './StudentAvatar';
+import { TeacherHeaderCard } from './TeacherIdentity';
 import { getStudentFrameCardTheme, AvatarCardBackground } from '../utils/frameTheme';
 import { SessionTimeline } from './SessionTimeline';
 import { TeacherBoard } from './illustrations/TeacherBoard';
@@ -844,6 +845,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       className="flex-1 overflow-y-auto overflow-x-hidden max-w-full w-full min-w-0 android-scrollbar px-5 py-4 space-y-4 text-ink pb-32 bg-page relative"
       dir={isRTL ? 'rtl' : 'ltr'}
     >
+      {/* 0. Teacher identity row (renders nothing until a photo is set) */}
+      <TeacherHeaderCard teacherProfile={teacherProfile} onSaved={onDataChanged || (() => {})} />
+
       {/* 1. Screen Header with Greeting */}
       <ScreenHeader
         title={t('dashboardGreetingPrefix') || (isEn ? 'Your teaching day starts' : 'يومك التعليمي يبدأ')}

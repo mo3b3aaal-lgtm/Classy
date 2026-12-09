@@ -24,6 +24,11 @@ export interface ParsedLesson {
   status: ParsedLessonStatus;
   /** the duration as written in the report, for display only */
   durationAr: string | null;
+  /** how many lessons this row actually counts for (1, 1.5, 2, ...).
+   *  One row is not one lesson: a 90-minute lesson is 1.5 and a two-hour lesson is 2. */
+  units: number;
+  /** false when the duration cell could not be read, in which case units stays 1 */
+  unitsKnown: boolean;
   /** the subject/service column, best guess: the Latin-script run in the row, e.g. "English".
    *  The confirm list maps it to one of the teacher's groups by name. */
   serviceAr: string | null;
@@ -76,7 +81,68 @@ const PRESENT_WORDS = ['حاضر', 'حارض'];
 const EXCUSED_WORDS = ['معتذر', 'معفي'];
 const ABSENT_WORDS = ['غايب', 'غائب'];
 
-const DURATION_RE = /(نصف ساعه|ساعتان|ساعه ونصف|ساعه واحده|ساعات|حصتان|حصه ونصف|حصه واحده)/;
+const DURATION_RE = /(نصف ساعه|نصف حصه|ساعتان|ساعتين|حصتان|حصتين|ساعه ونصف|حصه ونصف|ساعه واحده|حصه واحده|ساعات|حصص)/;
+
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+/** ٢ → 2, so a quantity written in Arabic numerals reads the same as one in Latin numerals. */
+function toLatinDigits(text: string): string {
+  return text.replace(/[٠-٩۰-۹]/g, (digit) => {
+    const arabic = AR_DIGITS.indexOf(digit);
+    if (arabic >= 0) return String(arabic);
+    return String(FA_DIGITS.indexOf(digit));
+  });
+}
+
+export interface ParsedLessonUnits {
+  units: number;
+  known: boolean;
+  label: string | null;
+}
+
+/**
+ * How many lessons one report row counts for, read from its duration cell.
+ *
+ * The app writes that cell with its own vocabulary (formatSessionQuantityDisplay), either
+ * hourly - نصف ساعة / ساعة واحدة / ساعة ونصف / ساعتان / ساعتان ونصف / 3 ساعات - or per lesson -
+ * نصف حصة / حصة واحدة / حصة ونصف / حصتان / 3 حصص. This reads the same words back, so a report
+ * that says 1.5 counts 1.5, and a row whose duration cannot be read still counts 1 but says so.
+ *
+ * A mark like "17 / 20" is printed on the same line as the duration, so score pairs are
+ * removed before any number is trusted.
+ */
+export function parseLessonUnits(rawChunk: string): ParsedLessonUnits {
+  const text = normalizeArabic(toLatinDigits(rawChunk || ''))
+    .replace(/\d+\s*\/\s*\d+/g, ' ')
+    .replace(/\s+/g, ' ');
+
+  const label = (text.match(DURATION_RE) || [])[0] || null;
+  const known = (units: number): ParsedLessonUnits => ({ units, known: true, label });
+
+  if (/(?:ساعتان|ساعتين|حصتان|حصتين)\s*و\s*(?:نصف|نص)/.test(text)) return known(2.5);
+
+  const andHalf = text.match(/(\d+(?:[.,]\d+)?)\s*(?:ساعه|حصه)\s*و\s*(?:نصف|نص)/);
+  if (andHalf) return known(Number(andHalf[1].replace(',', '.')) + 0.5);
+
+  // "ساعة ونصف" with no number in front of it is one and a half, not one.
+  if (/(?:ساعه|حصه)\s*و\s*(?:نصف|نص)/.test(text)) return known(1.5);
+
+  if (/(?:نصف|نص)\s*(?:ساعه|حصه)/.test(text)) return known(0.5);
+  if (/(?:ساعتان|ساعتين|حصتان|حصتين)/.test(text)) return known(2);
+  if (/(?:ساعه|حصه)\s*واحده/.test(text)) return known(1);
+
+  const numeric = text.match(/(\d+(?:[.,]\d+)?)\s*(?:ساعات|ساعه|حصص|حصه|hours?|hrs?|lessons?)/i);
+  if (numeric) {
+    const value = Number(numeric[1].replace(',', '.'));
+    if (Number.isFinite(value) && value > 0) return known(value);
+  }
+
+  // A bare "ساعة" / "حصة" with no number is still one lesson.
+  if (/(?:ساعه|حصه)/.test(text)) return known(1);
+
+  return { units: 1, known: false, label };
+}
 
 function statusOf(chunk: string): ParsedLessonStatus {
   if (PRESENT_WORDS.some((w) => chunk.includes(w))) return 'present';
@@ -188,6 +254,13 @@ export function parseFollowUpReport(rawText: string): ParsedReport {
   const dateRe = /\d{4}-\d{2}-\d{2}/g;
   let dm: RegExpExecArray | null;
   while ((dm = dateRe.exec(text)) !== null) {
+    // A lesson's date is the right-hand cell of its row, so in the extracted text it is the last
+    // thing on its line. A date anywhere else - the header, the period line that repeats at the
+    // top of every page, the footer - is not a lesson and must never become one.
+    const lineEnd = text.indexOf('\n', dm.index);
+    const restOfLine =
+      lineEnd === -1 ? text.slice(dm.index + dm[0].length) : text.slice(dm.index + dm[0].length, lineEnd);
+    if (restOfLine.trim()) continue;
     dateMatches.push({ date: dm[0], index: dm.index });
   }
 
@@ -205,12 +278,14 @@ export function parseFollowUpReport(rawText: string): ParsedReport {
 
     if (tableStart >= 0 && index < tableStart) continue;
 
-    const durationMatch = chunk.match(DURATION_RE);
+    const quantity = parseLessonUnits(chunkRaw);
     lessons.push({
       date,
       time: timeOf(chunk),
       status: statusOf(chunk),
-      durationAr: durationMatch ? durationMatch[1] : null,
+      durationAr: quantity.label,
+      units: quantity.units,
+      unitsKnown: quantity.known,
       serviceAr: serviceOf(chunk, [studentName || '', parentMatch ? parentMatch[1] : '']),
       rawAr: chunkRaw.replace(/\s+/g, ' ').trim().slice(0, 240),
     });
@@ -240,6 +315,12 @@ export function parseFollowUpReport(rawText: string): ParsedReport {
   if (checks.moneyConsistent === false) reviewNotesAr.push('أرقام الفلوس مش متناسقة (المستحق ≠ المسدد + المتبقي).');
   if (!checks.allTimesParsed) reviewNotesAr.push('فيه حصص من غير وقت مقروء.');
   if (counts.unknown > 0) reviewNotesAr.push(`فيه ${counts.unknown} حصة حالة حضورها مش واضحة.`);
+  const unknownUnits = lessons.filter((l) => !l.unitsKnown).length;
+  if (unknownUnits > 0) {
+    reviewNotesAr.push(
+      `فيه ${unknownUnits} حصة مدة الحصة فيها مش مقروءة، حسبتها حصة واحدة. عدّلها لو المدة مختلفة.`
+    );
+  }
 
   return {
     issueDate,
