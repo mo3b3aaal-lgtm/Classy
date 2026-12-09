@@ -6,6 +6,7 @@ import {
   type BackfillRequestPayload,
 } from '../utils/assistantClient';
 import { extractReportText, isPdfFile, ReportReadError } from '../utils/reportTextExtract';
+import { pullAfterServerWrite } from '../utils/serverWriteSync';
 import { parseFollowUpReport, type ParsedReport } from '../utils/reportBackfillParser';
 import { AppIcon } from './ui/AppIcon';
 
@@ -57,6 +58,12 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
   const [result, setResult] = useState<BackfillApplyResponse | null>(null);
   const [payload, setPayload] = useState<BackfillRequestPayload | null>(null);
   const [fileName, setFileName] = useState<string>('');
+  const [pullFailed, setPullFailed] = useState(false);
+  const [savingNote, setSavingNote] = useState('');
+  /** Which student the rows land on: the profile this was opened from, an existing
+   *  student he picked, or null meaning "create a new one". */
+  const [targetStudentId, setTargetStudentId] = useState<string | null>(studentId || null);
+  const [duplicateChoice, setDuplicateChoice] = useState<'existing' | 'new' | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const reset = () => {
@@ -67,6 +74,10 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
     setResult(null);
     setPayload(null);
     setFileName('');
+    setPullFailed(false);
+    setSavingNote('');
+    setTargetStudentId(studentId || null);
+    setDuplicateChoice(null);
     if (inputRef.current) inputRef.current.value = '';
   };
 
@@ -139,16 +150,34 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
     ? payload.lessons.reduce((sum, lesson) => sum + (Number(lesson.units) || 1), 0)
     : 0;
 
-  const confirm = async () => {    if (!payload) return;
+  const duplicate = preview?.possibleDuplicate || null;
+  /** A same-name student exists and he has not said which one these rows belong to. */
+  const duplicateNeedsChoice = Boolean(duplicate && !studentId && !duplicateChoice);
+
+  const confirm = async () => {
+    if (!payload) return;
+    if (duplicateNeedsChoice) return;
     setStage('saving');
+    setSavingNote('بسجل الحصص على السيرفر...');
+    setPullFailed(false);
     try {
-      const response = await assistantClient.backfillApply(payload);
+      const response = await assistantClient.backfillApply({
+        ...payload,
+        studentId: targetStudentId,
+      });
       setResult(response);
-      setStage('done');
+      // The write is server-side. Pull before saying it is done, otherwise the
+      // lessons stay invisible on this phone until the next daily sync.
+      setSavingNote('بجيب الحصص للموبايل...');
+      const pull = await pullAfterServerWrite();
+      setPullFailed(!pull.ok);
       onApplied?.();
+      setStage('done');
     } catch (err) {
       setStage('error');
       setErrorAr(describeFailure(err));
+    } finally {
+      setSavingNote('');
     }
   };
 
@@ -223,7 +252,7 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
               )}
 
               {stage === 'saving' && (
-                <div className="text-xs text-slate text-center py-8">بسجل الحصص...</div>
+                <div className="text-xs text-slate text-center py-8">{savingNote || 'بسجل الحصص...'}</div>
               )}
 
               {stage === 'error' && (
@@ -252,10 +281,44 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                       {readyCount} صف جاهز للتسجيل · الإجمالي {formatUnits(totalUnits)} حصة
                       {needsReviewCount > 0 ? ` · ${needsReviewCount} محتاج مراجعة` : ''}
                     </div>
-                    {preview.possibleDuplicate && (
-                      <div className="text-[11px] text-slate">
-                        فيه طالب بنفس الاسم: {preview.possibleDuplicate.name}. لو ده هو، افتح بروفايله وارفع من
-                        هناك.
+                    {duplicate && !studentId && (
+                      <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-2.5 space-y-2">
+                        <div className="text-[11px] font-bold text-navy">
+                          فيه طالب مسجل بنفس الاسم: {duplicate.name}
+                        </div>
+                        <div className="text-[10px] text-slate leading-5">
+                          اختار الحصص تتسجل على مين. مش هعمل طالب جديد من غير ما تقول.
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDuplicateChoice('existing');
+                              setTargetStudentId(duplicate.id);
+                            }}
+                            className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold ${
+                              duplicateChoice === 'existing'
+                                ? 'bg-navy text-white border-navy'
+                                : 'bg-white text-navy border-line'
+                            }`}
+                          >
+                            سجّل على {duplicate.name}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDuplicateChoice('new');
+                              setTargetStudentId(null);
+                            }}
+                            className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold ${
+                              duplicateChoice === 'new'
+                                ? 'bg-navy text-white border-navy'
+                                : 'bg-white text-navy border-line'
+                            }`}
+                          >
+                            ده طالب جديد
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -309,11 +372,17 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                     </div>
                   )}
 
+                  {duplicateNeedsChoice && (
+                    <div className="text-[11px] text-amber-600 pt-1">
+                      اختار الأول: الطالب الموجود ولا طالب جديد.
+                    </div>
+                  )}
                   <div className="flex items-center gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => void confirm()}
-                      className="flex-1 rounded-xl bg-navy px-4 py-2 text-xs text-white"
+                      disabled={duplicateNeedsChoice}
+                      className="flex-1 rounded-xl bg-navy px-4 py-2 text-xs text-white disabled:opacity-50"
                     >
                       تأكيد وتسجيل
                     </button>
@@ -352,9 +421,15 @@ export function ReportBackfillSheet({ studentId, studentName, variant = 'card', 
                       </div>
                     )}
                   </div>
-                  <p className="text-[11px] text-slate leading-6">
-                    الحصص محفوظة على حسابك. هتنزل على الموبايل مع أول مزامنة.
-                  </p>
+                  {pullFailed ? (
+                    <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-[11px] leading-6 text-navy">
+                      اتسجلت على السيرفر بس لسه مش وصلت للموبايل، اعمل مزامنة.
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate leading-6">
+                      الحصص نزلت على الموبايل وظاهرة في الحضور.
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={close}

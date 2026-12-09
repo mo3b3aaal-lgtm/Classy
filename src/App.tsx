@@ -1967,7 +1967,7 @@ export default function App() {
           onClose={() => setNavToast(null)}
         />
 
-        <AssistantSheet />
+        <AssistantSheet onDataChanged={refreshData} />
 
         {/* Quick Add Bottom Sheet (Center FAB Action) */}
         <QuickAddSheet

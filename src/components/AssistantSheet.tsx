@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { assistantClient, type AssistantProposal } from '../utils/assistantClient';
 import { ReportBackfillSheet } from './ReportBackfillSheet';
 import { canUseVoiceInput, listenForArabicSpeech, SPEECH_ERROR_AR, SpeechError, stopListening } from '../utils/speech';
+import { pullAfterServerWrite } from '../utils/serverWriteSync';
 
 interface Msg {
   role: 'user' | 'assistant';
@@ -13,9 +14,11 @@ interface Props {
   /** when opened from a student profile, that student is the assistant's default */
   studentId?: string;
   studentName?: string;
+  /** called after a server-side change has been pulled into the phone */
+  onDataChanged?: () => void;
 }
 
-export function AssistantSheet({ studentId, studentName }: Props) {
+export function AssistantSheet({ studentId, studentName, onDataChanged }: Props) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
@@ -79,7 +82,13 @@ export function AssistantSheet({ studentId, studentName }: Props) {
     if (decision === 'reject') return;
     try {
       await assistantClient.apply(actionId, 'apply');
-      setDecisions((d) => ({ ...d, [actionId]: 'اتسجل' }));
+      // Server-side write: pull it into the phone before reporting success.
+      const pull = await pullAfterServerWrite();
+      setDecisions((d) => ({
+        ...d,
+        [actionId]: pull.ok ? 'اتسجل' : 'اتسجل على السيرفر، اعمل مزامنة',
+      }));
+      if (pull.ok) onDataChanged?.();
     } catch {
       setDecisions((d) => ({ ...d, [actionId]: 'مقدرتش أسجله' }));
     }
@@ -108,7 +117,12 @@ export function AssistantSheet({ studentId, studentName }: Props) {
                 {studentName && <div className="text-xs text-slate">{studentName}</div>}
               </div>
               <div className="flex items-center gap-2">
-                <ReportBackfillSheet studentId={studentId} studentName={studentName} variant="chip" />
+                <ReportBackfillSheet
+                  studentId={studentId}
+                  studentName={studentName}
+                  variant="chip"
+                  onApplied={onDataChanged}
+                />
                 <button type="button" onClick={() => setOpen(false)} className="text-slate px-2">إغلاق</button>
               </div>
             </div>
