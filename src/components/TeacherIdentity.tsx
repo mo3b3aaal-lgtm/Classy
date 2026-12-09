@@ -264,15 +264,17 @@ export const TeacherAvatarPicker: React.FC<TeacherAvatarPickerProps> = ({
           </p>
         )}
 
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={isSaving || isCompressing}
-          className="btn-navy w-full py-2.5 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
-        >
+        <div className="sticky bottom-0 -mx-5 px-5 pb-1 pt-2 bg-page border-t border-line">
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={isSaving || isCompressing}
+            className="btn-navy w-full py-2.5 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
           <AppIcon name="check" size={16} />
           <span>{isSaving ? (isEn ? 'Saving...' : 'جاري الحفظ...') : isEn ? 'Save' : 'حفظ'}</span>
-        </button>
+          </button>
+        </div>
       </div>
     </div>
   );
