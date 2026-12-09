@@ -30,6 +30,9 @@ export interface BackfillHeader {
 export interface BackfillLesson {
   date: string; // YYYY-MM-DD as printed on the report
   time?: string | null; // HH:MM as printed on the report
+  /** Lesson quantity for this row, derived by the app from the row's duration cell
+   *  (2 hours = 2, 1.5 hours = 1.5). Absent means one lesson. */
+  units?: number | null;
   status?: 'present' | 'excused' | 'absent' | 'unknown';
   serviceAr?: string | null; // the subject/service cell, e.g. "English"
   rawAr?: string | null; // the row's own text, so a group name inside it can match
@@ -51,6 +54,8 @@ export interface BackfillRowPreview {
   matched: boolean;
   /** True when the row has no group: it is saved as a private session for the student. */
   isPrivate: boolean;
+  /** Lesson quantity echoed back so the confirm list shows what will be saved. */
+  units: number;
 }
 
 export interface BackfillPreview {
@@ -76,6 +81,14 @@ export interface BackfillResult {
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const KEY_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+/** The lesson quantity for one report row. The app derives it from the row's duration and
+ *  sends it; when it is missing or unusable the row is one lesson, which is today's rule. */
+function unitsOf(lesson: BackfillLesson): number {
+  const raw = Number(lesson?.units);
+  if (!Number.isFinite(raw) || raw <= 0) return 1;
+  return Math.round(raw * 100) / 100;
+}
 
 function newId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID()}`;
@@ -211,6 +224,7 @@ export async function previewBackfill(env: Env, teacherId: string, req: Backfill
       groupName: match.groupName,
       matched: readable,
       isPrivate: !match.groupId,
+      units: unitsOf(lesson),
     };
   });
   return {
@@ -273,6 +287,7 @@ export async function applyBackfill(env: Env, teacherId: string, req: BackfillRe
       groupName: match.groupName,
       matched: DATE_RE.test(date) && TIME_RE.test(time),
       isPrivate: !match.groupId,
+      units: unitsOf(lesson),
     };
     if (!row.matched) {
       // Left out of the save and shown to him, instead of guessed or used as a blocker.
@@ -311,6 +326,7 @@ export async function applyBackfill(env: Env, teacherId: string, req: BackfillRe
         month: Number(date.slice(5, 7)),
         year: Number(date.slice(0, 4)),
         status: 'completed',
+        sessionUnits: row.units,
         revision: 1,
         createdAt: now,
         updatedAt: now,
@@ -322,7 +338,7 @@ export async function applyBackfill(env: Env, teacherId: string, req: BackfillRe
       entityType: 'attendance',
       entityId: newId('att'),
       opType: 'upsert',
-      payload: { sessionId, studentId, status, isCharged: false, recordedAt: now, revision: 1 },
+      payload: { sessionId, studentId, status, sessionUnits: row.units, isCharged: false, recordedAt: now, revision: 1 },
       clientTs: now,
     });
   }
