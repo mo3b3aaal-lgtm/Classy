@@ -60,7 +60,7 @@ function resolveEffectiveUnitPrice(enrollment?: Enrollment, group?: Group): numb
   return 100;
 }
 
-function getConsumedUnitsForAttendance(att: Attendance, session?: Session): number {
+export function getConsumedUnitsForAttendance(att: Attendance, session?: Session): number {
   const rawUnits =
     att.sessionUnits !== undefined && att.sessionUnits !== null
       ? Number(att.sessionUnits)

@@ -215,9 +215,10 @@ export async function runAssistantTurn(
     let output: ModelOutput;
     try {
       output = await runModel(env, model, messages);
-    } catch {
+    } catch (e) {
       // The model can be unavailable (daily free allocation used up, upstream 5xx).
       // Never surface that as a 500 to the app: answer with what we already have.
+      console.error('MODEL_FAILED', String((e as any)?.message ?? e));
       aiFailed = true;
       break;
     }
@@ -287,7 +288,8 @@ export async function runAssistantTurn(
       let out: ModelOutput;
       try {
         out = await runModel(env, model, messages);
-      } catch {
+      } catch (e) {
+        console.error('MODEL_FAILED_REPAIR', String((e as any)?.message ?? e));
         aiFailed = true;
         break;
       }

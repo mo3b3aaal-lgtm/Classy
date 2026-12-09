@@ -1,5 +1,5 @@
 import { applySyncOperations } from '../syncEngine';
-import { moneyOverview, studentBalance } from './billing';
+import { lessonUnits, moneyOverview, studentBalance } from './billing';
 import { bestMatches, lastTokenScore } from './names';
 import type { Env } from '../types';
 
@@ -56,6 +56,7 @@ export const TOOL_SPECS: Array<{ name: string; description: string; args: Record
   { name: 'money_overview', description: 'مين عليه فلوس متأخرة وإجمالي المتأخرات (قراءة فقط)', args: { month: 'YYYY-MM اختياري: مين مدفعش الشهر ده' } },
   { name: 'student_balance', description: 'رصيد طالب: المتأخر عليه وآخر مدفوعاته (قراءة فقط)', args: { studentId: 'المعرف أو جزء من الاسم' } },
   { name: 'grades', description: 'درجات وواجبات وسلوك طالب', args: { studentId: 'المعرف' } },
+  { name: 'lesson_units', description: 'عدد الحصص الفعلي (الكمية) اللي اتحسبت لطالب أو لكل الطلاب في فترة — بيعتمد على sessionUnits بتاعة التطبيق، مش عدد الصفوف (قراءة فقط)', args: { studentId: 'المعرف أو اسم الطالب (اختياري)', from: 'YYYY-MM-DD (اختياري)', to: 'YYYY-MM-DD (اختياري)' } },
   { name: 'parent_facts', description: 'بيانات ولي أمر طالب لصياغة رسالة له: حضور الطالب، أيام حصصه، المتأخر عليه، آخر الدرجات (قراءة فقط)', args: { studentId: 'المعرف أو اسم الطالب' } },
   { name: 'propose_sessions', description: 'اقتراح تسجيل حصص — لما المعلم يطلب تسجيل أو إضافة حصة صراحةً بس، مش للسؤال عن الحصص', args: { groupId: 'المعرف', date: 'YYYY-MM-DD', startTime: 'HH:MM', weeks: 'عدد الأسابيع (اختياري)' } },
   { name: 'propose_private_session', description: 'اقتراح تسجيل حصة لطالب (حصة فردية) — لما المعلم يطلب تسجيل حصة صراحةً', args: { studentId: 'المعرف أو الاسم', date: 'YYYY-MM-DD', startTime: 'HH:MM' } },
@@ -382,6 +383,26 @@ export async function runTool(ctx: ToolContext, name: string, args: any): Promis
           [ctx.teacherId, student.id]
         );
         return { data: { student: { id: student.id, name: student.name }, assignments, results, behaviour } };
+      }
+
+      case 'lesson_units': {
+        let sid: string | null = null;
+        const rawStudent = String(args?.studentId || args?.name || '').trim();
+        if (rawStudent) {
+          const st: any = await resolveStudent(ctx, rawStudent);
+          if (!st) return { error: 'مفيش طالب بالاسم ده' };
+          if (st.ambiguous) return { data: { needDisambiguation: st.ambiguous } };
+          sid = String(st.id);
+        }
+        const monthStart = `${ctx.today.slice(0, 7)}-01`;
+        const y = Number(ctx.today.slice(0, 4));
+        const m = Number(ctx.today.slice(5, 7));
+        const monthEnd = `${ctx.today.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
+        const isDate = (v: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+        const from = isDate(args?.from) ? String(args.from) : monthStart;
+        const to = isDate(args?.to) ? String(args.to) : monthEnd;
+        const data = await lessonUnits(ctx.env, ctx.teacherId, from, to, sid);
+        return { data };
       }
 
       case 'parent_facts': {

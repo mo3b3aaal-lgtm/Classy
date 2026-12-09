@@ -1,6 +1,6 @@
 import type { Env } from '../../types';
 import type { Attendance, Enrollment, Group, Payment, Session, Student } from './types';
-import { evaluateStudentPaymentAlerts } from './studentPaymentAlerts';
+import { evaluateStudentPaymentAlerts, getConsumedUnitsForAttendance } from './studentPaymentAlerts';
 
 /**
  * Read-only money view for the assistant.
@@ -184,5 +184,76 @@ export async function studentBalance(
     assumedPrice: Boolean(mine?.assumedPrice),
     enrollments,
     recentPayments: payments,
+  };
+}
+
+export interface LessonUnitRow {
+  date: string;
+  time: string;
+  studentId: string;
+  studentName: string;
+  units: number;
+}
+
+/**
+ * How many LESSONS a period was worth, not how many rows it has.
+ *
+ * Uses the app's own quantity rule (getConsumedUnitsForAttendance, the same rule as
+ * src/utils/storage.ts getSessionLessonQuantity) and the same exclusion the app makes in
+ * calculateAttendanceLessonUnits: an hourly row is measured in hours, so it never counts
+ * as a lesson unit. Read only.
+ */
+export async function lessonUnits(
+  env: Env,
+  teacherId: string,
+  from: string,
+  to: string,
+  studentId?: string | null
+) {
+  const ds = await loadDataset(env, teacherId);
+  const sessionsById = new Map<string, Session>();
+  for (const s of ds.sessions) sessionsById.set(s.id, s);
+  const names = new Map<string, string>();
+  for (const s of ds.students) names.set(s.id, String(s.name || ''));
+
+  const detail: LessonUnitRow[] = [];
+  const perStudent = new Map<string, { studentId: string; name: string; units: number; rows: number; hourlyRows: number }>();
+
+  for (const att of ds.attendance) {
+    const sess: any = sessionsById.get(att.sessionId);
+    if (!sess) continue;
+    const date = String(sess.date || '');
+    if (!date || date < from || date > to) continue;
+    if (studentId && att.studentId !== studentId) continue;
+    const rec =
+      perStudent.get(att.studentId) ||
+      { studentId: att.studentId, name: names.get(att.studentId) || '', units: 0, rows: 0, hourlyRows: 0 };
+    rec.rows += 1;
+    const hourly = sess.isHourly === true || (att.hours !== undefined && att.hours !== null && Number(att.hours) > 0);
+    if (hourly) {
+      rec.hourlyRows += 1;
+    } else {
+      const units = getConsumedUnitsForAttendance(att as any, sess);
+      rec.units = Math.round((rec.units + units) * 100) / 100;
+      detail.push({
+        date,
+        time: String(sess.startTime || '').slice(0, 5),
+        studentId: att.studentId,
+        studentName: rec.name,
+        units,
+      });
+    }
+    perStudent.set(att.studentId, rec);
+  }
+
+  const students = Array.from(perStudent.values()).sort((a, b) => b.units - a.units);
+  detail.sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)));
+  return {
+    from,
+    to,
+    totalUnits: Math.round(students.reduce((sum, s) => sum + s.units, 0) * 100) / 100,
+    students,
+    hourlyRows: students.reduce((n, s) => n + s.hourlyRows, 0),
+    detail: detail.slice(0, 25),
   };
 }

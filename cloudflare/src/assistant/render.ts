@@ -38,6 +38,7 @@ export const LIST_TOOLS = new Set([
   'get_student',
   'list_groups',
   'grades',
+  'lesson_units',
 ]);
 
 export function renderDisambiguation(data: any): string | null {
@@ -126,6 +127,35 @@ function renderStudent(data: any): string {
   return parts.join(' · ');
 }
 
+function formatQty(units: number): string {
+  const u = Math.round(Number(units || 0) * 100) / 100;
+  if (u === 0.5) return 'نصف حصة';
+  if (u === 1) return 'حصة واحدة';
+  if (u === 1.5) return 'حصة ونصف';
+  if (u === 2) return 'حصتان';
+  if (u === 2.5) return 'حصتان ونصف';
+  if (u === 3) return '3 حصص';
+  if (u > 2 && u <= 10 && Number.isInteger(u)) return `${u} حصص`;
+  return `${u} حصة`;
+}
+
+function renderLessonUnits(data: any): string {
+  const students = Array.isArray(data?.students) ? data.students : [];
+  const detail = Array.isArray(data?.detail) ? data.detail : [];
+  const from = clean(data?.from);
+  const to = clean(data?.to);
+  const hourly = Number(data?.hourlyRows || 0);
+  const note = hourly > 0 ? ` (${hourly} صف محسوب بالساعات، مش داخل في عدد الحصص)` : '';
+  if (!students.length) return `مفيش حصص محسوبة من ${from} لـ ${to}.${note}`;
+  if (students.length === 1) {
+    const s: any = students[0];
+    const lines = detail.slice(0, 10).map((d: any) => `${clean(d?.date)} ${clean(d?.time)} · ${formatQty(d?.units)}`);
+    return `${clean(s?.name)}: ${formatQty(s?.units)} من ${from} لـ ${to}${note}${lines.length ? `\n${lines.join('\n')}` : ''}`;
+  }
+  const list = students.slice(0, 10).map((s: any) => `${clean(s?.name)} ${formatQty(s?.units)}`).join('\n');
+  return `الحصص من ${from} لـ ${to}:\n${list}${note}`;
+}
+
 function renderGroups(data: any): string {
   const groups = Array.isArray(data) ? data : [];
   if (!groups.length) return 'مفيش مجموعات مسجلة.';
@@ -164,6 +194,8 @@ export function renderListBlock(tool: string, data: any, userText: string): stri
       return renderGroups(data);
     case 'grades':
       return renderGrades(data);
+    case 'lesson_units':
+      return renderLessonUnits(data);
     default:
       return null;
   }
