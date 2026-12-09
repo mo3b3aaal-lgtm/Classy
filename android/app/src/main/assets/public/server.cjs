@@ -118,13 +118,13 @@ function bytesToHex(bytes) {
   return out;
 }
 function hexToBytes(hex) {
-  const clean = hex.trim();
-  if (clean.length % 2 !== 0) {
+  const clean2 = hex.trim();
+  if (clean2.length % 2 !== 0) {
     throw new Error("Invalid hex string length");
   }
-  const out = new Uint8Array(clean.length / 2);
+  const out = new Uint8Array(clean2.length / 2);
   for (let i = 0; i < out.length; i++) {
-    const byte = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+    const byte = parseInt(clean2.slice(i * 2, i * 2 + 2), 16);
     if (Number.isNaN(byte)) throw new Error("Invalid hex byte");
     out[i] = byte;
   }
@@ -530,12 +530,12 @@ function stripSensitiveFieldsFromRecord(obj) {
     "active_tokens",
     "active_refresh_token_hashes"
   ]);
-  const clean = {};
+  const clean2 = {};
   for (const [k, v] of Object.entries(obj)) {
     if (forbiddenKeys.has(k)) continue;
-    clean[k] = v && typeof v === "object" ? stripSensitiveFieldsFromRecord(v) : v;
+    clean2[k] = v && typeof v === "object" ? stripSensitiveFieldsFromRecord(v) : v;
   }
-  return clean;
+  return clean2;
 }
 var teacherLocks = /* @__PURE__ */ new Map();
 async function withTeacherLock(teacherId, fn) {
@@ -593,15 +593,15 @@ async function createAuthSession(db, teacherId, extraStatements = []) {
   return { token, refreshToken };
 }
 async function authenticateTeacher(db, identifierOrParams, explicitPassword) {
-  let clean = "";
+  let clean2 = "";
   let password = explicitPassword;
   if (typeof identifierOrParams === "object" && identifierOrParams !== null) {
-    clean = (identifierOrParams.identifier || identifierOrParams.email || identifierOrParams.phone || "").trim();
+    clean2 = (identifierOrParams.identifier || identifierOrParams.email || identifierOrParams.phone || "").trim();
     if (!password) password = identifierOrParams.password;
   } else if (typeof identifierOrParams === "string") {
-    clean = identifierOrParams.trim();
+    clean2 = identifierOrParams.trim();
   }
-  if (!clean) {
+  if (!clean2) {
     throw new AuthDomainError(
       "\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0623\u0648 \u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645",
       400,
@@ -610,12 +610,12 @@ async function authenticateTeacher(db, identifierOrParams, explicitPassword) {
   }
   let teacher = null;
   try {
-    const cleanLower = clean.toLowerCase();
+    const cleanLower = clean2.toLowerCase();
     teacher = await db.prepare(
       `SELECT * FROM teachers
          WHERE id = ? OR LOWER(email) = ? OR phone = ? OR name = ?
          LIMIT 1`
-    ).bind(clean, cleanLower, clean, clean).first();
+    ).bind(clean2, cleanLower, clean2, clean2).first();
   } catch (err) {
     classifyDbError(err, "authenticateTeacher.lookup");
   }
@@ -753,10 +753,10 @@ async function refreshTeacherSession(db, refreshToken) {
   }
 }
 async function revokeTeacherSessionByToken(db, token, teacherId) {
-  const clean = (token || "").trim();
-  if (!clean) return;
+  const clean2 = (token || "").trim();
+  if (!clean2) return;
   try {
-    const tokenHash = await sha256Hex(clean);
+    const tokenHash = await sha256Hex(clean2);
     await db.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE token_hash = ? AND teacher_id = ?").bind((/* @__PURE__ */ new Date()).toISOString(), tokenHash, teacherId).run();
   } catch (err) {
     classifyDbError(err, "revokeTeacherSessionByToken");
@@ -766,9 +766,9 @@ function isRecoveryPinHashed(stored) {
   return (stored || "").trim().startsWith("pbkdf2v1:");
 }
 function isGuessableRecoveryPin(pin) {
-  const clean = (pin || "").trim();
-  if (!clean) return true;
-  return RECOVERY_PIN_BLOCKLIST.has(clean) || /^(\d)\1+$/.test(clean);
+  const clean2 = (pin || "").trim();
+  if (!clean2) return true;
+  return RECOVERY_PIN_BLOCKLIST.has(clean2) || /^(\d)\1+$/.test(clean2);
 }
 function assertUsableRecoveryPin(rawPin) {
   const pin = String(rawPin || "").trim();
@@ -819,8 +819,8 @@ async function verifyRecoveryPin(provided, storedPin) {
 }
 async function resetTeacherPassword(db, identifier, newPassword, recoveryPin) {
   const rawIdentifier = (identifier || "").trim();
-  const clean = rawIdentifier.toLowerCase();
-  if (!clean) {
+  const clean2 = rawIdentifier.toLowerCase();
+  if (!clean2) {
     throw new AuthDomainError("\u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0623\u0648 \u0631\u0642\u0645 \u0627\u0644\u0647\u0627\u062A\u0641", 400, "MISSING_IDENTIFIER");
   }
   if (!newPassword || String(newPassword).length < 4) {
@@ -832,7 +832,7 @@ async function resetTeacherPassword(db, identifier, newPassword, recoveryPin) {
   }
   let teacher = null;
   try {
-    teacher = await db.prepare("SELECT * FROM teachers WHERE LOWER(email) = ? OR phone = ? LIMIT 1").bind(clean, rawIdentifier).first();
+    teacher = await db.prepare("SELECT * FROM teachers WHERE LOWER(email) = ? OR phone = ? LIMIT 1").bind(clean2, rawIdentifier).first();
   } catch (err) {
     classifyDbError(err, "resetTeacherPassword.lookup");
   }
@@ -4439,8 +4439,14 @@ function buildSystemPrompt(ctx) {
 11. "\u0627\u0644\u0634\u0647\u0631 \u062F\u0647" \u0623\u0648 "\u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u062D\u0627\u0644\u064A" = \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u062D\u0627\u0644\u064A \u0628\u062A\u0648\u0642\u064A\u062A \u0627\u0644\u0642\u0627\u0647\u0631\u0629\u060C \u0627\u0628\u0639\u062A month=YYYY-MM \u0644\u0640 money_overview. "\u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0644\u064A \u0641\u0627\u062A" = \u0627\u0644\u0634\u0647\u0631 \u0627\u0644\u0633\u0627\u0628\u0642. \u0645\u062A\u0642\u0648\u0644\u0634 "\u0645\u0641\u064A\u0634 \u0641\u062A\u0631\u0629 \u0645\u062D\u062F\u062F\u0629" \u0644\u0648 \u0647\u0648 \u0642\u0627\u0644 \u0634\u0647\u0631.
 12. \u0644\u0648 \u0633\u0623\u0644 \u0639\u0646\u0643 (\u0628\u062A\u0633\u0627\u0639\u062F\u0646\u064A \u0641\u064A \u0625\u064A\u0647 / \u0628\u062A\u0639\u0645\u0644 \u0625\u064A\u0647) \u0631\u062F \u0628\u062C\u0645\u0644\u0629 \u0648\u0627\u062D\u062F\u0629 \u0641\u064A\u0647\u0627 \u0627\u0644\u0644\u064A \u0628\u062A\u0642\u062F\u0631 \u062A\u0639\u0645\u0644\u0647: \u062D\u0635\u0635 \u0648\u0645\u0648\u0627\u0639\u064A\u062F\u060C \u0641\u0644\u0648\u0633 \u0645\u062A\u0623\u062E\u0631\u0629\u060C \u062F\u0631\u062C\u0627\u062A\u060C \u0648\u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0635 \u0648\u0627\u0642\u062A\u0631\u0627\u062D\u0627\u062A. \u0645\u0646 \u063A\u064A\u0631 \u0623\u062F\u0648\u0627\u062A.
 13. \u0644\u0648 \u0627\u0644\u0627\u0633\u0645 \u0646\u0627\u0642\u0635 \u0632\u064A "\u0623\u062D\u0645\u062F" \u0648\u0631\u062C\u0639 \u0623\u0643\u062A\u0631 \u0645\u0646 \u0637\u0627\u0644\u0628\u060C \u0627\u0639\u0631\u0636 \u0627\u0644\u0623\u0633\u0645\u0627\u0621 \u0627\u0644\u0644\u064A \u0631\u062C\u0639\u062A \u0648\u0627\u0633\u0623\u0644\u0647 \u064A\u062D\u062F\u062F \u0648\u0627\u062D\u062F. \u0644\u0648 \u0627\u0644\u0623\u062F\u0627\u0629 \u0631\u062C\u0639\u062A \u0645\u0641\u064A\u0634 \u0646\u062A\u064A\u062C\u0629\u060C \u0642\u0648\u0644 "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" \u0628\u0633.
-14. \u0631\u0635\u064A\u062F \u0627\u0644\u0637\u0627\u0644\u0628: \u0642\u0648\u0644 \u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0628\u0627\u0644\u062C\u0646\u064A\u0647 \u0641\u064A \u062C\u0645\u0644\u0629 \u0648\u0627\u062D\u062F\u0629 \u0648\u0627\u0636\u062D\u0629 (\u0632\u064A "\u062E\u062F\u064A\u062C\u0629 \u0639\u062B\u0645\u0627\u0646 \u0639\u0644\u064A\u0647\u0627 500 \u062C\u0646\u064A\u0647 \u0645\u062A\u0623\u062E\u0631\u0629"). \u0644\u0648 \u0645\u0641\u064A\u0634 \u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0642\u0648\u0644 \u0643\u062F\u0647.
+14. \u0631\u0635\u064A\u062F \u0627\u0644\u0637\u0627\u0644\u0628: \u0642\u0648\u0644 \u0627\u0644\u0645\u0628\u0644\u063A \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0628\u0627\u0644\u062C\u0646\u064A\u0647 \u0641\u064A \u062C\u0645\u0644\u0629 \u0648\u0627\u062D\u062F\u0629 \u0648\u0627\u0636\u062D\u0629 \u0648\u0627\u0630\u0643\u0631 \u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u0627\u0644\u0644\u064A \u0631\u062C\u0639 \u0645\u0646 \u0627\u0644\u0623\u062F\u0627\u0629. \u0644\u0648 \u0645\u0641\u064A\u0634 \u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0642\u0648\u0644 \u0643\u062F\u0647. \u0645\u062A\u0633\u062A\u062E\u062F\u0645\u0634 \u0623\u064A \u0627\u0633\u0645 \u0623\u0648 \u0645\u0628\u0644\u063A \u0645\u0646 \u0627\u0644\u0623\u0645\u062B\u0644\u0629\u060C \u062E\u062F\u0647\u0645 \u0645\u0646 \u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0623\u062F\u0627\u0629 \u0628\u0633.
 15. \u0644\u0648 \u0643\u062A\u0628 \u0627\u0633\u0645 \u0637\u0627\u0644\u0628 \u0644\u0648\u062D\u062F\u0647 \u0645\u0646 \u063A\u064A\u0631 \u0633\u0624\u0627\u0644\u060C \u0631\u062F \u0628\u0633\u0637\u0631\u064A\u0646: \u0623\u0642\u0631\u0628 \u062D\u0635\u0629 \u0644\u0647 \u0648\u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0639\u0644\u064A\u0647\u060C \u0648\u0627\u0630\u0643\u0631 \u0627\u0633\u0645\u0647 \u0641\u064A \u0627\u0644\u0631\u062F.
+16. \u0641\u064A \u0623\u064A \u0642\u0627\u064A\u0645\u0629 \u0641\u0644\u0648\u0633: \u0627\u0646\u0633\u062E \u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u062D\u0631\u0641\u064A\u064B\u0627 \u0632\u064A \u0645\u0627 \u0631\u062C\u0639 \u0645\u0646 \u0627\u0644\u0623\u062F\u0627\u0629 (\u0645\u062A\u062A\u0631\u062C\u0645\u0647\u0648\u0634 \u0644\u0644\u0639\u0631\u0628\u064A \u0648\u0645\u062A\u063A\u064A\u0651\u0631\u0634 \u062A\u0631\u062A\u064A\u0628\u0647)\u060C \u0648\u0643\u0644 \u0645\u0628\u0644\u063A \u064A\u062A\u062D\u0637 \u062C\u0646\u0628 \u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0644\u064A \u0641\u064A \u0646\u0641\u0633 \u0627\u0644\u0639\u0646\u0635\u0631 \u0645\u0646 \u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0623\u062F\u0627\u0629. \u0645\u062A\u0623\u0644\u0641\u0634 \u0642\u0627\u064A\u0645\u0629 \u0645\u0646 \u062F\u0645\u0627\u063A\u0643.
+17. \u0644\u0648 \u0637\u0644\u0628 \u0631\u0633\u0627\u0644\u0629 \u0644\u0648\u0644\u064A \u0623\u0645\u0631: \u0646\u0627\u062F\u064A parent_facts \u0627\u0644\u0623\u0648\u0644\u060C \u0648\u0628\u0639\u062F\u064A\u0646 \u0627\u0643\u062A\u0628 \u0627\u0644\u0631\u0633\u0627\u0644\u0629 \u0643\u0646\u0635 \u0639\u0627\u062F\u064A \u0641\u064A \u0627\u0644\u0631\u062F \u0628\u0627\u0644\u0645\u0635\u0631\u064A\u060C \u0642\u0635\u064A\u0631\u0629 \u0648\u062F\u0627\u0641\u064A\u0629\u060C \u0645\u0646 \u063A\u064A\u0631 \u0625\u064A\u0645\u0648\u062C\u064A\u060C \u0648\u0643\u0644 \u0631\u0642\u0645 \u0641\u064A\u0647\u0627 \u0644\u0627\u0632\u0645 \u064A\u0643\u0648\u0646 \u0645\u0646 \u0646\u062A\u064A\u062C\u0629 \u0627\u0644\u0623\u062F\u0627\u0629. \u0645\u0641\u064A\u0634 \u0625\u0631\u0633\u0627\u0644 \u0645\u0646 \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0648\u0645\u0641\u064A\u0634 \u0644\u064A\u0646\u0643\u0627\u062A. \u0644\u0648 \u0645\u0639\u0644\u0648\u0645\u0629 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F\u0629 \u0641\u064A \u0627\u0644\u0646\u062A\u064A\u062C\u0629 \u0642\u0648\u0644 \u0625\u0646\u0647\u0627 \u0645\u0634 \u0645\u062A\u0633\u062C\u0644\u0629 \u0628\u062F\u0644 \u0645\u0627 \u062A\u0623\u0644\u0641\u0647\u0627.
+18. \u0623\u064A \u0633\u0624\u0627\u0644 \u0639\u0646 \u0639\u062F\u062F \u0627\u0644\u062D\u0635\u0635 (\u062E\u062F \u0643\u0627\u0645 \u062D\u0635\u0629\u060C \u0643\u0627\u0645 \u062D\u0635\u0629 \u0627\u062A\u062D\u0633\u0628\u062A\u060C \u062D\u0635\u0629 \u064A\u0648\u0645 \u0643\u0630\u0627 \u0628\u0643\u0627\u0645) \u0628\u064A\u062A\u062C\u0627\u0648\u0628 \u0628\u0623\u062F\u0627\u0629 lesson_units \u0628\u0633. \u0645\u0645\u0646\u0648\u0639 \u062A\u0639\u062F \u0635\u0641\u0648\u0641 \u0627\u0644\u062D\u0636\u0648\u0631 \u0623\u0648 \u0627\u0644\u062D\u0635\u0635 \u0628\u0646\u0641\u0633\u0643\u060C \u0648\u0645\u0645\u0646\u0648\u0639 \u062A\u062D\u0633\u0628 \u0645\u0646 \u0627\u0644\u0645\u062F\u0629. \u0627\u0644\u062D\u0635\u0629 \u0627\u0644\u0648\u0627\u062D\u062F\u0629 \u0645\u0634 \u062F\u0627\u064A\u0645\u064B\u0627 \u062D\u0635\u0629: \u0645\u0645\u0643\u0646 \u062A\u0643\u0648\u0646 \u0646\u0635 \u0623\u0648 \u062D\u0635\u062A\u064A\u0646 \u062D\u0633\u0628 sessionUnits.
+
+
+
 
 
 
@@ -5244,6 +5250,49 @@ async function studentBalance(env, teacherId, todayIso, studentId, studentName) 
     recentPayments: payments
   };
 }
+async function lessonUnits(env, teacherId, from, to, studentId) {
+  const ds = await loadDataset(env, teacherId);
+  const sessionsById = /* @__PURE__ */ new Map();
+  for (const s of ds.sessions) sessionsById.set(s.id, s);
+  const names = /* @__PURE__ */ new Map();
+  for (const s of ds.students) names.set(s.id, String(s.name || ""));
+  const detail = [];
+  const perStudent = /* @__PURE__ */ new Map();
+  for (const att of ds.attendance) {
+    const sess = sessionsById.get(att.sessionId);
+    if (!sess) continue;
+    const date = String(sess.date || "");
+    if (!date || date < from || date > to) continue;
+    if (studentId && att.studentId !== studentId) continue;
+    const rec = perStudent.get(att.studentId) || { studentId: att.studentId, name: names.get(att.studentId) || "", units: 0, rows: 0, hourlyRows: 0 };
+    rec.rows += 1;
+    const hourly = sess.isHourly === true || att.hours !== void 0 && att.hours !== null && Number(att.hours) > 0;
+    if (hourly) {
+      rec.hourlyRows += 1;
+    } else {
+      const units = getConsumedUnitsForAttendance(att, sess);
+      rec.units = Math.round((rec.units + units) * 100) / 100;
+      detail.push({
+        date,
+        time: String(sess.startTime || "").slice(0, 5),
+        studentId: att.studentId,
+        studentName: rec.name,
+        units
+      });
+    }
+    perStudent.set(att.studentId, rec);
+  }
+  const students = Array.from(perStudent.values()).sort((a, b) => b.units - a.units);
+  detail.sort((a, b) => a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date));
+  return {
+    from,
+    to,
+    totalUnits: Math.round(students.reduce((sum, s) => sum + s.units, 0) * 100) / 100,
+    students,
+    hourlyRows: students.reduce((n, s) => n + s.hourlyRows, 0),
+    detail: detail.slice(0, 25)
+  };
+}
 
 // cloudflare/src/assistant/names.ts
 var ARABIC_LETTERS = {
@@ -5439,6 +5488,8 @@ var TOOL_SPECS = [
   { name: "money_overview", description: "\u0645\u064A\u0646 \u0639\u0644\u064A\u0647 \u0641\u0644\u0648\u0633 \u0645\u062A\u0623\u062E\u0631\u0629 \u0648\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0645\u062A\u0623\u062E\u0631\u0627\u062A (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637)", args: { month: "YYYY-MM \u0627\u062E\u062A\u064A\u0627\u0631\u064A: \u0645\u064A\u0646 \u0645\u062F\u0641\u0639\u0634 \u0627\u0644\u0634\u0647\u0631 \u062F\u0647" } },
   { name: "student_balance", description: "\u0631\u0635\u064A\u062F \u0637\u0627\u0644\u0628: \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0639\u0644\u064A\u0647 \u0648\u0622\u062E\u0631 \u0645\u062F\u0641\u0648\u0639\u0627\u062A\u0647 (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637)", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641 \u0623\u0648 \u062C\u0632\u0621 \u0645\u0646 \u0627\u0644\u0627\u0633\u0645" } },
   { name: "grades", description: "\u062F\u0631\u062C\u0627\u062A \u0648\u0648\u0627\u062C\u0628\u0627\u062A \u0648\u0633\u0644\u0648\u0643 \u0637\u0627\u0644\u0628", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641" } },
+  { name: "lesson_units", description: "\u0639\u062F\u062F \u0627\u0644\u062D\u0635\u0635 \u0627\u0644\u0641\u0639\u0644\u064A (\u0627\u0644\u0643\u0645\u064A\u0629) \u0627\u0644\u0644\u064A \u0627\u062A\u062D\u0633\u0628\u062A \u0644\u0637\u0627\u0644\u0628 \u0623\u0648 \u0644\u0643\u0644 \u0627\u0644\u0637\u0644\u0627\u0628 \u0641\u064A \u0641\u062A\u0631\u0629 \u2014 \u0628\u064A\u0639\u062A\u0645\u062F \u0639\u0644\u0649 sessionUnits \u0628\u062A\u0627\u0639\u0629 \u0627\u0644\u062A\u0637\u0628\u064A\u0642\u060C \u0645\u0634 \u0639\u062F\u062F \u0627\u0644\u0635\u0641\u0648\u0641 (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637)", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)", from: "YYYY-MM-DD (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)", to: "YYYY-MM-DD (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" } },
+  { name: "parent_facts", description: "\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u0644\u064A \u0623\u0645\u0631 \u0637\u0627\u0644\u0628 \u0644\u0635\u064A\u0627\u063A\u0629 \u0631\u0633\u0627\u0644\u0629 \u0644\u0647: \u062D\u0636\u0648\u0631 \u0627\u0644\u0637\u0627\u0644\u0628\u060C \u0623\u064A\u0627\u0645 \u062D\u0635\u0635\u0647\u060C \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0639\u0644\u064A\u0647\u060C \u0622\u062E\u0631 \u0627\u0644\u062F\u0631\u062C\u0627\u062A (\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637)", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641 \u0623\u0648 \u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628" } },
   { name: "propose_sessions", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0635 \u2014 \u0644\u0645\u0627 \u0627\u0644\u0645\u0639\u0644\u0645 \u064A\u0637\u0644\u0628 \u062A\u0633\u062C\u064A\u0644 \u0623\u0648 \u0625\u0636\u0627\u0641\u0629 \u062D\u0635\u0629 \u0635\u0631\u0627\u062D\u0629\u064B \u0628\u0633\u060C \u0645\u0634 \u0644\u0644\u0633\u0624\u0627\u0644 \u0639\u0646 \u0627\u0644\u062D\u0635\u0635", args: { groupId: "\u0627\u0644\u0645\u0639\u0631\u0641", date: "YYYY-MM-DD", startTime: "HH:MM", weeks: "\u0639\u062F\u062F \u0627\u0644\u0623\u0633\u0627\u0628\u064A\u0639 (\u0627\u062E\u062A\u064A\u0627\u0631\u064A)" } },
   { name: "propose_private_session", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0629 \u0644\u0637\u0627\u0644\u0628 (\u062D\u0635\u0629 \u0641\u0631\u062F\u064A\u0629) \u2014 \u0644\u0645\u0627 \u0627\u0644\u0645\u0639\u0644\u0645 \u064A\u0637\u0644\u0628 \u062A\u0633\u062C\u064A\u0644 \u062D\u0635\u0629 \u0635\u0631\u0627\u062D\u0629\u064B", args: { studentId: "\u0627\u0644\u0645\u0639\u0631\u0641 \u0623\u0648 \u0627\u0644\u0627\u0633\u0645", date: "YYYY-MM-DD", startTime: "HH:MM" } },
   { name: "propose_attendance", description: "\u0627\u0642\u062A\u0631\u0627\u062D \u062A\u0633\u062C\u064A\u0644 \u062D\u0636\u0648\u0631 \u2014 \u0644\u0645\u0627 \u0627\u0644\u0645\u0639\u0644\u0645 \u064A\u0637\u0644\u0628 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062D\u0636\u0648\u0631 \u0635\u0631\u0627\u062D\u0629\u064B \u0628\u0633", args: { sessionId: "\u0627\u0644\u0645\u0639\u0631\u0641", present: "\u0645\u0635\u0641\u0648\u0641\u0629 \u0645\u0639\u0631\u0641\u0627\u062A \u0627\u0644\u0637\u0644\u0627\u0628 \u0627\u0644\u062D\u0627\u0636\u0631\u064A\u0646", absent: "\u0645\u0635\u0641\u0648\u0641\u0629 \u0627\u0644\u063A\u0627\u0626\u0628\u064A\u0646" } }
@@ -5512,11 +5563,11 @@ var DAY_ALIASES = {
 };
 function dayIndex(value) {
   if (typeof value === "number") return value >= 0 && value <= 6 ? value : null;
-  const clean = String(value ?? "").trim().toLowerCase().replace(/[\u064B-\u0652]/g, "");
-  if (!clean) return null;
-  if (clean in DAY_ALIASES) return DAY_ALIASES[clean];
+  const clean2 = String(value ?? "").trim().toLowerCase().replace(/[\u064B-\u0652]/g, "");
+  if (!clean2) return null;
+  if (clean2 in DAY_ALIASES) return DAY_ALIASES[clean2];
   for (const key of Object.keys(DAY_ALIASES)) {
-    if (key.length > 3 && clean.includes(key)) return DAY_ALIASES[key];
+    if (key.length > 3 && clean2.includes(key)) return DAY_ALIASES[key];
   }
   return null;
 }
@@ -5754,6 +5805,73 @@ async function runTool(ctx, name, args) {
         );
         return { data: { student: { id: student.id, name: student.name }, assignments, results, behaviour } };
       }
+      case "lesson_units": {
+        let sid = null;
+        const rawStudent = String(args?.studentId || args?.name || "").trim();
+        if (rawStudent) {
+          const st = await resolveStudent(ctx, rawStudent);
+          if (!st) return { error: "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" };
+          if (st.ambiguous) return { data: { needDisambiguation: st.ambiguous } };
+          sid = String(st.id);
+        }
+        const monthStart = `${ctx.today.slice(0, 7)}-01`;
+        const y = Number(ctx.today.slice(0, 4));
+        const m = Number(ctx.today.slice(5, 7));
+        const monthEnd = `${ctx.today.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+        const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
+        const from = isDate(args?.from) ? String(args.from) : monthStart;
+        const to = isDate(args?.to) ? String(args.to) : monthEnd;
+        const data = await lessonUnits(ctx.env, ctx.teacherId, from, to, sid);
+        return { data };
+      }
+      case "parent_facts": {
+        const student = await resolveStudent(ctx, args?.studentId || args?.name);
+        if (!student) return { error: "\u0645\u0641\u064A\u0634 \u0637\u0627\u0644\u0628 \u0628\u0627\u0644\u0627\u0633\u0645 \u062F\u0647" };
+        if (student.ambiguous) return { data: { needDisambiguation: student.ambiguous } };
+        const full = await rows(
+          ctx,
+          `SELECT id, name, data_json, parent_phone FROM students WHERE teacher_id = ? AND id = ? AND deleted = 0`,
+          [ctx.teacherId, student.id]
+        );
+        const srow = full[0] || {};
+        const extra = parseJson(srow.data_json, {});
+        const weekly = Array.from(/* @__PURE__ */ new Set([...daysOf(extra, "scheduleDays"), ...daysOf(extra, "privateDays")])).sort((a, b) => a - b).map((d) => {
+          const raw = timesForDay(extra, d);
+          const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+          return { day: AR_DAYS[d], times: list.map((t) => String(t).slice(0, 5)) };
+        });
+        const att = await rows(
+          ctx,
+          `SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN status IN ('present','late') THEN 1 ELSE 0 END) AS attended,
+                  SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) AS absent,
+                  SUM(CASE WHEN status = 'excused' THEN 1 ELSE 0 END) AS excused
+             FROM attendance WHERE teacher_id = ? AND student_id = ? AND deleted = 0`,
+          [ctx.teacherId, student.id]
+        );
+        const marks = await rows(
+          ctx,
+          `SELECT a.status, a.assigned_at, t.title FROM homework_assignments a
+             LEFT JOIN homework_tests t ON t.teacher_id = a.teacher_id AND t.id = a.test_id
+            WHERE a.teacher_id = ? AND a.student_id = ? AND a.deleted = 0
+            ORDER BY a.assigned_at DESC LIMIT 3`,
+          [ctx.teacherId, student.id]
+        );
+        const money = await studentBalance(ctx.env, ctx.teacherId, ctx.today, String(student.id), String(student.name || ""));
+        const parentName = String(extra.parentName || "").trim() || null;
+        const parentPhone = String(extra.parentPhone || srow.parent_phone || "").trim() || null;
+        return {
+          data: {
+            student: { name: String(student.name || "") },
+            parent: { name: parentName, phone: parentPhone },
+            weekly,
+            attendance: att[0] || { total: 0, attended: 0, absent: 0, excused: 0 },
+            marks,
+            outstanding: money.outstanding,
+            hasOutstanding: money.hasOutstanding
+          }
+        };
+      }
       case "propose_sessions": {
         const groupId = String(args?.groupId || "").trim();
         if (!groupId) return { error: "\u062D\u062F\u062F \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0629" };
@@ -5912,6 +6030,197 @@ async function applyProposal(env, teacherId, ops) {
   return applySyncOperations(env.DB, teacherId, ops, 0);
 }
 
+// cloudflare/src/assistant/render.ts
+var clean = (v) => String(v ?? "").trim();
+var hhmm = (v) => {
+  const s = clean(v);
+  const m = /^(\d{1,2}):(\d{2})/.exec(s);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mi = Number(m[2]);
+  if (!(h >= 0 && h <= 23) || !(mi >= 0 && mi <= 59)) return null;
+  return `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
+};
+var timesOf = (v) => {
+  if (Array.isArray(v)) return v.map(hhmm).filter(Boolean);
+  const one = hhmm(v);
+  return one ? [one] : [];
+};
+var joinAr = (items) => items.filter(Boolean).join("\u060C ");
+var MONEY_TOOLS = /* @__PURE__ */ new Set(["money_overview", "student_balance"]);
+var LIST_TOOLS = /* @__PURE__ */ new Set([
+  "day_schedule",
+  "weekday_schedule",
+  "find_free_slot",
+  "list_students",
+  "get_student",
+  "list_groups",
+  "grades",
+  "lesson_units"
+]);
+function renderDisambiguation(data) {
+  if (!data || !Array.isArray(data.needDisambiguation)) return null;
+  const names = data.needDisambiguation.map((x) => clean(x && x.name ? x.name : x)).filter(Boolean);
+  return names.length ? `\u0645\u0634 \u0648\u0627\u0636\u062D \u062A\u0642\u0635\u062F \u0645\u064A\u0646: ${joinAr(names)}. \u0642\u0648\u0644\u064A \u0627\u0644\u0627\u0633\u0645 \u0643\u0627\u0645\u0644.` : null;
+}
+function renderDaySchedule(data) {
+  const sessions = Array.isArray(data?.sessions) ? data.sessions : [];
+  const date = clean(data?.date);
+  if (!sessions.length) return `\u0645\u0641\u064A\u0634 \u062D\u0635\u0635 \u0645\u0633\u062C\u0644\u0629 ${date ? `\u064A\u0648\u0645 ${date}` : "\u0641\u064A \u0627\u0644\u064A\u0648\u0645 \u062F\u0647"}.`;
+  const lines = sessions.map((s) => {
+    const t = hhmm(s?.start_time);
+    const label = clean(s?.group_name) || "\u062D\u0635\u0629 \u062E\u0627\u0635\u0629";
+    return { t, line: `${t || "\u0628\u062F\u0648\u0646 \u0645\u064A\u0639\u0627\u062F"} \xB7 ${label}` };
+  }).sort((a, b) => String(a.t || "99:99").localeCompare(String(b.t || "99:99"))).map((x) => x.line);
+  return lines.join("\n");
+}
+function renderWeekdaySchedule(data, wantFree) {
+  const weekday = clean(data?.weekday);
+  const list = wantFree ? Array.isArray(data?.freeThatDay) ? data.freeThatDay : [] : Array.isArray(data?.onThatDay) ? data.onThatDay : [];
+  if (!list.length) {
+    return wantFree ? `\u0645\u0641\u064A\u0634 \u062D\u062F \u0641\u0627\u0636\u064A \u064A\u0648\u0645 ${weekday}.` : `\u0645\u0641\u064A\u0634 \u062D\u062F \u0639\u0646\u062F\u0647 \u062D\u0635\u0635 \u064A\u0648\u0645 ${weekday}.`;
+  }
+  if (wantFree) {
+    return `\u0641\u0627\u0636\u064A \u064A\u0648\u0645 ${weekday}: ${joinAr(list.map((s) => clean(s?.name)).filter(Boolean))}`;
+  }
+  const rows2 = list.map((s) => {
+    const name = clean(s?.name);
+    const isPrivate = clean(s?.basis) === "private";
+    const times = isPrivate ? timesOf(s?.privateTime) : timesOf(s?.time);
+    const t = times[0] || null;
+    return { t, line: t ? `${name} ${t}` : `${name} (\u0645\u0646 \u063A\u064A\u0631 \u0645\u064A\u0639\u0627\u062F \u0645\u0633\u062C\u0644)` };
+  }).sort((a, b) => {
+    const at = String(a.t || "99:99");
+    const bt = String(b.t || "99:99");
+    return at === bt ? 0 : at.localeCompare(bt);
+  }).map((x) => x.line);
+  return `\u062D\u0635\u0635 \u064A\u0648\u0645 ${weekday}:
+${rows2.join("\n")}`;
+}
+function renderFreeSlot(data) {
+  const slots = Array.isArray(data?.freeSlots) ? data.freeSlots : [];
+  const weekday = clean(data?.weekday);
+  const date = clean(data?.date);
+  if (!slots.length) return `\u0645\u0641\u064A\u0634 \u0645\u0648\u0627\u0639\u064A\u062F \u0641\u0627\u0636\u064A\u0629 \u064A\u0648\u0645 ${weekday} ${date}.`.replace(/\s+/g, " ").trim();
+  const rows2 = slots.map((s) => {
+    const t = hhmm(s?.time);
+    return { t, line: `${t || clean(s?.time)} \xB7 ${clean(s?.group) || "\u0645\u062C\u0645\u0648\u0639\u0629"}` };
+  }).sort((a, b) => String(a.t || "99:99").localeCompare(String(b.t || "99:99"))).map((x) => x.line);
+  return `\u0641\u0627\u0636\u064A \u064A\u0648\u0645 ${weekday} ${date}:
+${rows2.join("\n")}`;
+}
+function renderStudents(data) {
+  const students = Array.isArray(data?.students) ? data.students : [];
+  const count = Number(data?.count ?? students.length);
+  if (!students.length) return "\u0645\u0641\u064A\u0634 \u0637\u0644\u0627\u0628 \u0645\u0637\u0627\u0628\u0642\u064A\u0646.";
+  if (count > 12) return `\u0639\u0646\u062F\u0643 ${count} \u0637\u0627\u0644\u0628.`;
+  return joinAr(students.map((s) => clean(s?.name)).filter(Boolean));
+}
+function renderStudent(data) {
+  const name = clean(data?.student?.name);
+  if (!name) return "";
+  const total = Number(data?.attendance?.total ?? 0);
+  const attended = Number(data?.attendance?.attended ?? 0);
+  const services = (Array.isArray(data?.enrollments) ? data.enrollments : []).map((e) => clean(e?.group_name) || clean(e?.service_type) || "\u062D\u0635\u0629 \u062E\u0627\u0635\u0629").filter(Boolean);
+  const parts = [name];
+  if (total > 0) parts.push(`\u062D\u0636\u0648\u0631 ${attended} \u0645\u0646 ${total}`);
+  if (services.length) parts.push(joinAr(Array.from(new Set(services))));
+  return parts.join(" \xB7 ");
+}
+function formatQty(units) {
+  const u = Math.round(Number(units || 0) * 100) / 100;
+  if (u === 0.5) return "\u0646\u0635\u0641 \u062D\u0635\u0629";
+  if (u === 1) return "\u062D\u0635\u0629 \u0648\u0627\u062D\u062F\u0629";
+  if (u === 1.5) return "\u062D\u0635\u0629 \u0648\u0646\u0635\u0641";
+  if (u === 2) return "\u062D\u0635\u062A\u0627\u0646";
+  if (u === 2.5) return "\u062D\u0635\u062A\u0627\u0646 \u0648\u0646\u0635\u0641";
+  if (u === 3) return "3 \u062D\u0635\u0635";
+  if (u > 2 && u <= 10 && Number.isInteger(u)) return `${u} \u062D\u0635\u0635`;
+  return `${u} \u062D\u0635\u0629`;
+}
+function renderLessonUnits(data) {
+  const students = Array.isArray(data?.students) ? data.students : [];
+  const detail = Array.isArray(data?.detail) ? data.detail : [];
+  const from = clean(data?.from);
+  const to = clean(data?.to);
+  const hourly = Number(data?.hourlyRows || 0);
+  const note = hourly > 0 ? ` (${hourly} \u0635\u0641 \u0645\u062D\u0633\u0648\u0628 \u0628\u0627\u0644\u0633\u0627\u0639\u0627\u062A\u060C \u0645\u0634 \u062F\u0627\u062E\u0644 \u0641\u064A \u0639\u062F\u062F \u0627\u0644\u062D\u0635\u0635)` : "";
+  if (!students.length) return `\u0645\u0641\u064A\u0634 \u062D\u0635\u0635 \u0645\u062D\u0633\u0648\u0628\u0629 \u0645\u0646 ${from} \u0644\u0640 ${to}.${note}`;
+  if (students.length === 1) {
+    const s = students[0];
+    const lines = detail.slice(0, 10).map((d) => `${clean(d?.date)} ${clean(d?.time)} \xB7 ${formatQty(d?.units)}`);
+    return `${clean(s?.name)}: ${formatQty(s?.units)} \u0645\u0646 ${from} \u0644\u0640 ${to}${note}${lines.length ? `
+${lines.join("\n")}` : ""}`;
+  }
+  const list = students.slice(0, 10).map((s) => `${clean(s?.name)} ${formatQty(s?.units)}`).join("\n");
+  return `\u0627\u0644\u062D\u0635\u0635 \u0645\u0646 ${from} \u0644\u0640 ${to}:
+${list}${note}`;
+}
+function renderGroups(data) {
+  const groups = Array.isArray(data) ? data : [];
+  if (!groups.length) return "\u0645\u0641\u064A\u0634 \u0645\u062C\u0645\u0648\u0639\u0627\u062A \u0645\u0633\u062C\u0644\u0629.";
+  return groups.map((g) => clean(g?.name)).filter(Boolean).join("\u060C ");
+}
+function renderGrades(data) {
+  const name = clean(data?.student?.name);
+  const assignments = Array.isArray(data?.assignments) ? data.assignments : [];
+  const behaviour = Array.isArray(data?.behaviour) ? data.behaviour : [];
+  if (!assignments.length && !behaviour.length) {
+    return name ? `\u0645\u0641\u064A\u0634 \u062F\u0631\u062C\u0627\u062A \u0648\u0644\u0627 \u0648\u0627\u062C\u0628\u0627\u062A \u0648\u0644\u0627 \u0633\u0644\u0648\u0643 \u0645\u0633\u062C\u0644\u064A\u0646 \u0644\u0640 ${name}.` : "\u0645\u0641\u064A\u0634 \u062F\u0631\u062C\u0627\u062A \u0645\u0633\u062C\u0644\u0629.";
+  }
+  const lines = assignments.slice(0, 10).map((a) => `${clean(a?.title) || "\u0648\u0627\u062C\u0628"} \xB7 ${clean(a?.status) || "\u2014"}`);
+  return lines.join("\n");
+}
+function renderListBlock(tool, data, userText) {
+  const dis = renderDisambiguation(data);
+  if (dis) return dis;
+  if (!data) return null;
+  const wantFree = /فاضي|فاضية|متاح|متاحة/.test(String(userText || ""));
+  switch (tool) {
+    case "day_schedule":
+      return renderDaySchedule(data);
+    case "weekday_schedule":
+      return renderWeekdaySchedule(data, wantFree);
+    case "find_free_slot":
+      return renderFreeSlot(data);
+    case "list_students":
+      return renderStudents(data);
+    case "get_student":
+      return renderStudent(data);
+    case "list_groups":
+      return renderGroups(data);
+    case "grades":
+      return renderGrades(data);
+    case "lesson_units":
+      return renderLessonUnits(data);
+    default:
+      return null;
+  }
+}
+function renderMoneyBlock(tool, data) {
+  const dis = renderDisambiguation(data);
+  if (dis) return dis;
+  const fmt = (n) => String(Math.round(Number(n || 0) * 100) / 100);
+  const d = data || {};
+  if (tool === "money_overview") {
+    const owing = Array.isArray(d.owing) ? d.owing : [];
+    const unpaid = Array.isArray(d.unpaidInPeriod) ? d.unpaidInPeriod : null;
+    const list = (unpaid || owing).slice(0, 8).map((s) => `${clean(s?.name)} ${fmt(s?.amount)}`).join("\u060C ");
+    if (unpaid) {
+      if (!unpaid.length) return `\u0643\u0644 \u0627\u0644\u0637\u0644\u0627\u0628 \u062F\u0641\u0639\u0648\u0627 \u0627\u0644\u0634\u0647\u0631 ${clean(d.period)}.`;
+      return `\u0641\u064A ${d.unpaidInPeriodCount} \u0637\u0627\u0644\u0628 \u0645\u062F\u0641\u0639\u0648\u0634 \u0627\u0644\u0634\u0647\u0631 ${clean(d.period)}. \u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0639\u0644\u064A\u0647\u0645: ${list}.`;
+    }
+    if (!owing.length) return "\u0645\u0641\u064A\u0634 \u0641\u0644\u0648\u0633 \u0645\u062A\u0623\u062E\u0631\u0629 \u0639\u0644\u0649 \u0623\u064A \u0637\u0627\u0644\u0628.";
+    return `\u0641\u064A ${d.owingCount} \u0637\u0627\u0644\u0628 \u0639\u0644\u064A\u0647\u0645 \u0641\u0644\u0648\u0633 \u0645\u062A\u0623\u062E\u0631\u0629\u060C \u0627\u0644\u0625\u062C\u0645\u0627\u0644\u064A ${fmt(d.totalOutstanding)} \u062C\u0646\u064A\u0647. \u0623\u0628\u0631\u0632\u0647\u0645: ${list}.`;
+  }
+  if (tool === "student_balance") {
+    const name = clean(d?.student?.name);
+    if (!name) return "\u0645\u0634 \u0644\u0627\u0642\u064A \u0628\u064A\u0627\u0646\u0627\u062A \u0641\u0644\u0648\u0633 \u0644\u0644\u0637\u0627\u0644\u0628 \u062F\u0647.";
+    return d.hasOutstanding && Number(d.outstanding) > 0 ? `\u0627\u0644\u0645\u062A\u0623\u062E\u0631 \u0639\u0644\u0649 ${name}: ${fmt(d.outstanding)} \u062C\u0646\u064A\u0647.` : `\u0645\u0641\u064A\u0634 \u0645\u062A\u0623\u062E\u0631\u0627\u062A \u0639\u0644\u0649 ${name}.`;
+  }
+  return null;
+}
+
 // cloudflare/src/assistant/agent.ts
 var AR_DAYS2 = ["\u0627\u0644\u0623\u062D\u062F", "\u0627\u0644\u0627\u062B\u0646\u064A\u0646", "\u0627\u0644\u062B\u0644\u0627\u062B\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062E\u0645\u064A\u0633", "\u0627\u0644\u062C\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062A"];
 var WRITE_VERB = /(?:^|\s)[وف]?(?:ال|لل)?(?:[أتاين]?سجل|تسجيل|ضيف|[أت]?ضف|احجز|[أا]?حجز|عدل|عدّل|تعديل|[أا]?لغي|إلغاء|الغاء|احذف|[أا]?مسح|حذف|تأكيد|[أا]?كد|غيّر|غير)(?=\s|$|[.,!؟?:؛])/;
@@ -6042,9 +6351,34 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
   const proposals = [];
   let steps = 0;
   let lastText = "";
+  const blocks = [];
+  let hadMoney = false;
+  let aiFailed = false;
+  const collect = (tool, data) => {
+    if (!data) return;
+    if (MONEY_TOOLS.has(tool)) {
+      const b = renderMoneyBlock(tool, data);
+      if (b) {
+        blocks.push(b);
+        hadMoney = true;
+      }
+      return;
+    }
+    if (LIST_TOOLS.has(tool)) {
+      const b = renderListBlock(tool, data, userText);
+      if (b) blocks.push(b);
+    }
+  };
   while (steps < maxSteps) {
     steps += 1;
-    const output = await runModel(env, model, messages);
+    let output;
+    try {
+      output = await runModel(env, model, messages);
+    } catch (e) {
+      console.error("MODEL_FAILED", String(e?.message ?? e));
+      aiFailed = true;
+      break;
+    }
     lastText = output.text;
     const call = output.toolCall;
     if (!call) break;
@@ -6068,6 +6402,7 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
       continue;
     }
     const outcome = await runTool(ctx, call.tool, call.args);
+    collect(call.tool, outcome.data);
     if (outcome.proposal) {
       const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
       proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
@@ -6092,7 +6427,14 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
     });
     for (let extra = 0; extra < 2 && steps < maxSteps; extra += 1) {
       steps += 1;
-      const out = await runModel(env, model, messages);
+      let out;
+      try {
+        out = await runModel(env, model, messages);
+      } catch (e) {
+        console.error("MODEL_FAILED_REPAIR", String(e?.message ?? e));
+        aiFailed = true;
+        break;
+      }
       lastText = out.text;
       const call = out.toolCall;
       if (!call) break;
@@ -6103,6 +6445,7 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
         continue;
       }
       const outcome = await runTool(ctx, call.tool, call.args);
+      collect(call.tool, outcome.data);
       if (outcome.proposal) {
         const actionId = await persistProposal(outcome.proposal.tool, call.args, outcome.proposal.summaryAr, outcome.proposal.ops);
         proposals.push({ actionId, tool: outcome.proposal.tool, summaryAr: outcome.proposal.summaryAr, opCount: outcome.proposal.ops.length });
@@ -6116,17 +6459,47 @@ async function runAssistantTurn(env, teacherId, history, userText, teacherProfil
   }
   const cleaned = stripToolJson(lastText);
   const safeText = cleaned && cleaned !== "[object Object]" ? cleaned : "";
-  let reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join("\n") : "\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0637\u0644\u0628\u060C \u0642\u0648\u0644\u064A \u062A\u0627\u0646\u064A \u0628\u0634\u0643\u0644 \u0623\u0628\u0633\u0637.");
+  const uniqueBlocks = blocks.filter((b, i) => Boolean(b) && blocks.indexOf(b) === i);
+  let reply;
+  if (uniqueBlocks.length) {
+    const first = uniqueBlocks[0] || "";
+    const intro = hadMoney || /^مفيش/.test(first) ? "" : introSentence(safeText);
+    reply = intro ? `${intro}
+${uniqueBlocks.join("\n")}` : uniqueBlocks.join("\n");
+  } else {
+    reply = safeText || (proposals.length ? proposals.map((p) => p.summaryAr).join("\n") : "\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0637\u0644\u0628\u060C \u0642\u0648\u0644\u064A \u062A\u0627\u0646\u064A \u0628\u0634\u0643\u0644 \u0623\u0628\u0633\u0637.");
+  }
+  if (!uniqueBlocks.length && !wantsWrite && /حصص|lessons/.test(userText) && /امبارح|امس|أمس/.test(normalizeArabic2(userText)) && /مفيش طالب/.test(reply)) {
+    reply = "\u0645\u0641\u064A\u0634 \u062D\u0635\u0635 \u0645\u0633\u062C\u0644\u0629 \u0627\u0645\u0628\u0627\u0631\u062D.";
+  }
   if (wantsWrite && proposals.length === 0 && /مفيش طالب|مش فاهم الطلب|مفيش مجموعات|مفيش طلاب/.test(reply)) {
     reply = "\u0623\u0633\u062C\u0644 \u062D\u0635\u0629 \u0644\u0645\u064A\u0646 \u0648\u0627\u0645\u062A\u0649\u061F \u0627\u0643\u062A\u0628 \u0627\u0633\u0645 \u0627\u0644\u0637\u0627\u0644\u0628 \u0648\u0627\u0644\u0645\u064A\u0639\u0627\u062F \u0648\u0623\u0646\u0627 \u0623\u062C\u0647\u0632\u0647\u0627 \u0644\u0644\u062A\u0623\u0643\u064A\u062F.";
   }
+  const capabilityQuestion = /بتساعدني|بتعمل ايه|تقدر تعمل|امكانيات|بتعرف تعمل/.test(normalizeArabic2(userText));
+  if (!hadMoney && !capabilityQuestion && proposals.length === 0 && /جنيه|فلوس|متأخر|مدفوع|دفع|رصيد/.test(reply)) {
+    const kept = reply.split(/(?<=[.؟!])\s+|\n+/).map((x) => x.trim()).filter(Boolean).filter((x) => !/جنيه|فلوس|متأخر|مدفوع|دفع|رصيد/.test(x));
+    reply = kept.length ? kept.join(" ") : "\u0645\u0634 \u0644\u0627\u0642\u064A \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0641\u0644\u0648\u0633 \u062F\u064A. \u0627\u0633\u0623\u0644\u0646\u064A \u0639\u0646 \u0627\u0644\u0641\u0644\u0648\u0633 \u0641\u064A \u0633\u0624\u0627\u0644 \u0644\u0648\u062D\u062F\u0647 \u0648\u0623\u0646\u0627 \u0623\u062C\u064A\u0628\u0647\u0627 \u0645\u0646 \u0628\u064A\u0627\u0646\u0627\u062A\u0643.";
+  }
+  if (aiFailed && !blocks.length && !proposals.length) {
+    reply = "\u0645\u0634 \u0642\u0627\u062F\u0631 \u0623\u0648\u0635\u0644 \u0644\u0644\u0645\u0648\u062F\u064A\u0644 \u062F\u0644\u0648\u0642\u062A\u064A. \u062C\u0631\u0628 \u062A\u0627\u0646\u064A \u0628\u0639\u062F \u0634\u0648\u064A\u0629.";
+  }
   return { reply, proposals, model, steps };
+}
+function introSentence(text) {
+  const first = String(text || "").split(/(?<=[.؟!\n])/).map((x) => x.trim()).filter(Boolean)[0] || "";
+  if (!first || first.length > 120 || /\d/.test(first)) return "";
+  return first;
 }
 
 // cloudflare/src/assistant/backfill.ts
 var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 var TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 var KEY_RE = /^[A-Za-z0-9_-]{8,64}$/;
+function unitsOf(lesson) {
+  const raw = Number(lesson?.units);
+  if (!Number.isFinite(raw) || raw <= 0) return 1;
+  return Math.round(raw * 100) / 100;
+}
 function newId2(prefix) {
   return `${prefix}_${crypto.randomUUID()}`;
 }
@@ -6218,7 +6591,8 @@ async function previewBackfill(env, teacherId, req) {
       serviceAr: lesson.serviceAr ? String(lesson.serviceAr) : null,
       groupName: match.groupName,
       matched: readable,
-      isPrivate: !match.groupId
+      isPrivate: !match.groupId,
+      units: unitsOf(lesson)
     };
   });
   return {
@@ -6275,7 +6649,8 @@ async function applyBackfill(env, teacherId, req) {
       serviceAr: lesson.serviceAr ? String(lesson.serviceAr) : null,
       groupName: match.groupName,
       matched: DATE_RE.test(date) && TIME_RE.test(time),
-      isPrivate: !match.groupId
+      isPrivate: !match.groupId,
+      units: unitsOf(lesson)
     };
     if (!row.matched) {
       skippedNoTime += 1;
@@ -6306,6 +6681,7 @@ async function applyBackfill(env, teacherId, req) {
         month: Number(date.slice(5, 7)),
         year: Number(date.slice(0, 4)),
         status: "completed",
+        sessionUnits: row.units,
         revision: 1,
         createdAt: now,
         updatedAt: now
@@ -6317,7 +6693,7 @@ async function applyBackfill(env, teacherId, req) {
       entityType: "attendance",
       entityId: newId2("att"),
       opType: "upsert",
-      payload: { sessionId, studentId, status, isCharged: false, recordedAt: now, revision: 1 },
+      payload: { sessionId, studentId, status, sessionUnits: row.units, isCharged: false, recordedAt: now, revision: 1 },
       clientTs: now
     });
   }
@@ -7501,16 +7877,16 @@ ${teacherName}`;
          VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET updated_at = excluded.updated_at`
       ).bind(threadId, user.id, message.slice(0, 60), now, now).run();
-      await env.DB.prepare(
-        `INSERT INTO assistant_messages (id, thread_id, teacher_id, role, content, created_at)
-         VALUES (?, ?, ?, 'user', ?, ?)`
-      ).bind(`msg_${crypto.randomUUID()}`, threadId, user.id, message, now).run();
       const historyRows = await env.DB.prepare(
         `SELECT role, content FROM assistant_messages
           WHERE thread_id = ? AND teacher_id = ? AND role IN ('user','assistant')
           ORDER BY created_at DESC LIMIT 8`
       ).bind(threadId, user.id).all();
       const history = (historyRows.results || []).reverse();
+      await env.DB.prepare(
+        `INSERT INTO assistant_messages (id, thread_id, teacher_id, role, content, created_at)
+         VALUES (?, ?, ?, 'user', ?, ?)`
+      ).bind(`msg_${crypto.randomUUID()}`, threadId, user.id, message, now).run();
       const profile = { name: user.name || "\u0627\u0644\u0645\u0639\u0644\u0645", subject: user.subject || "\u0639\u0627\u0645", center: "" };
       const result = await runAssistantTurn(
         env,

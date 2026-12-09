@@ -134,7 +134,7 @@ export const TeacherAvatarPicker: React.FC<TeacherAvatarPickerProps> = ({
               avatarMode: frame ? 'manual' : 'auto',
             }}
             avatarId={frame || 'auto'}
-            size="2xl"
+            size="xl"
             showFrame={Boolean(frame)}
           />
           <div className="flex items-center gap-2 mt-1">
