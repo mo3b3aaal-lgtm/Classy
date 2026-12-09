@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AppIcon } from './ui/AppIcon';
 import { StudentAvatar } from './StudentAvatar';
 import { StudentAvatarId, TeacherProfile } from '../types';
@@ -14,7 +15,23 @@ import { useTranslation } from '../utils/i18n';
  * (256x256, quality 0.8) stored on the profile record, and the same 12 frame
  * PNGs from /assets/avatars, drawn by the existing <StudentAvatar /> renderer.
  * Everything is optional: with no photo set nothing new is rendered anywhere.
+ *
+ * The sheet is rendered in a portal on document.body and laid out as a flex
+ * column with a non-scrolling footer, so the Save button is always on screen
+ * and always clears the Android navigation bar / gesture area.
  */
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      if (typeof event.target?.result === 'string') resolve(event.target.result);
+      else reject(new Error('Failed to read image file'));
+    };
+    reader.onerror = () => reject(reader.error || new Error('Failed to read image file'));
+    reader.readAsDataURL(file);
+  });
+}
 
 interface TeacherAvatarPickerProps {
   isOpen: boolean;
@@ -49,8 +66,6 @@ export const TeacherAvatarPicker: React.FC<TeacherAvatarPickerProps> = ({
     setIsSaving(false);
   }, [isOpen, teacherProfile.profilePhoto, teacherProfile.achievementFrame]);
 
-  if (!isOpen) return null;
-
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -61,8 +76,19 @@ export const TeacherAvatarPicker: React.FC<TeacherAvatarPickerProps> = ({
       const compressed = await compressImage(file, 256, 256, 0.8);
       setPhoto(compressed);
     } catch (err) {
+      // Some camera formats cannot be drawn on a canvas in the WebView. Fall back
+      // to the file itself so the photo still appears and can be saved.
       console.error('Failed to compress teacher photo:', err);
-      setError(isEn ? 'Could not read this image.' : 'مش قادر أقرأ الصورة دي.');
+      try {
+        const raw = await readFileAsDataUrl(file);
+        if (raw.length > 700_000) {
+          setError(isEn ? 'This image is too large.' : 'الصورة كبيرة أوي.');
+        } else {
+          setPhoto(raw);
+        }
+      } catch {
+        setError(isEn ? 'Could not read this image.' : 'مش قادر أقرأ الصورة دي.');
+      }
     } finally {
       setIsCompressing(false);
     }
@@ -93,19 +119,26 @@ export const TeacherAvatarPicker: React.FC<TeacherAvatarPickerProps> = ({
     }
   };
 
-  return (
+  if (!isOpen) return null;
+
+  const previewKey = photo ? `photo-${photo.length}-${photo.slice(-16)}` : 'empty';
+
+  const sheet = (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-navy/40 backdrop-blur-[2px] animate-in fade-in duration-150"
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-navy/40 backdrop-blur-[2px] animate-in fade-in duration-150"
+      style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       dir={isRTL ? 'rtl' : 'ltr'}
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-t-3xl bg-page border-t border-line shadow-2xl px-5 pt-4 pb-6 space-y-4 animate-in slide-in-from-bottom duration-200"
+        data-testid="teacher-picker-sheet"
+        className="w-full max-w-md flex flex-col rounded-t-3xl bg-page border-t border-line shadow-2xl animate-in slide-in-from-bottom duration-200"
+        style={{ maxHeight: 'min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px))' }}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="shrink-0 px-5 pt-4 pb-2 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-[15px] font-bold text-navy">
               {isEn ? 'Your photo & frame' : 'صورتك وإطارك'}
@@ -124,160 +157,172 @@ export const TeacherAvatarPicker: React.FC<TeacherAvatarPickerProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-col items-center gap-2 py-1">
-          <StudentAvatar
-            student={{
-              id: 'teacher',
-              name: teacherProfile.name,
-              profilePhoto: photo || undefined,
-              avatarId: frame || 'auto',
-              avatarMode: frame ? 'manual' : 'auto',
-            }}
-            avatarId={frame || 'auto'}
-            size="xl"
-            showFrame={Boolean(frame)}
-          />
-          <div className="flex items-center gap-2 mt-1">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isCompressing}
-              className="btn-navy px-3.5 py-2 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
-            >
-              <AppIcon name="upload" size={14} />
-              <span>
-                {isCompressing
-                  ? isEn
-                    ? 'Preparing...'
-                    : 'جاري التجهيز...'
-                  : photo
-                  ? isEn
-                    ? 'Change photo'
-                    : 'تغيير الصورة'
-                  : isEn
-                  ? 'Add photo'
-                  : 'اختر صورة'}
-              </span>
-            </button>
-            {photo && (
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-3 space-y-3">
+          <div className="flex flex-col items-center gap-2">
+            <StudentAvatar
+              key={previewKey}
+              student={{
+                id: 'teacher',
+                name: teacherProfile.name,
+                profilePhoto: photo || undefined,
+                avatarId: frame || 'auto',
+                avatarMode: frame ? 'manual' : 'auto',
+              }}
+              profilePhoto={photo || undefined}
+              avatarId={frame || 'auto'}
+              size="xl"
+              showFrame={Boolean(frame)}
+            />
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleRemovePhoto}
-                className="px-3 py-2 text-xs font-semibold rounded-xl border border-line bg-white text-slate inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isCompressing}
+                className="btn-navy px-3.5 py-2 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
-                <AppIcon name="trash" size={14} />
-                <span>{isEn ? 'Remove' : 'مسح الصورة'}</span>
+                <AppIcon name="upload" size={14} />
+                <span>
+                  {isCompressing
+                    ? isEn
+                      ? 'Preparing...'
+                      : 'جاري التجهيز...'
+                    : photo
+                    ? isEn
+                      ? 'Change photo'
+                      : 'تغيير الصورة'
+                    : isEn
+                    ? 'Add photo'
+                    : 'اختر صورة'}
+                </span>
               </button>
-            )}
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-navy flex items-center gap-1.5">
-              <AppIcon name="award" size={14} className="text-navy" />
-              <span>{isEn ? 'Frame' : 'الإطار'}</span>
-            </p>
-            <span className="text-[10.5px] text-slate">
-              {isEn ? '12 frames' : '١٢ إطار'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => setFrame(null)}
-              aria-pressed={!frame}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2 cursor-pointer transition-all ${
-                !frame
-                  ? 'border-navy ring-1 ring-navy/30 bg-mint-soft/40'
-                  : 'border-line bg-white hover:border-navy/40'
-              }`}
-            >
-              <div className="w-14 h-14 flex items-center justify-center">
-                <StudentAvatar
-                  student={{
-                    id: 'teacher',
-                    name: teacherProfile.name,
-                    profilePhoto: photo || undefined,
-                    avatarId: 'auto',
-                    avatarMode: 'auto',
-                  }}
-                  avatarId="auto"
-                  size="md"
-                  showFrame={false}
-                />
-              </div>
-              <span className="text-[10px] font-semibold text-slate">
-                {isEn ? 'No frame' : 'بدون إطار'}
-              </span>
-            </button>
-
-            {ORDERED_STUDENT_AVATARS.map((definition) => {
-              const selected = frame === definition.id;
-              return (
+              {photo && (
                 <button
-                  key={definition.id}
                   type="button"
-                  onClick={() => setFrame(definition.id)}
-                  aria-pressed={selected}
-                  title={isEn ? definition.titleEn : definition.titleAr}
-                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2 cursor-pointer transition-all ${
-                    selected
-                      ? 'border-navy ring-1 ring-navy/30 bg-mint-soft/40'
-                      : 'border-line bg-white hover:border-navy/40'
-                  }`}
+                  onClick={handleRemovePhoto}
+                  className="px-3 py-2 text-xs font-semibold rounded-xl border border-line bg-white text-slate inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <div className="w-14 h-14 flex items-center justify-center">
-                    <StudentAvatar
-                      student={{
-                        id: 'teacher',
-                        name: teacherProfile.name,
-                        profilePhoto: photo || undefined,
-                        avatarId: definition.id,
-                        avatarMode: 'manual',
-                      }}
-                      avatarId={definition.id}
-                      size="md"
-                      showFrame
-                    />
-                  </div>
-                  <span className="text-[10px] font-semibold text-slate">
-                    {definition.shortLabelAr}
-                  </span>
+                  <AppIcon name="trash" size={14} />
+                  <span>{isEn ? 'Remove' : 'مسح الصورة'}</span>
                 </button>
-              );
-            })}
+              )}
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold text-navy flex items-center gap-1.5">
+                <AppIcon name="award" size={14} className="text-navy" />
+                <span>{isEn ? 'Frame' : 'الإطار'}</span>
+              </p>
+              <span className="text-[10.5px] text-slate">{isEn ? '12 frames' : '١٢ إطار'}</span>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => setFrame(null)}
+                aria-pressed={!frame}
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2 cursor-pointer transition-all ${
+                  !frame
+                    ? 'border-navy ring-1 ring-navy/30 bg-mint-soft/40'
+                    : 'border-line bg-white hover:border-navy/40'
+                }`}
+              >
+                <div className="w-14 h-14 flex items-center justify-center">
+                  <StudentAvatar
+                    key={`none-${previewKey}`}
+                    student={{
+                      id: 'teacher',
+                      name: teacherProfile.name,
+                      profilePhoto: photo || undefined,
+                      avatarId: 'auto',
+                      avatarMode: 'auto',
+                    }}
+                    profilePhoto={photo || undefined}
+                    avatarId="auto"
+                    size="md"
+                    showFrame={false}
+                  />
+                </div>
+                <span className="text-[10px] font-semibold text-slate">
+                  {isEn ? 'No frame' : 'بدون إطار'}
+                </span>
+              </button>
+
+              {ORDERED_STUDENT_AVATARS.map((definition) => {
+                const selected = frame === definition.id;
+                return (
+                  <button
+                    key={definition.id}
+                    type="button"
+                    onClick={() => setFrame(definition.id)}
+                    aria-pressed={selected}
+                    title={isEn ? definition.titleEn : definition.titleAr}
+                    className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2 cursor-pointer transition-all ${
+                      selected
+                        ? 'border-navy ring-1 ring-navy/30 bg-mint-soft/40'
+                        : 'border-line bg-white hover:border-navy/40'
+                    }`}
+                  >
+                    <div className="w-14 h-14 flex items-center justify-center">
+                      <StudentAvatar
+                        key={`${definition.id}-${previewKey}`}
+                        student={{
+                          id: 'teacher',
+                          name: teacherProfile.name,
+                          profilePhoto: photo || undefined,
+                          avatarId: definition.id,
+                          avatarMode: 'manual',
+                        }}
+                        profilePhoto={photo || undefined}
+                        avatarId={definition.id}
+                        size="md"
+                        showFrame
+                      />
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate">
+                      {definition.shortLabelAr}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {error && (
-          <p className="text-[11.5px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
-            {error}
-          </p>
-        )}
-
-        <div className="sticky bottom-0 -mx-5 px-5 pb-1 pt-2 bg-page border-t border-line">
+        <div
+          data-testid="teacher-picker-footer"
+          className="shrink-0 px-5 pt-2 bg-page border-t border-line"
+          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+        >
+          {error && (
+            <p className="mb-2 text-[11.5px] font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+              {error}
+            </p>
+          )}
           <button
             type="button"
             onClick={handleSave}
             disabled={isSaving || isCompressing}
             className="btn-navy w-full py-2.5 text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
           >
-          <AppIcon name="check" size={16} />
-          <span>{isSaving ? (isEn ? 'Saving...' : 'جاري الحفظ...') : isEn ? 'Save' : 'حفظ'}</span>
+            <AppIcon name="check" size={16} />
+            <span>{isSaving ? (isEn ? 'Saving...' : 'جاري الحفظ...') : isEn ? 'Save' : 'حفظ'}</span>
           </button>
         </div>
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, document.body);
 };
 
 interface TeacherHeaderCardProps {
@@ -318,6 +363,7 @@ export const TeacherHeaderCard: React.FC<TeacherHeaderCardProps> = ({ teacherPro
             avatarId: frame || 'auto',
             avatarMode: frame ? 'manual' : 'auto',
           }}
+          profilePhoto={teacherProfile.profilePhoto}
           avatarId={frame || 'auto'}
           size="lg"
           showFrame={Boolean(frame)}
@@ -373,6 +419,7 @@ export const TeacherIdentityRow: React.FC<TeacherIdentityRowProps> = ({ teacherP
               avatarId: frame || 'auto',
               avatarMode: frame ? 'manual' : 'auto',
             }}
+            profilePhoto={hasPhoto ? teacherProfile.profilePhoto : undefined}
             avatarId={frame || 'auto'}
             size="sm"
             showFrame={Boolean(frame) && hasPhoto}
