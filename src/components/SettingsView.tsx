@@ -893,8 +893,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </h3>
                 <p className="t-meta text-slate text-xs mt-0.5 truncate">
                   {isDark
-                    ? (isEn ? 'High-contrast Harbor Mint dark mode active' : 'وضع هاربور منت الداكن عالي التباين مفعّل')
-                    : (isEn ? 'Switch to high-contrast Harbor Mint dark mode' : 'تفعيل المظهر الداكن عالي التباين المريح للعين')}
+                    ? (isEn ? 'True black dark mode with mint glow is on' : 'الوضع الداكن الأسود مع لمعات منت مفعّل')
+                    : (isEn ? 'Switch to the true black dark mode' : 'تفعيل الوضع الداكن الأسود المريح للعين')}
                 </p>
               </div>
             </div>

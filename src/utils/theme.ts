@@ -6,7 +6,7 @@ export const THEME_STORAGE_KEY = 'tm_app_theme_v1';
 const THEME_CHANGE_EVENT = 'classy-theme-change';
 
 const LIGHT_THEME_COLOR = '#FFFFFF';
-const DARK_THEME_COLOR = '#0B1829';
+const DARK_THEME_COLOR = '#000000';
 
 export function getStoredTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'light';

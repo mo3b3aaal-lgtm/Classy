@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 export type AnimationSpeed = 'fast' | 'balanced' | 'relaxed';
 
 export const MOTION_SPEED_STORAGE_KEY = 'tm_app_animation_speed_v1';
-export const DEFAULT_ANIMATION_SPEED: AnimationSpeed = 'relaxed';
+export const DEFAULT_ANIMATION_SPEED: AnimationSpeed = 'fast';
 const MOTION_CHANGE_EVENT = 'classy-motion-speed-change';
 
 export interface MotionPreset {
@@ -38,53 +38,53 @@ export interface MotionPreset {
   cardRisePx: number;
 }
 
-const ENTER_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const ENTER_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const EXIT_EASING = 'cubic-bezier(0.32, 0, 0.67, 0)';
 
 export const MOTION_PRESETS: Record<AnimationSpeed, MotionPreset> = {
   fast: {
     speed: 'fast',
-    enterDurationMs: 205,
-    exitDurationMs: 165,
-    screenDurationMs: 185,
-    backdropEnterMs: 190,
-    backdropExitMs: 155,
-    cardDurationMs: 195,
-    toastDurationMs: 190,
+    enterDurationMs: 170,
+    exitDurationMs: 130,
+    screenDurationMs: 150,
+    backdropEnterMs: 150,
+    backdropExitMs: 115,
+    cardDurationMs: 160,
+    toastDurationMs: 170,
+    enterEasing: ENTER_EASING,
+    exitEasing: EXIT_EASING,
+    detailRisePx: 20,
+    detailExitDropPx: 14,
+    sheetRisePx: 22,
+    dialogRisePx: 16,
+    cardRisePx: 10,
+  },
+  balanced: {
+    speed: 'balanced',
+    enterDurationMs: 235,
+    exitDurationMs: 175,
+    screenDurationMs: 205,
+    backdropEnterMs: 200,
+    backdropExitMs: 150,
+    cardDurationMs: 225,
+    toastDurationMs: 220,
     enterEasing: ENTER_EASING,
     exitEasing: EXIT_EASING,
     detailRisePx: 22,
     detailExitDropPx: 16,
-    sheetRisePx: 20,
-    dialogRisePx: 16,
-    cardRisePx: 12,
-  },
-  balanced: {
-    speed: 'balanced',
-    enterDurationMs: 320,
-    exitDurationMs: 235,
-    screenDurationMs: 265,
-    backdropEnterMs: 280,
-    backdropExitMs: 215,
-    cardDurationMs: 270,
-    toastDurationMs: 260,
-    enterEasing: ENTER_EASING,
-    exitEasing: EXIT_EASING,
-    detailRisePx: 24,
-    detailExitDropPx: 18,
     sheetRisePx: 22,
     dialogRisePx: 17,
-    cardRisePx: 13,
+    cardRisePx: 12,
   },
   relaxed: {
     speed: 'relaxed',
-    enterDurationMs: 450,
-    exitDurationMs: 310,
-    screenDurationMs: 360,
-    backdropEnterMs: 380,
-    backdropExitMs: 285,
-    cardDurationMs: 350,
-    toastDurationMs: 340,
+    enterDurationMs: 320,
+    exitDurationMs: 240,
+    screenDurationMs: 280,
+    backdropEnterMs: 260,
+    backdropExitMs: 200,
+    cardDurationMs: 300,
+    toastDurationMs: 290,
     enterEasing: ENTER_EASING,
     exitEasing: EXIT_EASING,
     detailRisePx: 26,
@@ -122,7 +122,8 @@ export function isSystemReducedMotion(): boolean {
 
 /**
  * Synchronously reads the user's persisted Animation Speed preference.
- * Defaults to 'relaxed' (هادئ) when no preference has been saved yet.
+ * Defaults to 'fast' (سريع) when no preference has been saved yet: quick,
+ * spring-loaded entrances that stay smooth on a high refresh-rate screen.
  */
 export function getAnimationSpeed(): AnimationSpeed {
   if (typeof window === 'undefined') {

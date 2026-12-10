@@ -2659,3 +2659,747 @@ html.dark .android-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(185, 218, 214, 0.48);
 }
 
+
+/* ==========================================================================
+   CLASSY 2.7 — TRUE BLACK DARK THEME
+   Real black page, glass surfaces, mint/orange rim glow and a slow sheen on
+   the hero surfaces. This block overrides the earlier navy-based dark theme;
+   light mode is untouched.
+   ========================================================================== */
+:root.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Base surfaces: real black, lifted with white overlay instead of navy. */
+  --color-page: #000000;
+  --color-surface-elevated: #0A0B0D;
+  --color-mist: #060708;
+  --color-mint-soft: #0D1416;
+
+  /* Ink */
+  --color-navy: #F5F8F9;
+  --color-navy-deep: #FFFFFF;
+  --color-navy-soft: #A7BDCE;
+  --color-slate: #A9B7C3;
+  --color-fog: #8A97A2;
+  --color-line: rgba(255, 255, 255, 0.10);
+
+  /* Brand accents, brightened so they glow on black instead of going muddy. */
+  --color-mint: #9BEFE1;
+  --color-orange: #FFB067;
+  --color-orange-deep: #FFC98F;
+  --color-on-orange: #1B1004;
+  --color-teal: #4FE3D2;
+  --color-coral: #FF7B7B;
+
+  /* 2.7 surface + glow tokens */
+  --surface-1: #0A0B0D;
+  --surface-2: #0F1114;
+  --surface-3: #15181C;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --glow-mint: rgba(155, 239, 225, 0.32);
+  --glow-orange: rgba(255, 176, 103, 0.34);
+
+  /* Elevation = drop shadow + rim light, never a flat grey box. */
+  --shadow-mint: 0 18px 44px -26px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(155, 239, 225, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-navy: 0 30px 70px -34px rgba(0, 0, 0, 1), 0 0 0 1px rgba(155, 239, 225, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-white: 0 16px 36px -22px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-nav: 0 -16px 38px -18px rgba(0, 0, 0, 0.95);
+  --shadow-orange: 0 14px 34px -14px rgba(255, 176, 103, 0.42);
+
+  /* Semantic tokens */
+  --classy-primary: var(--color-mint);
+  --classy-primary-hover: #B6F6EC;
+  --classy-primary-active: #7FDCCE;
+  --classy-background: var(--color-page);
+  --classy-background-secondary: var(--surface-1);
+  --classy-surface: var(--surface-1);
+  --classy-surface-elevated: var(--surface-2);
+  --classy-secondary: var(--color-slate);
+  --classy-accent: var(--color-orange);
+  --classy-accent-secondary: var(--color-mint);
+  --classy-text-primary: var(--color-navy);
+  --classy-text-secondary: var(--color-slate);
+  --classy-text-muted: var(--color-fog);
+  --classy-text-on-primary: #04120F;
+  --classy-border: var(--hairline);
+  --classy-divider: var(--hairline);
+  --classy-success: var(--color-teal);
+  --classy-warning: var(--color-orange);
+  --classy-danger: var(--color-coral);
+  --classy-info: var(--color-navy-soft);
+  --classy-disabled: var(--color-fog);
+
+  --color-canvas: var(--color-page);
+  --color-text-main: var(--color-navy);
+  --color-text-muted: var(--color-slate);
+  --color-border-subtle: var(--hairline);
+
+  --status-success: var(--color-teal);
+  --status-success-bg: rgba(79, 227, 210, 0.12);
+  --status-success-border: rgba(79, 227, 210, 0.32);
+  --status-warning: var(--color-orange);
+  --status-warning-bg: rgba(255, 176, 103, 0.12);
+  --status-warning-border: rgba(255, 176, 103, 0.32);
+  --status-danger: var(--color-coral);
+  --status-danger-bg: rgba(255, 123, 123, 0.12);
+  --status-danger-border: rgba(255, 123, 123, 0.32);
+  --status-info: var(--color-navy-soft);
+  --status-info-bg: rgba(167, 189, 206, 0.10);
+  --status-info-border: rgba(167, 189, 206, 0.24);
+
+  /* Legacy Tailwind ramp low stops become black tints so badges and chips read
+     as dark glass instead of navy boxes. High stops stay as readable ink. */
+  --color-blue-50: #0A0F14;
+  --color-blue-100: #0E141B;
+  --color-blue-200: #16202B;
+  --color-sky-50: #0A0F14;
+  --color-sky-100: #0E141B;
+  --color-sky-200: #16202B;
+  --color-cyan-50: #08110F;
+  --color-cyan-100: #0B1614;
+  --color-cyan-200: #122320;
+  --color-indigo-50: #0A0E15;
+  --color-indigo-100: #0E131C;
+  --color-indigo-200: #161F2B;
+  --color-teal-50: #07120F;
+  --color-teal-100: #0A1815;
+  --color-teal-200: #10261F;
+  --color-green-50: #07120F;
+  --color-green-100: #0A1815;
+  --color-green-200: #10261F;
+  --color-emerald-50: #07120F;
+  --color-emerald-100: #0A1815;
+  --color-emerald-200: #10261F;
+  --color-orange-50: #140E08;
+  --color-orange-100: #1B1309;
+  --color-orange-200: #2A1D0E;
+  --color-amber-50: #140E08;
+  --color-amber-100: #1B1309;
+  --color-amber-200: #2A1D0E;
+  --color-yellow-50: #140E08;
+  --color-yellow-100: #1B1309;
+  --color-yellow-200: #2A1D0E;
+  --color-red-50: #150A0B;
+  --color-red-100: #1D0D0E;
+  --color-red-200: #2C1416;
+  --color-rose-50: #150A0B;
+  --color-rose-100: #1D0D0E;
+  --color-rose-200: #2C1416;
+  --color-pink-50: #150A0B;
+  --color-pink-100: #1D0D0E;
+  --color-pink-200: #2C1416;
+  --color-purple-50: #0B0C15;
+  --color-purple-100: #10111C;
+  --color-purple-200: #181A2A;
+  --color-violet-50: #0B0C15;
+  --color-violet-100: #10111C;
+  --color-violet-200: #181A2A;
+  --color-fuchsia-50: #0B0C15;
+  --color-fuchsia-100: #10111C;
+  --color-fuchsia-200: #181A2A;
+  --color-slate-50: #0A0B0D;
+  --color-slate-100: #101215;
+  --color-slate-200: #191C21;
+  --color-gray-50: #0A0B0D;
+  --color-gray-100: #101215;
+  --color-gray-200: #191C21;
+}
+
+/* --------------------------------------------------------------------------
+   Page: real black with two soft aurora pools (painted once, fixed position).
+   -------------------------------------------------------------------------- */
+html.dark,
+[data-theme="dark"] {
+  background-color: #000000;
+}
+
+html.dark .min-h-screen.bg-page,
+html.dark .min-h-screen.md\:bg-mint {
+  background-color: #000000;
+  background-image:
+    radial-gradient(80% 46% at 92% -14%, rgba(155, 239, 225, 0.11), transparent 70%),
+    radial-gradient(70% 44% at 2% 106%, rgba(255, 176, 103, 0.07), transparent 72%),
+    radial-gradient(60% 40% at 50% 40%, rgba(94, 149, 190, 0.05), transparent 75%);
+  background-repeat: no-repeat;
+}
+
+html.dark body {
+  background-color: #000000;
+}
+
+/* --------------------------------------------------------------------------
+   Cards: lifted glass with a hairline top light.
+   -------------------------------------------------------------------------- */
+html.dark .white-card,
+html.dark .classy-card,
+html.dark .classy-subtle-card,
+html.dark .classy-bento-sapphire,
+html.dark .classy-bento-navy,
+html.dark .classy-bento-steel,
+html.dark .classy-bento-silver,
+html.dark .classy-rose-card,
+html.dark .classy-cyan-card,
+html.dark .classy-mint-card,
+html.dark .bg-white {
+  position: relative;
+  background-color: var(--surface-1);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.015) 38%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  border-color: var(--hairline);
+  box-shadow: var(--shadow-white);
+  color: var(--color-navy);
+}
+
+html.dark .white-card::before,
+html.dark .classy-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.20), transparent);
+  pointer-events: none;
+}
+
+/* Translucent white utilities used inside sheets and pills */
+html.dark .bg-white\/60,
+html.dark .bg-white\/70,
+html.dark .bg-white\/80,
+html.dark .bg-white\/90,
+html.dark .bg-white\/95 {
+  background-color: rgba(22, 25, 29, 0.88);
+}
+
+html.dark .bg-mist,
+html.dark .bg-page\/60,
+html.dark .bg-page\/70,
+html.dark .bg-page\/80 {
+  background-color: rgba(255, 255, 255, 0.045);
+}
+
+/* --------------------------------------------------------------------------
+   Hero (navy) surfaces: deep black-blue glass, mint rim, slow sheen sweep.
+   -------------------------------------------------------------------------- */
+html.dark .navy-card,
+html.dark .classy-dark-card,
+html.dark .classy-sheen-header {
+  --color-page: #FFFFFF;
+  --color-navy: #17375E;
+  --color-navy-deep: #0F2A4A;
+  --color-navy-soft: #2F4E78;
+  --color-slate: #C7DBEC;
+  --color-fog: #99B4CB;
+  position: relative;
+  isolation: isolate;
+  background-color: #06090F;
+  background-image:
+    radial-gradient(115% 95% at 104% -10%, rgba(155, 239, 225, 0.20), transparent 62%),
+    radial-gradient(90% 70% at -10% 110%, rgba(255, 176, 103, 0.12), transparent 60%),
+    linear-gradient(158deg, #0C1727 0%, #070A10 58%, #04060A 100%);
+  border: 1px solid rgba(155, 239, 225, 0.22);
+  box-shadow: var(--shadow-navy);
+  color: #FFFFFF;
+}
+
+html.dark .navy-card::after,
+html.dark .classy-sheen-header::after {
+  content: '';
+  position: absolute;
+  top: -70%;
+  bottom: -70%;
+  left: -40%;
+  width: 46%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 40%,
+    rgba(155, 239, 225, 0.20) 52%,
+    rgba(255, 255, 255, 0.05) 64%,
+    transparent 100%
+  );
+  transform: translate3d(-170%, 0, 0) rotate(7deg);
+  animation: classy-sheen 6.4s cubic-bezier(0.45, 0, 0.55, 1) 1.2s infinite;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 1;
+}
+
+@keyframes classy-sheen {
+  0% {
+    transform: translate3d(-170%, 0, 0) rotate(7deg);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.9;
+  }
+  34% {
+    transform: translate3d(330%, 0, 0) rotate(7deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(330%, 0, 0) rotate(7deg);
+    opacity: 0;
+  }
+}
+
+/* Soft mint bloom behind hero numbers and progress rings */
+html.dark .navy-card .t-display,
+html.dark .navy-card .t-title {
+  text-shadow: 0 0 22px rgba(155, 239, 225, 0.22);
+}
+
+/* --------------------------------------------------------------------------
+   Mint cards: black glass with a mint tint instead of a muddy teal block.
+   -------------------------------------------------------------------------- */
+html.dark .mint-surface-card,
+html.dark .mint-card,
+html.dark .bg-mint.shadow-mint,
+html.dark button.bg-mint {
+  position: relative;
+  background-color: #060A0B;
+  background-image:
+    radial-gradient(120% 90% at 100% 0%, rgba(155, 239, 225, 0.10), transparent 62%),
+    linear-gradient(170deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.012) 55%, transparent 100%);
+  border: 1px solid rgba(155, 239, 225, 0.20);
+  box-shadow: var(--shadow-mint);
+  color: var(--color-navy);
+}
+
+html.dark .mint-card::before,
+html.dark .mint-surface-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(155, 239, 225, 0.45), transparent);
+  pointer-events: none;
+}
+
+html.dark .bg-mint.text-navy:not(.mint-surface-card):not(.shadow-mint):not(button),
+html.dark button.bg-mint .bg-navy.text-white {
+  color: #04120F;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons: mint/orange with real glow, no flat fills.
+   -------------------------------------------------------------------------- */
+html.dark .btn-orange,
+html.dark .btn-primary {
+  background-image: linear-gradient(180deg, #FFC182 0%, #FFA64F 100%);
+  color: #1B1004;
+  border-color: rgba(255, 201, 143, 0.55);
+  box-shadow: 0 16px 36px -16px var(--glow-orange), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+html.dark .btn-orange:hover:not(:disabled),
+html.dark .btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #FFD0A0 0%, #FFB067 100%);
+  box-shadow: 0 18px 40px -14px rgba(255, 176, 103, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+html.dark .btn-navy {
+  background-image: linear-gradient(180deg, #B9F7ED 0%, #8AE5D7 100%);
+  color: #04120F;
+  border-color: rgba(155, 239, 225, 0.5);
+  box-shadow: 0 16px 36px -16px var(--glow-mint), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+html.dark .btn-navy:hover:not(:disabled) {
+  background-image: linear-gradient(180deg, #CFFAF3 0%, #9BEFE1 100%);
+  color: #04120F;
+}
+
+html.dark .btn-soft,
+html.dark .btn-secondary,
+html.dark .btn-tertiary,
+html.dark .btn-ghost {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--color-navy);
+  border-color: var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+html.dark .btn-soft:hover:not(:disabled),
+html.dark .btn-secondary:hover:not(:disabled),
+html.dark .btn-tertiary:hover:not(:disabled),
+html.dark .btn-ghost:hover:not(:disabled),
+html.dark .hover\:bg-mint:hover {
+  background-color: rgba(155, 239, 225, 0.14);
+  color: var(--color-mint);
+}
+
+html.dark .hover\:bg-mint\/60:hover {
+  background-color: rgba(155, 239, 225, 0.10);
+}
+
+html.dark .btn-danger,
+html.dark .btn-destructive {
+  background-color: rgba(255, 123, 123, 0.10);
+  color: var(--color-coral);
+  border-color: rgba(255, 123, 123, 0.32);
+}
+
+html.dark .btn-danger-solid,
+html.dark .btn-destructive-solid {
+  background-image: linear-gradient(180deg, #FF9090 0%, #F26363 100%);
+  color: #1B0505;
+  border-color: rgba(255, 123, 123, 0.45);
+  box-shadow: 0 14px 32px -16px rgba(255, 123, 123, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Chips, segments, toggles.
+   -------------------------------------------------------------------------- */
+html.dark .chip {
+  background-color: rgba(255, 255, 255, 0.055);
+  border-color: var(--hairline);
+  color: var(--color-slate);
+}
+
+html.dark .chip-active {
+  background-image: linear-gradient(180deg, #B9F7ED 0%, #8AE5D7 100%);
+  color: #04120F;
+  border-color: rgba(155, 239, 225, 0.55);
+  box-shadow: 0 10px 24px -14px var(--glow-mint);
+}
+
+html.dark :is(.chip-active, .btn-navy) .text-white {
+  color: #04120F;
+}
+
+html.dark .segmented-control,
+html.dark .classy-segment {
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--hairline);
+}
+
+html.dark .segmented-thumb {
+  background-image: linear-gradient(180deg, #B9F7ED 0%, #8AE5D7 100%);
+  box-shadow: 0 10px 24px -14px var(--glow-mint);
+}
+
+html.dark .segmented-item-active {
+  color: #04120F !important;
+  font-weight: 700;
+}
+
+html.dark .classy-segment-btn-active {
+  background-image: linear-gradient(180deg, #B9F7ED 0%, #8AE5D7 100%) !important;
+  color: #04120F !important;
+}
+
+html.dark .classy-toggle {
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--hairline);
+}
+
+html.dark .classy-toggle-knob {
+  background-color: #F5F8F9;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .classy-toggle-on,
+html.dark .classy-toggle[aria-checked="true"] {
+  background-image: linear-gradient(180deg, #B9F7ED 0%, #8AE5D7 100%);
+  border-color: rgba(155, 239, 225, 0.55);
+  box-shadow: 0 8px 20px -12px var(--glow-mint);
+}
+
+html.dark .classy-toggle-on .classy-toggle-knob,
+html.dark .classy-toggle[aria-checked="true"] .classy-toggle-knob {
+  background-color: #04120F;
+}
+
+/* --------------------------------------------------------------------------
+   Inputs, selects, text areas.
+   -------------------------------------------------------------------------- */
+html.dark :is(.field, .input-field, .classy-input, .classy-select, .classy-textarea, textarea.field, textarea.input-field) {
+  background-color: rgba(255, 255, 255, 0.045);
+  border-color: var(--hairline);
+  color: var(--color-navy);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+html.dark :is(.field, .input-field, .classy-input, .classy-select, .classy-textarea, textarea.field):focus {
+  border-color: rgba(155, 239, 225, 0.55);
+  background-color: rgba(155, 239, 225, 0.06);
+  box-shadow: 0 0 0 3px rgba(155, 239, 225, 0.16);
+}
+
+html.dark :is(.field, .input-field, .classy-input, .classy-textarea, textarea.field)::placeholder {
+  color: var(--color-fog);
+}
+
+/* --------------------------------------------------------------------------
+   Sheets, dialogs, scrims.
+   -------------------------------------------------------------------------- */
+html.dark [role="dialog"] > div.bg-page {
+  background-color: #07090C;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 26%);
+  border-color: var(--hairline);
+  box-shadow: 0 -30px 70px -30px rgba(0, 0, 0, 1), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+html.dark [role="dialog"] > div.bg-page > div.bg-page {
+  background-color: transparent;
+}
+
+html.dark .animate-backdrop-fade,
+html.dark .animate-backdrop-exit,
+html.dark .bg-navy-deep\/40,
+html.dark .bg-navy-deep\/50,
+html.dark .bg-navy-deep\/60,
+html.dark .bg-navy\/40,
+html.dark .bg-navy\/50,
+html.dark .bg-navy\/60 {
+  background-color: rgba(0, 0, 0, 0.72) !important;
+}
+
+/* --------------------------------------------------------------------------
+   Bottom navigation, FAB, toasts, badges.
+   -------------------------------------------------------------------------- */
+html.dark nav[aria-label="Bottom Navigation"] {
+  background-color: rgba(9, 10, 12, 0.985);
+  border-color: var(--hairline-strong);
+  box-shadow: var(--shadow-nav), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+html.dark nav[aria-label="Bottom Navigation"] > div > button.rounded-full {
+  background-image: linear-gradient(180deg, #B9F7ED 0%, #8AE5D7 100%);
+  border-color: rgba(155, 239, 225, 0.55);
+  color: #04120F;
+  box-shadow: 0 14px 32px -12px var(--glow-mint), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+html.dark .classy-fab {
+  background-image: linear-gradient(150deg, #B9F7ED 0%, #7FE3D4 60%, #5ACFC0 100%);
+  color: #04120F;
+  box-shadow: 0 18px 40px -12px var(--glow-mint), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+html.dark .bg-navy.text-white {
+  background-color: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+  border-color: var(--hairline);
+}
+
+html.dark .bg-orange.text-navy {
+  color: #1B1004;
+}
+
+/* --------------------------------------------------------------------------
+   Scrollbars and skeletons.
+   -------------------------------------------------------------------------- */
+html.dark .android-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html.dark .android-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 239, 225, 0.38);
+}
+
+html.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.11) 50%,
+    rgba(255, 255, 255, 0.05) 100%
+  ) !important;
+  background-size: 200% 100% !important;
+}
+
+html.dark .skeleton-shimmer-on-mint {
+  background: linear-gradient(
+    90deg,
+    rgba(155, 239, 225, 0.08) 0%,
+    rgba(155, 239, 225, 0.16) 50%,
+    rgba(155, 239, 225, 0.08) 100%
+  ) !important;
+  background-size: 200% 100% !important;
+}
+
+html.dark .skeleton-shimmer-on-navy {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.18) 50%,
+    rgba(255, 255, 255, 0.08) 100%
+  ) !important;
+  background-size: 200% 100% !important;
+}
+
+/* Progress-ring tracks: white glass instead of the legacy navy/teal fills. */
+html.dark svg circle[stroke="var(--color-navy-soft)"] {
+  stroke: rgba(255, 255, 255, 0.16);
+}
+
+html.dark svg circle[stroke="var(--color-mint-soft)"] {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+
+html.dark ::selection {
+  background: rgba(155, 239, 225, 0.28);
+  color: #FFFFFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.dark .navy-card::after,
+  html.dark .classy-sheen-header::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+/* ==========================================================================
+   CLASSY 2.7 — SPRING MOTION
+   Snappier timings, a spring curve for pop-up / slide-up / slide-down, and
+   only transform + opacity are animated, so the whole app stays on the
+   compositor (no layout or paint work per frame, which is what drops a
+   120 Hz screen to 60 or 30).
+   ========================================================================== */
+:root {
+  --motion-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --motion-ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-motion-speed="fast"] {
+  --motion-ease-spring: cubic-bezier(0.34, 1.46, 0.62, 1);
+}
+
+html[data-motion-speed="relaxed"] {
+  --motion-ease-spring: cubic-bezier(0.28, 1.28, 0.6, 1);
+}
+
+/* Pop-up: dialogs and confirm cards land with a small overshoot. */
+@keyframes pop-in {
+  0% {
+    transform: translate3d(0, var(--motion-rise-dialog, 18px), 0) scale(0.94);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pop-in {
+  animation: pop-in var(--motion-enter-duration, 170ms)
+    var(--motion-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* Slide-up: bottom sheets and detail pages rise from the bottom edge. */
+@keyframes sheet-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-rise-sheet, 22px), 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-sheet-slide-up {
+  animation: sheet-slide-up var(--motion-enter-duration, 170ms)
+    var(--motion-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* Slide-down: closing a sheet, and anything that drops in from the top. */
+@keyframes sheet-slide-down {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-rise-sheet, 22px), 0);
+  }
+}
+
+.animate-sheet-exit {
+  animation: sheet-slide-down var(--motion-exit-duration, 130ms)
+    var(--motion-ease-exit, cubic-bezier(0.32, 0, 0.67, 0)) forwards;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+@keyframes detail-rise-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--motion-rise-detail, 20px), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-detail-enter {
+  animation: detail-rise-up var(--motion-enter-duration, 170ms)
+    var(--motion-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* Small helper classes for top banners and inline reveals. */
+@keyframes slide-down-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, calc(-1 * var(--motion-rise-card, 12px)), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-slide-down-in {
+  animation: slide-down-in var(--motion-card-duration, 160ms)
+    var(--motion-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) both;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.animate-slide-up-in {
+  animation: fade-up var(--motion-card-duration, 160ms)
+    var(--motion-ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) backwards;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* Press feedback stays transform-only and quick. */
+html[data-motion-speed="fast"] .active\:scale-\[0\.97\]:active,
+html[data-motion-speed="fast"] .active\:scale-\[0\.99\]:active {
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in,
+  .animate-sheet-slide-up,
+  .animate-sheet-exit,
+  .animate-detail-enter,
+  .animate-slide-down-in,
+  .animate-slide-up-in {
+    animation-duration: 0.01ms !important;
+    will-change: auto;
+  }
+}
