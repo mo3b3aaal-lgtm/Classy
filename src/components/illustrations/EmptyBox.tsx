@@ -2,8 +2,8 @@ import React from 'react';
 import type { IllustrationProps } from './types';
 
 /**
- * EmptyBox: Open cardboard box with a magnifying glass for empty states.
- * Scaled to container (viewBox 0 0 200 160), bottom-anchored, aria-hidden.
+ * EmptyBox: open empty box with soft floating sparkles.
+ * Soft-shaded, outline-free style, 200x160, bottom-anchored.
  */
 export const EmptyBox: React.FC<IllustrationProps> = ({ className = '', ...props }) => {
   return (
@@ -15,33 +15,45 @@ export const EmptyBox: React.FC<IllustrationProps> = ({ className = '', ...props
       className={`w-full h-auto max-h-full select-none pointer-events-none ${className}`.trim()}
       {...props}
     >
-      {/* Playful Floating Sparkles & Search Dots */}
-      <circle cx="42" cy="42" r="3" fill="var(--color-orange)" />
-      <circle cx="162" cy="48" r="3.5" fill="var(--color-mint)" />
-      <path d="M52 26L53.5 30L58 31.5L53.5 33L52 37L50.5 33L46 31.5L50.5 30Z" fill="var(--color-navy)" />
-      <path d="M152 28L153.5 32L158 33.5L153.5 35L152 39L150.5 35L146 33.5L150.5 32Z" fill="var(--color-orange)" />
+      <defs>
+        <linearGradient id="eb-front" x1="0" y1="0" x2="0.3" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#E4F2EF" />
+        </linearGradient>
+        <linearGradient id="eb-side" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#CFE8E3" />
+          <stop offset="100%" stopColor="#B4D7D1" />
+        </linearGradient>
+        <linearGradient id="eb-lid" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#1D446E" />
+          <stop offset="100%" stopColor="#102A49" />
+        </linearGradient>
+        <linearGradient id="eb-inner" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#9FD6CD" />
+          <stop offset="100%" stopColor="#CFEFEA" />
+        </linearGradient>
+      </defs>
 
-      {/* Box Back Flap & Depth */}
-      <path d="M68 76L80 50H120L132 76" fill="var(--color-mint)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-      <polygon points="46,88 154,88 138,136 62,136" fill="var(--color-mint-soft)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="100" cy="86" r="58" fill="#B9DAD6" opacity="0.14" />
+      <ellipse cx="100" cy="148" rx="56" ry="7" fill="#17375E" opacity="0.10" />
 
-      {/* Left and Right Outer Flaps */}
-      <path d="M46 88L24 72L50 64L68 76" fill="var(--color-page)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M154 88L176 72L150 64L132 76" fill="var(--color-page)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
+      {/* open lid */}
+      <path d="M46 62l46-24 46 24-46 22z" fill="url(#eb-lid)" />
+      <path d="M46 62l46-24 46 24-46 22z" fill="#FFFFFF" opacity="0.06" />
 
-      {/* Box Front Face & Front Flap */}
-      <path d="M46 88L62 136H138L154 88H46Z" fill="var(--color-page)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M62 88L74 116H126L138 88" fill="var(--color-mint)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-      <rect x="92" y="96" width="16" height="38" rx="2" fill="var(--color-orange)" stroke="var(--color-navy)" strokeWidth="2.5" />
+      {/* inner cavity */}
+      <path d="M56 66l34 17v22l-34-17z" fill="url(#eb-inner)" opacity="0.75" />
 
-      {/* Big Magnifying Glass (Angled, Floating above box) */}
-      <g transform="rotate(-15 106 68)">
-        <rect x="102" y="74" width="8" height="32" rx="4" fill="var(--color-orange)" stroke="var(--color-navy)" strokeWidth="2.5" />
-        <rect x="101" y="70" width="10" height="6" rx="2" fill="var(--color-navy)" stroke="var(--color-navy)" strokeWidth="2.5" />
-        <circle cx="106" cy="48" r="24" fill="var(--color-mint-soft)" stroke="var(--color-navy)" strokeWidth="2.5" />
-        <path d="M92 40C94 34 102 30 110 32" stroke="var(--color-page)" strokeWidth="3.5" strokeLinecap="round" />
-        <circle cx="118" cy="38" r="2" fill="var(--color-page)" />
-      </g>
+      {/* box front */}
+      <path d="M56 66l34 17v56l-34-17z" fill="url(#eb-front)" />
+      <path d="M144 66l-34 17v56l34-17z" fill="url(#eb-side)" />
+      <path d="M90 83v56" stroke="#FFFFFF" strokeOpacity="0.6" strokeWidth="1.6" />
+      <path d="M56 66l34 17 34-17" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="1.6" />
+
+      {/* sparkles */}
+      <path d="M146 34l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z" fill="#8FD5CB" />
+      <path d="M42 92l1.6 4.4 4.4 1.6-4.4 1.6L42 104l-1.6-4.4L36 98l4.4-1.6z" fill="#F09A3E" opacity="0.85" />
+      <circle cx="60" cy="36" r="3" fill="#F09A3E" opacity="0.7" />
     </svg>
   );
 };

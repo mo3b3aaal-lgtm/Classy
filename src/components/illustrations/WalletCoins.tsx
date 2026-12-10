@@ -2,8 +2,9 @@ import React from 'react';
 import type { IllustrationProps } from './types';
 
 /**
- * WalletCoins: Wallet with coins and a small receipt.
- * Scaled to container (viewBox 0 0 200 160), bottom-anchored, aria-hidden.
+ * WalletCoins: wallet with coins and a receipt peeking out.
+ * Soft-shaded, outline-free style, 200x160, bottom-anchored.
+ * Drawn with bold shapes so it still reads at 56x48.
  */
 export const WalletCoins: React.FC<IllustrationProps> = ({ className = '', ...props }) => {
   return (
@@ -15,37 +16,53 @@ export const WalletCoins: React.FC<IllustrationProps> = ({ className = '', ...pr
       className={`w-full h-auto max-h-full select-none pointer-events-none ${className}`.trim()}
       {...props}
     >
-      {/* 1. White Receipt Peeking from Behind Wallet */}
-      <g transform="rotate(-8 60 70)">
-        <rect x="38" y="26" width="44" height="64" rx="4" fill="var(--color-page)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-        <rect x="44" y="34" width="32" height="6" rx="2" fill="var(--color-mint)" />
-        <line x1="44" y1="46" x2="74" y2="46" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinecap="round" />
-        <line x1="44" y1="52" x2="68" y2="52" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinecap="round" />
-        <line x1="44" y1="58" x2="72" y2="58" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M60 70L65 75L74 65" stroke="var(--color-orange)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <defs>
+        <linearGradient id="wc-body" x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0%" stopColor="#3A6B9C" />
+          <stop offset="55%" stopColor="#244F7B" />
+          <stop offset="100%" stopColor="#17375E" />
+        </linearGradient>
+        <linearGradient id="wc-flap" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFC182" />
+          <stop offset="100%" stopColor="#EE9737" />
+        </linearGradient>
+        <linearGradient id="wc-coin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFDCAE" />
+          <stop offset="100%" stopColor="#EE9737" />
+        </linearGradient>
+      </defs>
+
+      {/* nudged up so the drawing clears the card edge it is anchored to */}
+      <g transform="translate(0,-10)">
+
+      <circle cx="100" cy="92" r="58" fill="#8FD5CB" opacity="0.10" />
+      <ellipse cx="100" cy="150" rx="58" ry="6" fill="#000000" opacity="0.18" />
+
+      {/* receipt behind */}
+      <g transform="rotate(-9 66 58)">
+        <rect x="46" y="16" width="44" height="62" rx="8" fill="#FFFFFF" />
+        <rect x="55" y="28" width="26" height="7" rx="3.5" fill="#8FD5CB" />
+        <rect x="55" y="43" width="26" height="6" rx="3" fill="#CFE4E1" />
+        <rect x="55" y="55" width="16" height="6" rx="3" fill="#CFE4E1" />
       </g>
 
-      {/* 2. Floating Gold / Orange Coins */}
-      <circle cx="44" cy="96" r="14" fill="var(--color-orange)" stroke="var(--color-navy)" strokeWidth="2.5" />
-      <circle cx="44" cy="96" r="9" fill="none" stroke="var(--color-page)" strokeWidth="2" strokeDasharray="3 3" />
-      <text x="44" y="100" textAnchor="middle" fill="var(--color-navy)" fontSize="11" fontWeight="bold" fontFamily="sans-serif">$</text>
+      {/* wallet body */}
+      <rect x="28" y="80" width="144" height="68" rx="20" fill="url(#wc-body)" />
+      <rect x="28" y="80" width="144" height="68" rx="20" stroke="#8FD5CB" strokeOpacity="0.45" strokeWidth="2" />
+      <path d="M34 98c34-5 98-5 132 0" stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="3" strokeLinecap="round" />
 
-      <circle cx="148" cy="48" r="13" fill="var(--color-mint)" stroke="var(--color-navy)" strokeWidth="2.5" />
-      <circle cx="148" cy="48" r="8" fill="none" stroke="var(--color-navy)" strokeWidth="2" />
+      {/* clasp flap */}
+      <path d="M124 106h40c7 0 12 5 12 12v10c0 7-5 12-12 12h-40c-7 0-12-5-12-12v-10c0-7 5-12 12-12z" fill="url(#wc-flap)" />
+      <circle cx="132" cy="123" r="6" fill="#FFFFFF" opacity="0.95" />
 
-      <circle cx="162" cy="78" r="15" fill="var(--color-orange)" stroke="var(--color-navy)" strokeWidth="2.5" />
-      <circle cx="162" cy="78" r="10" fill="none" stroke="var(--color-page)" strokeWidth="2" strokeDasharray="3 3" />
-      <text x="162" y="82" textAnchor="middle" fill="var(--color-navy)" fontSize="12" fontWeight="bold" fontFamily="sans-serif">$</text>
+      {/* coin in front */}
+      <circle cx="62" cy="124" r="19" fill="url(#wc-coin)" />
+      <circle cx="62" cy="124" r="11" fill="none" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="3.4" />
 
-      {/* 3. Main Leather Wallet (Bottom-Anchored) */}
-      <rect x="36" y="78" width="128" height="82" rx="16" fill="var(--color-navy)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M38 98C70 94 130 94 162 98" stroke="var(--color-page)" strokeWidth="2" strokeLinecap="round" />
-      <rect x="36" y="96" width="128" height="64" rx="16" fill="var(--color-mint-soft)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-
-      {/* Wallet Flap with Clasp */}
-      <path d="M120 114H164V142H120C114 142 110 136 110 128C110 120 114 114 120 114Z" fill="var(--color-orange)" stroke="var(--color-navy)" strokeWidth="2.5" strokeLinejoin="round" />
-      <circle cx="126" cy="128" r="4.5" fill="var(--color-page)" stroke="var(--color-navy)" strokeWidth="2.5" />
-      <line x1="46" y1="148" x2="154" y2="148" stroke="var(--color-navy)" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 4" />
+      {/* floating coin */}
+      <circle cx="160" cy="52" r="18" fill="#8FD5CB" />
+      <circle cx="160" cy="52" r="10.5" fill="none" stroke="#17375E" strokeOpacity="0.22" strokeWidth="3.4" />
+      </g>
     </svg>
   );
 };

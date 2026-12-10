@@ -3403,3 +3403,211 @@ html[data-motion-speed="fast"] .active\:scale-\[0\.99\]:active {
     will-change: auto;
   }
 }
+
+/* ==========================================================================
+   CLASSY 2.7 — PREMIUM LIGHT THEME
+   The same premium language as the black theme, translated to paper: a soft
+   mint wash on the page, layered card depth, hairline structure, a gentle
+   orange accent glow and a slow sheen on navy hero surfaces. Light stays
+   light and readable — no black glass here.
+   ========================================================================== */
+html:not(.dark) body {
+  background-color: #FBFDFD;
+  background-image:
+    radial-gradient(120% 78% at 102% -8%, rgba(185, 218, 214, 0.34), transparent 58%),
+    radial-gradient(90% 60% at -12% 4%, rgba(245, 160, 74, 0.12), transparent 56%),
+    linear-gradient(180deg, #F6FBFA 0%, #FFFFFF 44%, #FBFDFD 100%);
+  background-attachment: fixed;
+}
+
+/* ---- surfaces: layered paper depth with a hairline edge ---------------- */
+html:not(.dark) .classy-card,
+html:not(.dark) .white-card,
+html:not(.dark) .classy-bento-sapphire,
+html:not(.dark) .classy-bento-navy,
+html:not(.dark) .classy-bento-steel,
+html:not(.dark) .classy-bento-silver,
+html:not(.dark) .classy-rose-card,
+html:not(.dark) .classy-cyan-card,
+html:not(.dark) .classy-mint-card {
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FBFEFD 100%);
+  border-color: rgba(23, 55, 94, 0.07);
+  box-shadow:
+    0 1px 2px rgba(23, 55, 94, 0.05),
+    0 14px 30px -14px rgba(23, 55, 94, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html:not(.dark) .classy-card-hover:hover,
+html:not(.dark) .white-card:hover {
+  border-color: rgba(46, 139, 131, 0.26);
+  box-shadow:
+    0 2px 4px rgba(23, 55, 94, 0.06),
+    0 20px 38px -16px rgba(23, 55, 94, 0.22),
+    0 0 0 3px rgba(185, 218, 214, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html:not(.dark) .mint-card,
+html:not(.dark) .classy-lavender-card,
+html:not(.dark) .classy-subtle-card {
+  background-image: linear-gradient(158deg, #FFFFFF 0%, #E8F4F2 52%, #DCEDEB 100%);
+  border: 1px solid rgba(46, 139, 131, 0.16);
+  box-shadow:
+    0 1px 2px rgba(23, 55, 94, 0.05),
+    0 16px 32px -18px rgba(46, 139, 131, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* ---- navy hero: deeper gradient, mint rim glow, slow sheen sweep ------- */
+html:not(.dark) .navy-card,
+html:not(.dark) .classy-dark-card,
+html:not(.dark) .classy-sheen-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #17375E;
+  background-image:
+    radial-gradient(112% 92% at 104% -12%, rgba(155, 239, 225, 0.26), transparent 62%),
+    radial-gradient(86% 70% at -12% 112%, rgba(255, 176, 103, 0.20), transparent 58%),
+    linear-gradient(158deg, #1E446F 0%, #17375E 56%, #0F2A4A 100%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow:
+    0 2px 4px rgba(15, 42, 74, 0.10),
+    0 22px 42px -18px rgba(15, 42, 74, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+html:not(.dark) .navy-card::after,
+html:not(.dark) .classy-sheen-header::after {
+  content: '';
+  position: absolute;
+  top: -70%;
+  bottom: -70%;
+  left: -40%;
+  width: 46%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 40%,
+    rgba(185, 240, 232, 0.26) 52%,
+    rgba(255, 255, 255, 0.08) 64%,
+    transparent 100%
+  );
+  transform: translate3d(-170%, 0, 0) rotate(7deg);
+  animation: classy-sheen 7.2s cubic-bezier(0.45, 0, 0.55, 1) 1.6s infinite;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 1;
+}
+
+html:not(.dark) .navy-card .t-display,
+html:not(.dark) .navy-card .t-title {
+  text-shadow: 0 0 20px rgba(155, 239, 225, 0.28);
+}
+
+/* ---- buttons: gradient fill, soft accent glow, quick press feedback ---- */
+html:not(.dark) .btn-primary,
+html:not(.dark) .btn-orange {
+  background-image: linear-gradient(180deg, #FFB86F 0%, #F5A04A 52%, #E58A2B 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.40),
+    0 8px 20px -10px rgba(229, 138, 43, 0.70);
+}
+
+html:not(.dark) .btn-primary:hover:not(:disabled),
+html:not(.dark) .btn-orange:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 12px 26px -10px rgba(229, 138, 43, 0.85),
+    0 0 0 4px rgba(245, 160, 74, 0.16);
+}
+
+html:not(.dark) .btn-navy {
+  background-image: linear-gradient(180deg, #22497A 0%, #17375E 58%, #0F2A4A 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 24px -12px rgba(15, 42, 74, 0.60);
+}
+
+html:not(.dark) .btn-secondary,
+html:not(.dark) .btn-soft {
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F4FAF9 100%);
+  border: 1px solid rgba(23, 55, 94, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 6px 16px -10px rgba(23, 55, 94, 0.28);
+}
+
+/* ---- chips, segments and fields: hairline structure + inner highlight -- */
+html:not(.dark) .chip {
+  background-image: linear-gradient(180deg, #F6FBFA 0%, #E8F2F1 100%);
+  border-color: rgba(23, 55, 94, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html:not(.dark) .chip-active {
+  background-image: linear-gradient(180deg, #22497A 0%, #17375E 100%);
+  border-color: rgba(23, 55, 94, 0.90);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 16px -8px rgba(15, 42, 74, 0.55),
+    0 0 0 3px rgba(185, 218, 214, 0.35);
+}
+
+html:not(.dark) .classy-segment {
+  background-color: #EEF6F5;
+  box-shadow: inset 0 1px 2px rgba(23, 55, 94, 0.08);
+}
+
+html:not(.dark) .segmented-thumb {
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #F7FCFB 100%);
+  box-shadow:
+    0 1px 2px rgba(23, 55, 94, 0.08),
+    0 6px 14px -8px rgba(23, 55, 94, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html:not(.dark) .classy-select,
+html:not(.dark) .classy-input {
+  background-image: linear-gradient(180deg, #FFFFFF 0%, #FAFDFD 100%);
+  border-color: rgba(23, 55, 94, 0.12);
+  box-shadow: inset 0 1px 2px rgba(23, 55, 94, 0.05);
+}
+
+html:not(.dark) .classy-select:focus,
+html:not(.dark) .classy-input:focus {
+  border-color: rgba(46, 139, 131, 0.55);
+  box-shadow:
+    inset 0 1px 2px rgba(23, 55, 94, 0.04),
+    0 0 0 4px rgba(185, 218, 214, 0.40);
+}
+
+/* ---- soft glow behind icon tiles ------------------------------------- */
+html:not(.dark) .classy-subtle-card svg,
+html:not(.dark) .mint-card svg {
+  filter: drop-shadow(0 4px 10px rgba(46, 139, 131, 0.16));
+}
+
+/* ---- mint surface cards (dashboard focus tiles): soft depth in light ---- */
+html:not(.dark) .mint-surface-card,
+html:not(.dark) .bg-mint.shadow-mint:not(button) {
+  background-color: #CFE6E2;
+  background-image:
+    radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.75), transparent 58%),
+    linear-gradient(160deg, #D9EEEA 0%, #C7E0DC 100%);
+  border: 1px solid rgba(46, 139, 131, 0.18);
+  box-shadow:
+    0 1px 2px rgba(23, 55, 94, 0.06),
+    0 14px 28px -16px rgba(23, 55, 94, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html:not(.dark) .mint-surface-card:active {
+  box-shadow:
+    0 1px 2px rgba(23, 55, 94, 0.08),
+    0 6px 14px -10px rgba(23, 55, 94, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
