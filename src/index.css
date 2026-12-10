@@ -3563,11 +3563,11 @@ html:not(.dark) .classy-segment {
 }
 
 html:not(.dark) .segmented-thumb {
-  background-image: linear-gradient(180deg, #FFFFFF 0%, #F7FCFB 100%);
+  background-color: #17375E;
+  background-image: linear-gradient(180deg, #22497A 0%, #17375E 100%);
   box-shadow:
-    0 1px 2px rgba(23, 55, 94, 0.08),
-    0 6px 14px -8px rgba(23, 55, 94, 0.30),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 6px 14px -8px rgba(15, 42, 74, 0.55);
 }
 
 html:not(.dark) .classy-select,
