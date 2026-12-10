@@ -97,8 +97,8 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
     );
 
     const surfaceClasses = isGroup
-      ? 'bg-[#EAF4F3] hover:bg-[#DFEFEF] dark:bg-[#142F3A]/85 dark:hover:bg-[#193A47] border-[#D3E7E5] dark:border-[#244E5C]/70'
-      : 'bg-[#EEF3F9] hover:bg-[#E4ECF6] dark:bg-[#162942]/85 dark:hover:bg-[#1C3352] border-[#DAE4F0] dark:border-[#284466]/70';
+      ? 'bg-[#EAF4F3] hover:bg-[#DFEFEF] dark:bg-[#0C1513]/85 dark:hover:bg-[#12211D] border-[#D3E7E5] dark:border-white/10'
+      : 'bg-[#EEF3F9] hover:bg-[#E4ECF6] dark:bg-[#0D1219]/85 dark:hover:bg-[#141B26] border-[#DAE4F0] dark:border-white/10';
 
     const kindTextClasses = isGroup
       ? 'text-[#35736D] dark:text-[#86CEC6]'
@@ -201,7 +201,7 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
       <td
         key={cellKey}
         data-testid={`timetable-cell-${cell.dayKey}-${cell.timeSlotKey}`}
-        className="border-b border-e last:border-e-0 border-[#ECF3F3] dark:border-[#182E45] bg-transparent p-[3px] sm:p-1.5 align-top h-[54px] sm:h-[68px] overflow-hidden"
+        className="border-b border-e last:border-e-0 border-[#ECF3F3] dark:border-white/10 bg-transparent p-[3px] sm:p-1.5 align-top h-[54px] sm:h-[68px] overflow-hidden"
       >
         {hasEntries ? (
           <div className="space-y-1 sm:space-y-1.5">
@@ -223,7 +223,7 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
       >
         {/* Soft calm backdrop */}
         <div
-          className="fixed inset-0 bg-[#0F2A4A]/35 dark:bg-[#040B14]/65"
+          className="fixed inset-0 bg-[#0F2A4A]/35 dark:bg-black/75"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -231,12 +231,12 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
         {/* Soft, Minimal Static Weekly Timetable Panel */}
         <div
           data-testid="weekly-timetable-panel"
-          className="relative z-10 w-full h-[100dvh] sm:h-[88vh] sm:max-h-[840px] sm:max-w-5xl lg:max-w-6xl bg-[#FAFDFD] dark:bg-[#0D1D30] sm:rounded-[24px] border-0 sm:border sm:border-[#E3EDED] dark:sm:border-[#1E3852] shadow-[0_20px_50px_rgba(15,42,74,0.12)] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)]"
+          className="relative z-10 w-full h-[100dvh] sm:h-[88vh] sm:max-h-[840px] sm:max-w-5xl lg:max-w-6xl bg-[#FAFDFD] dark:bg-[#07090C] sm:rounded-[24px] border-0 sm:border sm:border-[#E3EDED] dark:sm:border-white/10 shadow-[0_20px_50px_rgba(15,42,74,0.12)] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom,0px)]"
         >
           {/* Clean, Airy Top Title Bar (Zero Date/Week Controls) */}
-          <div className="px-4 sm:px-6 py-3 sm:py-3.5 pt-[calc(12px+env(safe-area-inset-top,0px))] sm:pt-3.5 bg-[#FFFFFF] dark:bg-[#102236] border-b border-[#E8F1F1] dark:border-[#1C354E] flex items-center justify-between gap-3 shrink-0">
+          <div className="px-4 sm:px-6 py-3 sm:py-3.5 pt-[calc(12px+env(safe-area-inset-top,0px))] sm:pt-3.5 bg-[#FFFFFF] dark:bg-[#0B0E12] border-b border-[#E8F1F1] dark:border-white/10 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#EFF7F6] dark:bg-[#163244] text-[#2E8B83] dark:text-[#8CD4CC] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#EFF7F6] dark:bg-white/[0.07] text-[#2E8B83] dark:text-[#8CD4CC] flex items-center justify-center shrink-0">
                 <AppIcon name="calendarDays" weight="duotone" size={19} />
               </div>
               <div className="min-w-0 text-start">
@@ -281,7 +281,7 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
               onClick={onClose}
               aria-label={isEn ? 'Close timetable' : 'إغلاق الجدول الأسبوعي'}
               title={isEn ? 'Close timetable' : 'إغلاق الجدول الأسبوعي'}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#F2F7F7] hover:bg-[#E4EFEF] dark:bg-[#162C44] dark:hover:bg-[#1E3A58] text-[#4A5B6E] hover:text-[#17375E] dark:text-[#B4CADB] dark:hover:text-[#FFFFFF] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B83]/35"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#F2F7F7] hover:bg-[#E4EFEF] dark:bg-white/[0.07] dark:hover:bg-white/[0.12] text-[#4A5B6E] hover:text-[#17375E] dark:text-[#B4CADB] dark:hover:text-[#FFFFFF] flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B83]/35"
             >
               <AppIcon name="close" size={18} />
             </button>
@@ -290,7 +290,7 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
           {/* Static Fixed 7-Day × Chronological-Time Grid (Vertical Scroll Only) */}
           <div
             data-testid="weekly-timetable-scroll-container"
-            className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-[#FAFDFD] dark:bg-[#0D1D30]"
+            className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-[#FAFDFD] dark:bg-[#07090C]"
           >
             <table
               data-testid="weekly-timetable-grid"
@@ -308,7 +308,7 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
                   {/* Narrow, Quiet Corner Header: Time Column */}
                   <th
                     scope="col"
-                    className="sticky top-0 z-20 bg-[#F3F8F8] dark:bg-[#102338] text-[#7B8FA2] dark:text-[#7E99B4] border-b border-e border-[#E6EFEF] dark:border-[#1B334B] px-0.5 sm:px-2 py-2 sm:py-2.5 text-center align-middle overflow-hidden"
+                    className="sticky top-0 z-20 bg-[#F3F8F8] dark:bg-[#0B0E12] text-[#7B8FA2] dark:text-[#7E99B4] border-b border-e border-[#E6EFEF] dark:border-white/10 px-0.5 sm:px-2 py-2 sm:py-2.5 text-center align-middle overflow-hidden"
                   >
                     <span className="block text-[9.5px] sm:text-[11px] font-medium leading-tight truncate">
                       {isEn ? 'Time' : 'الوقت'}
@@ -321,7 +321,7 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
                       key={day.dayKey}
                       scope="col"
                       data-testid={`timetable-day-header-${day.dayKey}`}
-                      className="sticky top-0 z-20 bg-[#F3F8F8] dark:bg-[#102338] text-[#17375E] dark:text-[#E6F2F1] border-b border-e last:border-e-0 border-[#E6EFEF] dark:border-[#1B334B] px-0.5 sm:px-2 py-2 sm:py-2.5 text-center align-middle overflow-hidden"
+                      className="sticky top-0 z-20 bg-[#F3F8F8] dark:bg-[#0B0E12] text-[#17375E] dark:text-[#E6F2F1] border-b border-e last:border-e-0 border-[#E6EFEF] dark:border-white/10 px-0.5 sm:px-2 py-2 sm:py-2.5 text-center align-middle overflow-hidden"
                     >
                       <span className="sm:hidden block text-[10px] font-semibold leading-tight truncate">
                         {day.shortDayName}
@@ -340,7 +340,7 @@ export const WeeklyTimetableModal: React.FC<WeeklyTimetableModalProps> = ({
                     {/* Narrow, Muted Secondary Time Label Cell */}
                     <th
                       scope="row"
-                      className="bg-[#F6FAFA]/65 dark:bg-[#0F2034]/60 text-[#7B8FA2] dark:text-[#7E99B4] border-b border-e border-[#ECF3F3] dark:border-[#182E45] px-0.5 sm:px-2 py-2.5 sm:py-3 align-top text-center overflow-hidden"
+                      className="bg-[#F6FAFA]/65 dark:bg-white/[0.02] text-[#7B8FA2] dark:text-[#7E99B4] border-b border-e border-[#ECF3F3] dark:border-white/10 px-0.5 sm:px-2 py-2.5 sm:py-3 align-top text-center overflow-hidden"
                     >
                       <span className="block text-[9px] sm:text-[11px] font-normal tabular-nums leading-tight break-words">
                         {row.label}
