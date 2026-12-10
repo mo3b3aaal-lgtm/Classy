@@ -1202,6 +1202,28 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                       </>
                     )}
                   </div>
+
+                  {/* Points breakdown: attendance / behavior / homework XP */}
+                  <div className="flex items-center gap-2 flex-wrap pt-1 text-[11px] font-semibold tabular-nums">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-page/70 border border-line px-2.5 py-0.5 text-slate backdrop-blur-[2px]">
+                      <span>{isEn ? 'Attendance' : 'الحضور'}</span>
+                      <strong className="font-black text-navy">
+                        {progression.attendanceXp >= 0 ? `+${progression.attendanceXp}` : progression.attendanceXp}
+                      </strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-page/70 border border-line px-2.5 py-0.5 text-slate backdrop-blur-[2px]">
+                      <span>{isEn ? 'Behavior' : 'السلوك'}</span>
+                      <strong className="font-black text-navy">
+                        {progression.behaviorXp >= 0 ? `+${progression.behaviorXp}` : progression.behaviorXp}
+                      </strong>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-page/70 border border-line px-2.5 py-0.5 text-slate backdrop-blur-[2px]">
+                      <span>{isEn ? 'Homework' : 'الواجبات'}</span>
+                      <strong className="font-black text-navy">
+                        {progression.homeworkXp >= 0 ? `+${progression.homeworkXp}` : progression.homeworkXp}
+                      </strong>
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

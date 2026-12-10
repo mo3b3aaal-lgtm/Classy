@@ -18,6 +18,7 @@ import { SettingsView } from '../src/components/SettingsView';
 import { BottomNavBar } from '../src/components/BottomNavBar';
 import { QuickAddSheet } from '../src/components/QuickAddSheet';
 import { SplashScreen } from '../src/components/SplashScreen';
+import { StudentProfileModal } from '../src/components/StudentProfileModal';
 import { applyThemeToDocument } from '../src/utils/theme';
 import { applyMotionVariablesToDocument } from '../src/utils/motion';
 import { ModalProvider } from '../src/contexts/ModalContext';
@@ -30,6 +31,20 @@ applyThemeToDocument(theme);
 applyMotionVariablesToDocument('fast');
 
 const Screen: React.FC = () => {
+  if (screen === 'student') {
+    return (
+      <StudentProfileModal
+        isOpen
+        onClose={noop}
+        student={students[0]}
+        allGroups={groups}
+        onEditStudent={noop}
+        onOpenEnrollModal={noop}
+        onOpenAddPayment={noop}
+        onDataChanged={noop}
+      />
+    );
+  }
   if (screen === 'splash') {
     return <SplashScreen onComplete={noop} autoDismissMs={600000} />;
   }
