@@ -17,6 +17,7 @@ import { ReportsView } from '../src/components/ReportsView';
 import { SettingsView } from '../src/components/SettingsView';
 import { BottomNavBar } from '../src/components/BottomNavBar';
 import { QuickAddSheet } from '../src/components/QuickAddSheet';
+import { SplashScreen } from '../src/components/SplashScreen';
 import { applyThemeToDocument } from '../src/utils/theme';
 import { applyMotionVariablesToDocument } from '../src/utils/motion';
 import { ModalProvider } from '../src/contexts/ModalContext';
@@ -29,6 +30,9 @@ applyThemeToDocument(theme);
 applyMotionVariablesToDocument('fast');
 
 const Screen: React.FC = () => {
+  if (screen === 'splash') {
+    return <SplashScreen onComplete={noop} autoDismissMs={600000} />;
+  }
   if (screen === 'sessions') {
     return (
       <SessionsView
@@ -109,10 +113,10 @@ const Screen: React.FC = () => {
 const activeTab: any = screen === 'groups' ? 'students' : screen;
 
 const App: React.FC = () => (
-  <div className="mx-auto relative" style={{ width: 390, minHeight: 844 }} dir="rtl">
+  <div className="mx-auto relative" style={{ width: '100%', maxWidth: 430, minHeight: 844 }} dir="rtl">
     <Screen />
     {screen !== 'quickadd' && (
-      <div className="fixed bottom-0 inset-x-0 mx-auto" style={{ width: 390 }}>
+      <div className="fixed bottom-0 inset-x-0 mx-auto" style={{ width: '100%', maxWidth: 430 }}>
         <BottomNavBar activeTab={activeTab} onTabChange={noop} onOpenQuickAdd={noop} />
       </div>
     )}

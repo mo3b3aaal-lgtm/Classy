@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppIcon } from './ui/AppIcon';
+import { ClassyOwlMascot } from './ClassyOwlMascot';
 import { useTranslation } from '../utils/i18n';
 
 interface SplashScreenProps {
@@ -97,14 +98,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
       {/* Center Logo: navy with an orange accent, gentle fade + scale-in (400ms) */}
       <div className="flex flex-col items-center justify-center text-center px-6 py-4 flex-1 animate-pop-in duration-400">
-        <div className="relative mb-4">
-          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[28px] bg-mint-soft border border-line flex items-center justify-center text-navy shadow-white">
-            <AppIcon name="teacher" size={54} weight="duotone" />
-          </div>
-          {/* Orange accent indicator */}
-          <div className="absolute -bottom-1 -end-1 w-7 h-7 rounded-full bg-orange text-white flex items-center justify-center shadow-orange border-2 border-page">
-            <AppIcon name="sparkles" size={14} weight="fill" />
-          </div>
+        <div className="relative mb-3">
+          <ClassyOwlMascot size="xl" pose="welcome" glow />
         </div>
 
         <div className="space-y-1.5 max-w-xs mx-auto">

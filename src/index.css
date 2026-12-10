@@ -11,6 +11,8 @@
      HARBOR MINT DESIGN SYSTEM — OFFICIAL DESIGN TOKENS
      ========================================================================= */
   --color-page: #FFFFFF;
+  --color-white: #FFFFFF;
+  --color-black: #000000;
   --color-mist: #F1F7F7;
   --color-mint: #B9DAD6;
   --color-mint-soft: #DCEDEB;
@@ -1864,7 +1866,7 @@ main,
 @keyframes navSlideFadeFromRight {
   from {
     opacity: 0;
-    transform: translate3d(16px, 0, 0);
+    transform: translate3d(26px, 0, 0) scale(0.988);
   }
   to {
     opacity: 1;
@@ -1886,7 +1888,7 @@ main,
 @keyframes navSlideFadeFromLeft {
   from {
     opacity: 0;
-    transform: translate3d(-16px, 0, 0);
+    transform: translate3d(-26px, 0, 0) scale(0.988);
   }
   to {
     opacity: 1;
@@ -2004,7 +2006,7 @@ main,
 @keyframes detail-rise-up {
   from {
     opacity: 0;
-    transform: translate3d(0, var(--motion-rise-detail, 26px), 0);
+    transform: translate3d(0, var(--motion-rise-detail, 26px), 0) scale(0.985);
   }
   to {
     opacity: 1;
@@ -2427,11 +2429,11 @@ html.dark .navy-card,
 html.dark .classy-dark-card,
 html.dark .classy-sheen-header {
   --color-page: #FFFFFF;
-  --color-navy: #17375E;
-  --color-navy-deep: #0F2A4A;
-  --color-navy-soft: #2F4E78;
+  --color-navy: #EAF4F7;
+  --color-navy-deep: #FFFFFF;
+  --color-navy-soft: #9CC6EA;
   --color-slate: #C7DBEC;
-  --color-fog: #99B4CB;
+  --color-fog: #A8C2D8;
   background: linear-gradient(145deg, #17375E 0%, #0E2644 100%);
   color: #FFFFFF;
   border: 1px solid rgba(185, 218, 214, 0.24);
@@ -3611,3 +3613,69 @@ html:not(.dark) .mint-surface-card:active {
     0 6px 14px -10px rgba(23, 55, 94, 0.30),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
+
+/* ==========================================================================
+   2.8 CONTRAST PASS - hardcoded palette literals
+   Components still carry literal light-theme hex utilities (text-[#0F2A4A],
+   bg-[#FFFFFF], ...). In dark mode those literals do not follow the theme
+   tokens, so dark ink landed on dark surfaces and light chips stayed white.
+   These rules remap them onto the dark ramp so every text style reads against
+   the surface it actually sits on.
+   ========================================================================== */
+html.dark :is(
+  .bg-\[\#FFFFFF\], .bg-\[\#FAFDFD\], .bg-\[\#F6FAFA\], .bg-\[\#F3F8F8\],
+  .bg-\[\#F2F7F7\], .bg-\[\#EFF7F6\], .bg-\[\#EFF6FF\], .bg-\[\#EEF3F9\],
+  .bg-\[\#F0FDFA\], .bg-\[\#FAF5FF\], .bg-\[\#FDF2F8\], .bg-\[\#FDF4FF\],
+  .bg-\[\#FFF5F5\], .bg-\[\#FFF8F8\], .bg-\[\#FFF1F2\], .bg-\[\#FFFDF5\]
+) {
+  background-color: var(--color-surface-elevated);
+}
+
+html.dark :is(.bg-\[\#E1EBEC\], .bg-\[\#DCEDEB\]) {
+  background-color: #17324A;
+}
+
+html.dark :is(.border-\[\#E1EBEC\], .border-\[\#ECF3F3\]) {
+  border-color: var(--color-line);
+}
+
+html.dark :is(.border-\[\#17375E\], .border-\[\#0F2A4A\]) {
+  border-color: #3B6087;
+}
+
+/* Ink: dark navy and slate literals become readable light ink */
+html.dark :is(.text-\[\#0F2A4A\], .text-\[\#17375E\]) {
+  color: #E8F2F8;
+}
+
+html.dark :is(.text-\[\#5F7083\], .text-\[\#4A678C\], .text-\[\#7E99B4\], .text-\[\#7B8FA2\]) {
+  color: #AEC4D8;
+}
+
+html.dark .text-\[\#35736D\] { color: #7FDCD2; }
+html.dark .text-\[\#97B6DC\] { color: #B7D2EC; }
+html.dark .text-\[\#E1EBEC\] { color: #E6F1F6; }
+
+/* ...but keep dark ink where the surface itself stays light */
+html.dark :is(
+  .bg-\[\#F5A04A\], .bg-\[\#F7B267\], .bg-\[\#B9DAD6\], .bg-\[\#E53935\]
+) :is(.text-\[\#0F2A4A\], .text-\[\#17375E\]) {
+  color: #0B1829;
+}
+
+/* --------------------------------------------------------------------------
+   White ink utilities.
+   The theme defines no --color-white, so Tailwind never emitted .text-white or
+   its opacity variants: white ink silently fell back to the inherited navy and
+   disappeared on dark surfaces. Declared explicitly here.
+   -------------------------------------------------------------------------- */
+.text-white { color: #FFFFFF; }
+.text-white\/70 { color: rgba(255, 255, 255, 0.70); }
+.text-white\/80 { color: rgba(255, 255, 255, 0.80); }
+.text-white\/60 { color: rgba(255, 255, 255, 0.60); }
+.text-white\/50 { color: rgba(255, 255, 255, 0.50); }
+.bg-white\/5 { background-color: rgba(255, 255, 255, 0.05); }
+.bg-white\/10 { background-color: rgba(255, 255, 255, 0.10); }
+.bg-white\/20 { background-color: rgba(255, 255, 255, 0.20); }
+.text-black { color: #000000; }
+.bg-black { background-color: #000000; }
