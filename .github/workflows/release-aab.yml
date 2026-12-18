@@ -1,0 +1,175 @@
+name: Release AAB
+
+# The only way to get a signed .aab for Google Play. The keystore and its passwords
+# never live in the repo, so a local machine cannot produce this build; the key comes
+# from repository secrets (Settings > Secrets and variables > Actions):
+#
+#   ANDROID_KEYSTORE_BASE64      base64 of classy-release.jks   (preferred)
+#   ANDROID_KEYSTORE_PASSPHRASE  passphrase for android/classy-release.jks.enc (fallback)
+#   ANDROID_KEYSTORE_PASSWORD    keystore password   (defaults to the passphrase)
+#   ANDROID_KEY_PASSWORD         key password        (defaults to the keystore password)
+#   ANDROID_KEY_ALIAS            key alias           (defaults to classy)
+#
+# Version comes from android/version.properties, or from the two inputs below.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'versionCode override (leave empty to use android/version.properties)'
+        required: false
+      version_name:
+        description: 'versionName override (leave empty to use android/version.properties)'
+        required: false
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-aab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-aab:
+    name: Signed AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSPHRASE: ${{ secrets.ANDROID_KEYSTORE_PASSPHRASE }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          cd android
+          rm -f classy-release.jks keystore.properties
+
+          if [ -n "${KEYSTORE_BASE64}" ]; then
+            printf '%s' "${KEYSTORE_BASE64}" | base64 -d > classy-release.jks
+            store_password="${STORE_PASSWORD:-}"
+          elif [ -n "${KEYSTORE_PASSPHRASE}" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in classy-release.jks.enc \
+              -out classy-release.jks \
+              -pass env:KEYSTORE_PASSPHRASE
+            store_password="${STORE_PASSWORD:-${KEYSTORE_PASSPHRASE}}"
+          else
+            echo "::error::No signing key. Add the repository secret ANDROID_KEYSTORE_BASE64 (base64 of classy-release.jks) or ANDROID_KEYSTORE_PASSPHRASE (passphrase for android/classy-release.jks.enc)."
+            exit 1
+          fi
+
+          if [ -z "${store_password}" ]; then
+            echo "::error::ANDROID_KEYSTORE_PASSWORD (or ANDROID_KEYSTORE_PASSPHRASE) must hold the keystore password."
+            exit 1
+          fi
+
+          key_password="${KEY_PASSWORD:-${store_password}}"
+          key_alias="${KEY_ALIAS:-classy}"
+
+          {
+            printf 'storeFile=classy-release.jks\n'
+            printf 'storePassword=%s\n' "${store_password}"
+            printf 'keyAlias=%s\n' "${key_alias}"
+            printf 'keyPassword=%s\n' "${key_password}"
+          } > keystore.properties
+
+          echo "Signing key ready: $(stat -c%s classy-release.jks) bytes, alias ${key_alias}."
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build web app
+        run: bun run build
+
+      - name: Verify web build output
+        run: |
+          if [ ! -f "dist/index.html" ]; then
+            echo "::error::dist/index.html is missing."
+            exit 1
+          fi
+          echo "Web build verified."
+
+      - name: Sync Capacitor Android
+        run: |
+          if [ ! -f "android/build.gradle" ]; then
+            bunx @capacitor/cli add android
+          fi
+          bunx @capacitor/cli copy android
+          bunx @capacitor/cli sync android
+
+      - name: Set up Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - name: Build the signed AAB
+        env:
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          args="bundleRelease --no-daemon --stacktrace"
+          if [ -n "${INPUT_VERSION_CODE}" ]; then
+            args="${args} -PversionCode=${INPUT_VERSION_CODE}"
+          fi
+          if [ -n "${INPUT_VERSION_NAME}" ]; then
+            args="${args} -PversionName=${INPUT_VERSION_NAME}"
+          fi
+          for attempt in 1 2 3; do
+            if ( cd android && ./gradlew ${args} ); then
+              exit 0
+            fi
+            echo "::warning::Gradle failed on attempt ${attempt}. Maven Central rate limiting (429) is the usual cause; retrying."
+            sleep 30
+          done
+          echo "::error::Gradle build failed three times."
+          exit 1
+
+      - name: Check the AAB
+        run: |
+          set -euo pipefail
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          if [ ! -f "${AAB}" ]; then
+            echo "::error::No AAB at ${AAB}"
+            exit 1
+          fi
+          jarsigner -verify "${AAB}" > /dev/null
+          echo "AAB is signed."
+          ls -lh "${AAB}"
+          sha256sum "${AAB}"
+          echo "Version built:"
+          cat android/version.properties
+
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: classy-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Remove the signing material
+        if: always()
+        run: rm -f android/keystore.properties android/classy-release.jks

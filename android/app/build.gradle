@@ -17,15 +17,26 @@ if (keystorePropsFile.exists()) {
 }
 def hasReleaseKeystore = keystorePropsFile.exists() && keystoreProps['storeFile']
 
+// The version lives in android/version.properties so the debug APK and the Play AAB can
+// never drift apart. CI (or a one-off build) can override it: ./gradlew bundleRelease -PversionCode=13
+def versionPropsFile = rootProject.file('version.properties')
+def versionProps = new Properties()
+if (versionPropsFile.exists()) {
+    versionPropsFile.withInputStream { versionProps.load(it) }
+}
+def appVersionCode = (project.findProperty('versionCode') ?: versionProps['versionCode'] ?: '1').toString().toInteger()
+def appVersionName = (project.findProperty('versionName') ?: versionProps['versionName'] ?: '1.0').toString()
+
 android {
     namespace "com.teachermanager.app"
     compileSdk rootProject.ext.compileSdkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
     defaultConfig {
         applicationId "com.teachermanager.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
-        versionName "2.9"
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -35,6 +46,11 @@ android {
     }
     signingConfigs {
         release {
+            // Android 11+ refuses an APK that is signed with the v1 scheme only, and AGP
+            // does not guarantee v2 for a hand-written signingConfig. Say it explicitly so
+            // the sideloaded debug APK installs as well as the Play bundle.
+            enableV1Signing true
+            enableV2Signing true
             if (hasReleaseKeystore) {
                 storeFile rootProject.file(keystoreProps['storeFile'])
                 storePassword keystoreProps['storePassword']
@@ -89,4 +105,17 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+// A release build with no key would quietly produce an unsigned AAB that Play rejects,
+// so fail here instead. Debug builds are untouched: they fall back to the local debug key.
+gradle.taskGraph.whenReady { graph ->
+    def releaseTasks = ['bundleRelease', 'assembleRelease', 'bundle', 'assemble']
+    if (!hasReleaseKeystore && graph.allTasks.any { it.name in releaseTasks }) {
+        throw new GradleException(
+            "No signing key: android/keystore.properties is missing or has no storeFile. " +
+            "Write it from the 'Classy Android signing keystore' vault item (see the note at the " +
+            "top of this file), or run the release workflow in .github/workflows/release-aab.yml."
+        )
+    }
 }
