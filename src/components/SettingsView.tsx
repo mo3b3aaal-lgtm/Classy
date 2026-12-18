@@ -13,6 +13,7 @@ import {
 import { AppIcon, type AppIconName } from './ui/AppIcon';
 import { TeacherIdentityRow } from './TeacherIdentity';
 import { MintCard } from './ui/MintCard';
+import { ExtraPackageSection } from './ExtraPackageSection';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { Toggle } from './ui/Toggle';
 import { Toast, type ToastType } from './ui/Toast';
@@ -715,6 +716,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           onClick={handleSyncNow}
         />
       </header>
+
+      {/* =========================================================================
+          EXTRA PACKAGE - every feature beyond the four core screens, closed by default
+          ========================================================================= */}
+      <ExtraPackageSection userId={currentUser?.id} isEn={isEn} />
 
       {/* =========================================================================
           INTERACTIVE ONBOARDING TUTORIAL & CHAPTER HUB
