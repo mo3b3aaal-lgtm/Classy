@@ -108,7 +108,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
 
       - name: Make gradlew executable
         run: chmod +x android/gradlew
@@ -116,7 +116,17 @@ jobs:
       - name: Build Android Debug APK
         run: |
           cd android
-          ./gradlew assembleDebug --no-daemon
+          # Maven Central answers GitHub runners with HTTP 429 often enough that a single
+          # attempt fails on nothing but rate limiting, so try three times before giving up.
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon; then
+              exit 0
+            fi
+            echo "::warning::Gradle failed on attempt ${attempt}. Maven Central rate limiting (429) is the usual cause; retrying."
+            sleep 30
+          done
+          echo "::error::Gradle build failed three times."
+          exit 1
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4

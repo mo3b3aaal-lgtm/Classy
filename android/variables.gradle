@@ -1,7 +1,14 @@
 ext {
     minSdkVersion = 23
-    compileSdkVersion = 35
-    targetSdkVersion = 35
+    // Google Play requires new apps and app updates to target API 36 from 31 Aug 2026
+    // (support.google.com/googleplay/android-developer/answer/11926878).
+    // compileSdk has to match targetSdk, and API 36 needs Android Gradle Plugin 8.9.0+
+    // (developer.android.com/about/versions/16/setup-sdk).
+    compileSdkVersion = 36
+    targetSdkVersion = 36
+    // Pinned so the build uses the build-tools CI installs, instead of AGP silently
+    // pulling its own default (35.0.0) at build time.
+    buildToolsVersion = '36.0.0'
     androidxActivityVersion = '1.9.2'
     androidxAppCompatVersion = '1.7.0'
     androidxCoordinatorLayoutVersion = '1.2.0'
