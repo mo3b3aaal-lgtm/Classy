@@ -88,6 +88,14 @@ const SWITCH_ROWS: SwitchRow[] = [
     icon: 'bell',
   },
   {
+    key: 'homework',
+    titleAr: 'الواجبات',
+    titleEn: 'Homework',
+    hintAr: 'تسجيل واجب وتقييمه لكل طالب.',
+    hintEn: 'Record and grade homework for each student.',
+    icon: 'book',
+  },
+  {
     key: 'behavior',
     titleAr: 'السلوك والنقاط',
     titleEn: 'Behaviour and points',

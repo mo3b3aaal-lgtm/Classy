@@ -4,6 +4,8 @@ import {
   ResolvableAvatarStudent,
   resolveStudentAvatar,
 } from './studentProgression';
+import { isFeatureEnabled } from './featureSwitches';
+import { getActiveUserId } from './storage';
 
 export interface FrameCardTheme {
   frameKey: StudentAvatarId;
@@ -143,6 +145,10 @@ const LEVEL_CARD_TINTS: Record<number, CardTint> = {
 export function getStudentFrameCardTheme(input?: StudentCardThemeInput): FrameCardTheme | null {
   if (!input) return null;
 
+  // Extra package - avatars and levels: with the switch closed a card carries no frame art
+  // behind it and falls back to its plain surface. The student's data is untouched.
+  if (!isFeatureEnabled('avatars', getActiveUserId())) return null;
+
   const def =
     typeof input === 'object'
       ? resolveStudentAvatar(input)
@@ -221,6 +227,8 @@ export const AvatarCardBackground: React.FC<{
   size?: 'card' | 'compact' | 'hero';
   className?: string;
 }> = React.memo(({ student, avatarId, size = 'card', className = '' }) => {
+  // Same switch: the decorative picture layer behind a card disappears, the card does not.
+  if (!isFeatureEnabled('avatars', getActiveUserId())) return null;
   const avatarDef = resolveStudentAvatar(student, avatarId);
   const src = avatarDef.assetSrc;
   const tint = LEVEL_CARD_TINTS[avatarDef.tier]?.tintHex || '#17375E';

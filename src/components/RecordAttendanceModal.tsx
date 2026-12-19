@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Session, Group, Student, Enrollment, Attendance, AttendanceStatus, BehaviorRating, HomeworkRating } from '../types';
-import { db } from '../utils/storage';
+import { db, getActiveUserId } from '../utils/storage';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import { resolveConfiguredPrice } from '../utils/money';
 import { StudentAvatar } from './StudentAvatar';
 import { useModalLayer, ModalPortal } from '../contexts/ModalContext';
@@ -271,7 +272,7 @@ const AttendanceStudentRow = React.memo<AttendanceStudentRowProps>(
         </div>
 
         {/* In-Session Behavior Rating Strip (Present / Late) */}
-        {!isAbsent && !isPrivateSession && (
+        {!isAbsent && !isPrivateSession && isFeatureEnabled('behavior', getActiveUserId()) && (
           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-line/60">
             <span className="text-[11px] font-semibold text-slate shrink-0">
               {isEn ? 'Behavior:' : 'السلوك:'}

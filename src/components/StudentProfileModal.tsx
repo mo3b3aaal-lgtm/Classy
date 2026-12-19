@@ -30,6 +30,7 @@ import {
   getSessionLessonQuantity,
   formatSessionQuantityDisplay,
 } from '../utils/storage';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import {
   checkR2StorageCapability,
   deleteCloudFile,
@@ -1211,20 +1212,28 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                         {progression.attendanceXp >= 0 ? `+${progression.attendanceXp}` : progression.attendanceXp}
                       </strong>
                     </span>
-                    <span aria-hidden="true">·</span>
+                    {isFeatureEnabled('behavior', getActiveUserId()) && (
+<>
+<span aria-hidden="true">·</span>
                     <span>
                       {isEn ? 'Behavior' : 'السلوك'}{' '}
                       <strong className="font-black text-navy">
                         {progression.behaviorXp >= 0 ? `+${progression.behaviorXp}` : progression.behaviorXp}
                       </strong>
                     </span>
-                    <span aria-hidden="true">·</span>
+</>
+)}
+                    {isFeatureEnabled('homework', getActiveUserId()) && (
+<>
+<span aria-hidden="true">·</span>
                     <span>
                       {isEn ? 'Homework' : 'الواجبات'}{' '}
                       <strong className="font-black text-navy">
                         {progression.homeworkXp >= 0 ? `+${progression.homeworkXp}` : progression.homeworkXp}
                       </strong>
                     </span>
+</>
+)}
                   </div>
                 </div>
               </div>
@@ -1268,7 +1277,8 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 <span>+ {t('recordPayment')}</span>
               </button>
 
-              <button
+              {isFeatureEnabled('behavior', getActiveUserId()) && (
+<button
                 type="button"
                 onClick={() => setIsQuickBehaviorModalOpen(true)}
                 className="btn-soft py-2 px-3 text-xs flex items-center justify-center gap-1.5"
@@ -1276,6 +1286,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                 <AppIcon name="award" size={14} weight="bold" />
                 <span>{isEn ? 'Behavior Rating' : 'تقييم سلوك'}</span>
               </button>
+)}
 
               <button
                 type="button"
@@ -1356,7 +1367,8 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               <span>{isEn ? 'Payments Log' : 'سجل المدفوعات'}</span>
             </button>
 
-            <button
+            {isFeatureEnabled('extraBilling', getActiveUserId()) && (
+<button
               type="button"
               onClick={() => setActiveSubTab('credit_logs')}
               className={`chip ${activeSubTab === 'credit_logs' ? 'chip-active' : ''}`}
@@ -1364,6 +1376,7 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
               <AppIcon name="coins" size={13} />
               <span>{isEn ? 'Credit Logs' : 'حركات الرصيد'} ({allCreditLogs.length})</span>
             </button>
+)}
           </div>
 
           {/* =========================================================================

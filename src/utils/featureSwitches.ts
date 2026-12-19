@@ -19,6 +19,7 @@
 export type FeatureSwitchKey =
   | 'avatars'
   | 'behavior'
+  | 'homework'
   | 'notifications'
   | 'advancedReports'
   | 'extraBilling'
@@ -28,6 +29,7 @@ export type FeatureSwitchKey =
 export const FEATURE_SWITCH_KEYS: readonly FeatureSwitchKey[] = [
   'avatars',
   'behavior',
+  'homework',
   'notifications',
   'advancedReports',
   'extraBilling',
@@ -41,6 +43,7 @@ export type FeatureSwitches = Record<FeatureSwitchKey, boolean>;
 export const DEFAULT_FEATURE_SWITCHES: FeatureSwitches = {
   avatars: false,
   behavior: false,
+  homework: false,
   notifications: false,
   advancedReports: false,
   extraBilling: false,
