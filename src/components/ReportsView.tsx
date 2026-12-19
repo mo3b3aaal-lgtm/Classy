@@ -21,7 +21,6 @@ import { ReportChartSkeleton, ReportsContentSkeleton } from './skeletons/ClassyS
 import { EmptyBox } from './illustrations/EmptyBox';
 import { BottomSheet } from './ui/BottomSheet';
 import {
-import { isFeatureEnabled } from '../utils/featureSwitches';
   buildAttendanceExportDataset,
   buildReportFilename,
   doesDateMatchReportPeriod,
@@ -35,6 +34,7 @@ import { isFeatureEnabled } from '../utils/featureSwitches';
   saveReportBlob,
   shareReportBlobWithParent,
 } from '../utils/reportExport';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 
 const loadAttendanceTrendsChart = () => import('./AttendanceTrendsChart');
 const loadAttendanceHeatmap = () => import('./AttendanceHeatmap');

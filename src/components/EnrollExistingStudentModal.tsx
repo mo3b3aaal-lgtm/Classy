@@ -15,12 +15,12 @@ import {
   validateEnrollmentPeriod,
 } from '../utils/schedule';
 import {
-import { isFeatureEnabled } from '../utils/featureSwitches';
-import { getActiveUserId } from '../utils/storage';
   EnrollmentPeriodFields,
   EnrollmentPeriodFormValue,
   sanitizePeriodForPersistence,
 } from './EnrollmentPeriodFields';
+import { isFeatureEnabled } from '../utils/featureSwitches';
+import { getActiveUserId } from '../utils/storage';
 
 interface EnrollExistingStudentModalProps {
   isOpen: boolean;
