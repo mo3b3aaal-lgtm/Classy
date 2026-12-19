@@ -28,11 +28,9 @@ jobs:
         run: bun run build
 
       - name: Type check
-        # tsc --noEmit is the project's own `lint` script. It runs non-blocking for now:
-        # the bundler only parses, so this is the only type check in CI, but the
-        # pre-existing error backlog has to be cleared before it can fail the build.
-        # Flip continue-on-error off once the log is clean and keep it as a real gate.
-        continue-on-error: true
+        # tsc --noEmit (the project's own `lint` script). The bundler only parses, so this
+        # is the only type check in CI. Blocking: the tree is clean at this commit, so any
+        # error here is new and should stop the build.
         run: bun run lint
 
       - name: Verify Web Build Output
