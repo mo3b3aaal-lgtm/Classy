@@ -2239,8 +2239,12 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                                   <option value="prepaid">{isEn ? 'Prepaid Per Session' : 'دفع مسبق بالحصة'}</option>
                                   <option value="postpaid">{isEn ? 'Postpaid (Pay After)' : 'دفع بعد الحصة (آجل)'}</option>
                                   <option value="monthly">{isEn ? 'Monthly Subscription' : 'اشتراك شهري'}</option>
+                                  {isFeatureEnabled('extraBilling', getActiveUserId()) || editBillingMode === 'package' && (
                                   <option value="package">{isEn ? 'Session Package' : 'باقة حصص'}</option>
+                                  )}
+                                  {isFeatureEnabled('extraBilling', getActiveUserId()) || editBillingMode === 'hourly' && (
                                   <option value="hourly">{isEn ? 'Hourly Rate' : 'محاسبة بالساعة'}</option>
+                                  )}
                                 </select>
                               </div>
 
@@ -2562,8 +2566,16 @@ export const StudentProfileModal: React.FC<StudentProfileModalProps> = ({
                           <option value="postpaid">{isEn ? 'Postpaid (Pay After Class)' : 'دفع آجل (بعد الحصة)'}</option>
                           <option value="prepaid">{isEn ? 'Prepaid (Credit Balance)' : 'دفع مسبق (شحن رصيد)'}</option>
                           <option value="monthly">{isEn ? 'Monthly Subscription' : 'اشتراك شهري'}</option>
+                          {isFeatureEnabled('extraBilling', getActiveUserId()) && (
+                          {isFeatureEnabled('extraBilling', getActiveUserId()) || editBillingMode === 'package' && (
                           <option value="package">{isEn ? 'Session Package' : 'باقة حصص'}</option>
+                          )}
+                          )}
+                          {isFeatureEnabled('extraBilling', getActiveUserId()) && (
+                          {isFeatureEnabled('extraBilling', getActiveUserId()) || editBillingMode === 'hourly' && (
                           <option value="hourly">{isEn ? 'Hourly Rate' : 'محاسبة بالساعة (Hourly)'}</option>
+                          )}
+                          )}
                         </select>
                       </div>
 
