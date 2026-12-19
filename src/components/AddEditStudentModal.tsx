@@ -1033,11 +1033,11 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
                   >
                     <option value="prepaid">{t('billingPrepaid')}</option>
                     <option value="postpaid">{t('billingPostpaid')}</option>
-                    {isFeatureEnabled('extraBilling', getActiveUserId()) || privateBillingMode === 'package' && (
+                    {isFeatureEnabled('extraBilling', getActiveUserId()) || privateBillingMode === 'package') && (
                     <option value="package">{t('billingPackage')}</option>
                     )}
                     <option value="monthly">{t('billingMonthly')}</option>
-                    {isFeatureEnabled('extraBilling', getActiveUserId()) || privateBillingMode === 'hourly' && (
+                    {isFeatureEnabled('extraBilling', getActiveUserId()) || privateBillingMode === 'hourly') && (
                     <option value="hourly">{t('billingHourly')}</option>
                     )}
                   </select>
