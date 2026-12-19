@@ -1864,7 +1864,7 @@ export default function App() {
               onOpenStudentProfile={(st) => studentProfileModal.open(st)}
               onOpenGroupProfile={(grp) => groupProfileModal.open(grp)}
               onOpenAddStudent={handleOpenAddStudent}
-              onOpenAddGroup={handleOpenAddGroup}
+              onOpenAddGroup={groupsEnabled ? handleOpenAddGroup : undefined}
             />
           )}
 
