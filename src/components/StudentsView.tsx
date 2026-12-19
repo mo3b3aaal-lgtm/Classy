@@ -30,6 +30,7 @@ interface StudentsViewProps {
   isLoading?: boolean;
   activeSegment?: 'students' | 'groups';
   onSegmentChange?: (segment: 'students' | 'groups') => void;
+  groupsEnabled?: boolean;
   onOpenAddStudent: () => void;
   onOpenStudentProfile: (student: Student) => void;
   onOpenEditStudent?: (student: Student) => void;
@@ -68,6 +69,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   isLoading = false,
   activeSegment = 'students',
   onSegmentChange,
+  groupsEnabled = true,
   onOpenAddStudent,
   onOpenStudentProfile,
   onOpenEditStudent,
@@ -96,6 +98,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
   // Segmented control state between 'students' and 'groups'
   const [selectedSegment, setSelectedSegment] = useState<'students' | 'groups'>(activeSegment);
+  // Groups switch off: the segment collapses to students only, so nothing can route into GroupsView
+  const visibleSegment: 'students' | 'groups' = groupsEnabled ? selectedSegment : 'students';
   const [segmentMotionClass, setSegmentMotionClass] = useState<
     '' | 'motion-groups-enter' | 'motion-students-enter'
   >('');
@@ -468,7 +472,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       {/* Screen Header */}
       <ScreenHeader
         title={
-          selectedSegment === 'groups'
+          visibleSegment === 'groups'
             ? (t('navGroups') || (isEn ? 'Groups' : 'المجموعات'))
             : (t('studentsTitle') || (isEn ? 'Students' : 'الطلاب'))
         }
@@ -480,6 +484,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
       {/* 1. Header SegmentedControl (Students | Groups) + Add Action at the end of header */}
       <div className="flex items-center justify-between gap-3">
+        {groupsEnabled && (
         <div data-tutorial-id="students-segment-control" className="flex-1 min-w-0">
           <SegmentedControl<'students' | 'groups'>
             value={selectedSegment}
@@ -498,8 +503,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             ]}
           />
         </div>
+        )}
 
-        {selectedSegment === 'students' ? (
+        {visibleSegment === 'students' ? (
           <button
             type="button"
             data-tutorial-id="students-add-btn"
@@ -523,7 +529,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       </div>
 
       {/* When Groups segment is selected, render GroupsView content */}
-      {selectedSegment === 'groups' ? (
+      {visibleSegment === 'groups' ? (
         <div key="groups-segment" className={`pt-1 ${segmentMotionClass}`}>
           <GroupsView
             groups={groups}

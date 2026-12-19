@@ -1406,7 +1406,9 @@ export default function App() {
   const activeMotionClass = navMotion.cls
     ? `${navMotion.cls}${navMotion.parity === 1 ? ' nav-anim-alt' : ''}`
     : '';
-  const resolvedStudentsSegment = activeTab === 'groups' ? 'groups' : studentsSegment;
+  const groupsEnabled = isFeatureEnabled('groups', currentUser?.id);
+  const resolvedStudentsSegment =
+    activeTab === 'groups' && groupsEnabled ? 'groups' : studentsSegment;
 
   // Latch domain props for mounted inactive panels so background mutations do not re-render hidden heavy views,
   // while synchronously delivering the latest domain state on the exact render a tab becomes active or swipe-peeked.
@@ -1623,6 +1625,7 @@ export default function App() {
                     payments={studentsPayments}
                     isLoading={studentsIsLoading}
                     activeSegment={studentsLatchedSegment}
+                    groupsEnabled={groupsEnabled}
                     onSegmentChange={setStudentsSegment}
                     onOpenAddStudent={handleOpenAddStudent}
                     onOpenStudentProfile={studentProfileModal.open}
