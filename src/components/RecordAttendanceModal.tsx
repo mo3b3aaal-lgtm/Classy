@@ -204,7 +204,8 @@ const AttendanceStudentRow = React.memo<AttendanceStudentRowProps>(
           )}
 
           {/* Homework toggle */}
-          <button
+          {isFeatureEnabled('homework', getActiveUserId()) && (
+<button
             type="button"
             onClick={() => onToggleHomework(student.id)}
             className={`min-h-[36px] px-3 py-1 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap ${
@@ -224,6 +225,7 @@ const AttendanceStudentRow = React.memo<AttendanceStudentRowProps>(
                 : 'لم يحل'}
             </span>
           </button>
+)}
         </div>
 
         {/* Attendance Status Buttons: 3 selectable tiles with radius 18px */}

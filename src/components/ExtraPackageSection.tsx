@@ -80,6 +80,14 @@ const SWITCH_ROWS: SwitchRow[] = [
     icon: 'edit',
   },
   {
+    key: 'fullStudio',
+    titleAr: 'استديو الحصة الكامل',
+    titleEn: 'Full lesson studio',
+    hintAr: 'كل خانات استديو الحصة، مش الحصص والحضور والرصيد بس.',
+    hintEn: 'Every field in the lesson studio, not just count, attendance and balance.',
+    icon: 'sliders',
+  },
+  {
     key: 'extraBilling',
     titleAr: 'طرق دفع إضافية',
     titleEn: 'Extra payment methods',

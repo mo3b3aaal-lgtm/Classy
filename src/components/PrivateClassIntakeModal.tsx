@@ -15,7 +15,9 @@ import {
   multiplyMoney,
   divideMoney,
   formatSessionQuantityDisplay,
+  getActiveUserId,
 } from '../utils/storage';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import { useTranslation } from '../utils/i18n';
 import { BottomSheet } from './ui/BottomSheet';
 import { AppIcon, AppIconName } from './ui/AppIcon';
@@ -859,7 +861,8 @@ export const PrivateClassIntakeModal: React.FC<PrivateClassIntakeModalProps> = (
         </div>
 
         {/* BEHAVIOR RATING (تقييم السلوك) */}
-        <div className="p-3.5 sm:p-4 rounded-3xl bg-page border border-line shadow-xs space-y-2.5 text-start">
+        {isFeatureEnabled('behavior', getActiveUserId()) && (
+<div className="p-3.5 sm:p-4 rounded-3xl bg-page border border-line shadow-xs space-y-2.5 text-start">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black text-slate block uppercase tracking-wider">
               {isEn ? 'Behavior Rating' : 'تقييم السلوك'}
@@ -916,6 +919,7 @@ export const PrivateClassIntakeModal: React.FC<PrivateClassIntakeModalProps> = (
             })}
           </div>
         </div>
+)}
 
         {/* HOMEWORK RATING (تقييم الواجب) */}
         <div className="p-3.5 sm:p-4 rounded-3xl bg-page border border-line shadow-xs space-y-2.5 text-start">
