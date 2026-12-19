@@ -24,7 +24,8 @@ export type FeatureSwitchKey =
   | 'advancedReports'
   | 'extraBilling'
   | 'timetable'
-  | 'groups';
+  | 'groups'
+  | 'fullStudentForm';
 
 export const FEATURE_SWITCH_KEYS: readonly FeatureSwitchKey[] = [
   'avatars',
@@ -35,6 +36,7 @@ export const FEATURE_SWITCH_KEYS: readonly FeatureSwitchKey[] = [
   'extraBilling',
   'timetable',
   'groups',
+  'fullStudentForm',
 ] as const;
 
 export type FeatureSwitches = Record<FeatureSwitchKey, boolean>;
@@ -49,6 +51,7 @@ export const DEFAULT_FEATURE_SWITCHES: FeatureSwitches = {
   extraBilling: false,
   timetable: false,
   groups: false,
+  fullStudentForm: false,
 };
 
 const STORAGE_PREFIX = 'tm_v2_feature_switches';

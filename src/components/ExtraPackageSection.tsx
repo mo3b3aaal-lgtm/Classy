@@ -72,6 +72,14 @@ const SWITCH_ROWS: SwitchRow[] = [
     icon: 'groups',
   },
   {
+    key: 'fullStudentForm',
+    titleAr: 'استمارة الطالب الكاملة',
+    titleEn: 'Full student form',
+    hintAr: 'كل حقول بيانات الطالب، مش الخمسة الأساسية بس.',
+    hintEn: 'Every student field, not just the five basic ones.',
+    icon: 'edit',
+  },
+  {
     key: 'extraBilling',
     titleAr: 'طرق دفع إضافية',
     titleEn: 'Extra payment methods',

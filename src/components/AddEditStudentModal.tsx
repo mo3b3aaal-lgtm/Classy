@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Student, Group, BillingMode, BillingType, StudentAvatarId, Enrollment } from '../types';
 import { db, getActiveUserId } from '../utils/storage';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import { compressImage } from '../utils/imageCompressor';
 import {
   dataUrlToBytesAndMime,
@@ -66,6 +67,12 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
   const { t, isRTL, language } = useTranslation();
   const isEn = language.startsWith('en');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Extra package - the full student form. Closed by default, this form asks only
+  // name, parent phone, stage, lesson times and subscription type; every other field
+  // keeps exactly the value it starts with today, so a student created here is the
+  // same shape as one created with those fields left blank.
+  const simpleForm = !isFeatureEnabled('fullStudentForm', getActiveUserId());
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -695,7 +702,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
           </div>
         )}
         {/* Profile Photo & Frame */}
-        <div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
+        {!simpleForm && (
+<div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <label className="font-black text-navy text-xs sm:text-sm flex items-center gap-2">
               <AppIcon name="edit" size={14} className="text-navy" />
@@ -774,6 +782,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             />
           </div>
         </div>
+)}
 
         {/* Basic Student Info */}
         <div className="p-4 rounded-2xl bg-page border border-line space-y-3 shadow-2xs">
@@ -792,7 +801,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {!simpleForm && (
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="field-label flex items-center gap-1.5">
                 <AppIcon name="phone" size={13} className="text-navy" />
@@ -818,6 +828,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
               />
             </div>
           </div>
+)}
         </div>
 
         {/* Educational Stage & Grade */}
@@ -862,7 +873,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
+            {!simpleForm && (
+<div>
               <label className="field-label">{t('parentName')}</label>
               <input
                 type="text"
@@ -872,6 +884,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
                 className="classy-input"
               />
             </div>
+)}
 
             <div>
               <label className="field-label">{t('parentPhone')}</label>
@@ -901,8 +914,14 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             onChange={(val) => setSubscriptionMode(val)}
             options={[
               { value: 'group', label: t('groupTypeGroup') },
-              { value: 'private', label: t('groupTypePrivate') },
-              { value: 'both', label: t('bothTypes') },
+              // Simple mode keeps the two a beginner uses: a group, or not assigned yet.
+              // Private and both carry a private-lesson setup block that simple mode hides.
+              ...(simpleForm
+                ? []
+                : [
+                    { value: 'private' as const, label: t('groupTypePrivate') },
+                    { value: 'both' as const, label: t('bothTypes') },
+                  ]),
               { value: 'none', label: t('unassigned') },
             ]}
           />
@@ -958,7 +977,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             </div>
           )}
 
-          {(subscriptionMode === 'private' || subscriptionMode === 'both') && (
+          {!simpleForm && (subscriptionMode === 'private' || subscriptionMode === 'both') && (
             <div className="space-y-2.5 pt-2 border-t border-line">
               <span className="text-xs font-black text-navy flex items-center gap-1.5">
                 <AppIcon name="sparkles" size={14} weight="fill" className="text-orange" />
@@ -1113,7 +1132,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
 
         {/* Operational Enrollment Period & Vacations */}
         {subscriptionMode === 'both' ? (
-          <div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
+          !simpleForm ? (
+<div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs sm:text-sm font-black text-navy flex items-center gap-2">
                 <AppIcon name="calendarRange" size={14} className="text-navy" />
@@ -1189,6 +1209,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
               </div>
             )}
           </div>
+) : null
         ) : (
           <EnrollmentPeriodFields
             value={sharedPeriod}
@@ -1202,7 +1223,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
         )}
 
         {/* Notes */}
-        <div className="p-4 rounded-2xl bg-page border border-line space-y-2 shadow-2xs">
+        {!simpleForm && (
+<div className="p-4 rounded-2xl bg-page border border-line space-y-2 shadow-2xs">
           <label className="field-label flex items-center gap-1.5">
             <AppIcon name="edit" size={13} className="text-navy" />
             <span>{t('notes')}</span>
@@ -1215,6 +1237,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             className="classy-textarea"
           />
         </div>
+)}
       </form>
     </BottomSheet>
   );
