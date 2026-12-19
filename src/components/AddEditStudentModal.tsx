@@ -454,6 +454,12 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
         // Save Student Record
         db.saveStudent(studentData);
 
+        // Simple mode: the price typed in the form, if any. Used for whatever enrollment is
+        // created - the group's, the private lesson's, or both - so one field means one price.
+        const simpleTypedPrice = Number(String(simplePrice).replace(/[^0-9.]/g, ''));
+        const hasSimplePrice =
+          simpleForm && String(simplePrice).trim() !== '' && Number.isFinite(simpleTypedPrice);
+
         // Sync Enrollments
         if (!editingStudent) {
           // 1. Group enrollments
@@ -461,11 +467,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             selectedGroupIds.forEach((groupId) => {
               const group = allGroups.find((g) => g.id === groupId);
               const defaultPrice = group ? group.defaultPrice : 0;
-              const typedPrice = Number(String(simplePrice).replace(/[^0-9.]/g, ''));
-              const effectivePrice =
-                simpleForm && String(simplePrice).trim() !== '' && Number.isFinite(typedPrice)
-                  ? typedPrice
-                  : defaultPrice;
+              const effectivePrice = hasSimplePrice ? simpleTypedPrice : defaultPrice;
               const billingType = group ? group.billingType : 'monthly';
               db.enrollStudent(studentData.id, groupId, {
                 serviceType: 'group',
@@ -486,7 +488,11 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
           if (subscriptionMode === 'private' || subscriptionMode === 'both') {
             db.createPrivateLessonService(studentData.id, {
               subject: privateSubject.trim() || 'درس خاص',
-              sessionPrice: privateBillingMode === 'package' ? (privatePackagePrice || 800) : (privatePrice || 100),
+              sessionPrice: hasSimplePrice
+                ? simpleTypedPrice
+                : privateBillingMode === 'package'
+                ? privatePackagePrice || 800
+                : privatePrice || 100,
               hourlyRate: privateBillingMode === 'hourly' ? (privateHourlyRate || 150) : undefined,
               billingType: privateBillingMode as BillingType,
               billingMode: privateBillingMode,
@@ -999,7 +1005,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             </div>
           )}
 
-          {(subscriptionMode === 'private' || subscriptionMode === 'both') && (
+          {!simpleForm && (subscriptionMode === 'private' || subscriptionMode === 'both') && (
             <div className="space-y-2.5 pt-2 border-t border-line">
               <span className="text-xs font-black text-navy flex items-center gap-1.5">
                 <AppIcon name="sparkles" size={14} weight="fill" className="text-orange" />
