@@ -10,6 +10,7 @@ import {
   setFeatureSwitch,
   subscribeFeatureSwitches,
 } from '../utils/featureSwitches';
+import { reconcileScheduledNotifications } from '../utils/notificationCenter';
 
 /**
  * «باقة إضافية» - the extra package.
@@ -137,6 +138,12 @@ export const ExtraPackageSection: React.FC<ExtraPackageSectionProps> = ({ userId
     (key: FeatureSwitchKey, next: boolean) => {
       const updated = setFeatureSwitch(key, next, userId);
       setSwitches(updated);
+      // Closing notifications has to reach the phone now, not at the next app start: this
+      // cancels the alarms already registered instead of letting them fire behind a hidden
+      // bell. Opening it schedules again on the same call.
+      if (key === 'notifications') {
+        reconcileScheduledNotifications({ userId }).catch(() => {});
+      }
     },
     [userId]
   );
