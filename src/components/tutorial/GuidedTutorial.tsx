@@ -33,12 +33,14 @@ import {
   getGlobalStepNumber,
   getTotalStepsCount,
   TUTORIAL_CHAPTERS,
+  isTutorialStepAvailable,
   type TutorialAppActions,
   type TutorialAppSnapshot,
 } from './tutorialSteps';
 import { FirstLoginWelcomeModal } from './FirstLoginWelcomeModal';
 import { TutorialChapterHubModal } from './TutorialChapterHubModal';
 import { TutorialOverlay } from './TutorialOverlay';
+import { isFeatureEnabled } from '../../utils/featureSwitches';
 
 export interface GuidedTutorialProps {
   userId: string;
@@ -479,6 +481,20 @@ export const GuidedTutorial: React.FC<GuidedTutorialProps> = ({
       closeAllModals,
     ]
   );
+
+  // A step whose surface is switched off in simple mode is skipped, not shown as a missing
+  // target. The map is explicit (TUTORIAL_STEP_FEATURE), so a step that should be on screen
+  // still reports a missing target instead of being skipped silently.
+  const isStepSwitchedOff = useMemo(
+    () => !isTutorialStepAvailable(activeStep, (key) => isFeatureEnabled(key, userId)),
+    [activeStep, userId]
+  );
+
+  useEffect(() => {
+    if (!runtime.isTourActive || !isAppReady || !activeStep || !isStepSwitchedOff) return;
+    const timer = window.setTimeout(() => handleAdvance(true), 0);
+    return () => window.clearTimeout(timer);
+  }, [runtime.isTourActive, isAppReady, activeStep, isStepSwitchedOff, handleAdvance]);
 
   // Auto-advance interactive navigation/modal-open steps smoothly once verified
   useEffect(() => {
