@@ -1454,7 +1454,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           )}
 
           {/* Sub-Tab 2: Dedicated Billing Streams Chart */}
-          {financialSubTab === 'billing_streams' && ( advancedReportsOn && (
+          {financialSubTab === 'billing_streams' && advancedReportsOn && (
 <WhiteCard className="p-4 space-y-3">
               <SectionHeader
                 title={isEn ? 'Billing Streams' : 'مسارات المحاسبة'}
