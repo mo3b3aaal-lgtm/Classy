@@ -89,6 +89,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
 
   // Subscriptions & Groups selection
   const [subscriptionMode, setSubscriptionMode] = useState<'group' | 'private' | 'both' | 'none'>('group');
+  // Simple mode asks the teacher for this student's own model: monthly or per session.
+  const [studentBillingMode, setStudentBillingMode] = useState<'monthly' | 'per_session'>('monthly');
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
 
   // Private lesson configuration
@@ -458,11 +460,18 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             selectedGroupIds.forEach((groupId) => {
               const group = allGroups.find((g) => g.id === groupId);
               const defaultPrice = group ? group.defaultPrice : 0;
-              const billingType = group ? group.billingType : 'monthly';
+              const groupBillingType = group ? group.billingType : 'monthly';
+              // Simple mode: the model the teacher picked for this student is written on the
+              // enrollment, and the money calculation reads the enrollment before anything
+              // else (utils/billingPolicy.ts), so it wins over the group's own model.
+              const billingType = simpleForm ? studentBillingMode : groupBillingType;
+              const billingMode = simpleForm
+                ? (studentBillingMode as any)
+                : group?.billingMode || (groupBillingType as any);
               db.enrollStudent(studentData.id, groupId, {
                 serviceType: 'group',
                 billingType,
-                billingMode: group?.billingMode || (billingType as any),
+                billingMode,
                 customPrice: defaultPrice,
                 scheduleDays: canonicalDays.length > 0 ? canonicalDays : undefined,
                 scheduleTimes: canonicalDays.length > 0 ? validTimesMap : undefined,
@@ -909,6 +918,19 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             <span className="text-[11px] text-slate font-bold">{t('flexibleEnrollmentSupport')}</span>
           </div>
 
+          {simpleForm ? (
+            <>
+              <span className="text-xs font-bold text-navy block">{isEn ? 'Subscription' : 'نوع الاشتراك'}</span>
+              <SegmentedControl<'monthly' | 'per_session'>
+                value={studentBillingMode}
+                onChange={(val) => setStudentBillingMode(val)}
+                options={[
+                  { value: 'monthly', label: isEn ? 'Monthly' : 'شهري' },
+                  { value: 'per_session', label: isEn ? 'Per session' : 'بالحصة' },
+                ]}
+              />
+            </>
+          ) : (
           <SegmentedControl<'group' | 'private' | 'both' | 'none'>
             value={subscriptionMode}
             onChange={(val) => setSubscriptionMode(val)}
@@ -925,6 +947,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
               { value: 'none', label: t('unassigned') },
             ]}
           />
+          )}
 
           {(subscriptionMode === 'group' || subscriptionMode === 'both') && (
             <div className="space-y-2 pt-2 border-t border-line">
