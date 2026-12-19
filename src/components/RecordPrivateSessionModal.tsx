@@ -984,7 +984,9 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
 )}
 
         {/* تنبيهات الطالب — Very bottom section */}
-        <StudentRemindersSection student={student} isEn={isEn} />
+        {isFeatureEnabled('notifications', getActiveUserId()) && (
+<StudentRemindersSection student={student} isEn={isEn} />
+)}
       </form>
     </BottomSheet>
   );

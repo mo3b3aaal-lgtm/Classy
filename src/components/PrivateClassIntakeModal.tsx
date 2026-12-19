@@ -1123,7 +1123,9 @@ export const PrivateClassIntakeModal: React.FC<PrivateClassIntakeModalProps> = (
         </div>
 
         {/* تنبيهات الطالب — Very bottom section */}
-        <StudentRemindersSection student={student} isEn={isEn} />
+        {isFeatureEnabled('notifications', getActiveUserId()) && (
+<StudentRemindersSection student={student} isEn={isEn} />
+)}
       </div>
     </BottomSheet>
   );

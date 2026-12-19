@@ -1,6 +1,8 @@
 import React from 'react';
 import { AppIcon } from './AppIcon';
 import { useTranslation } from '../../utils/i18n';
+import { isFeatureEnabled } from '../../utils/featureSwitches';
+import { getActiveUserId } from '../../utils/storage';
 
 export interface ScreenHeaderProps {
   /** Screen title (max 2 lines, .t-display navy) */
@@ -74,7 +76,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
           </button>
         )}
 
-        {onOpenNotifications && (
+        {onOpenNotifications && isFeatureEnabled('notifications', getActiveUserId()) && (
           <button
             type="button"
             data-tutorial-id="header-notifications-btn"
