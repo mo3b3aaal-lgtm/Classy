@@ -6,6 +6,7 @@ import { useTranslation } from '../utils/i18n';
 import { getActiveUserId } from '../utils/storage';
 import { fetchAuthorizedFileObjectUrl } from '../utils/fileStorage';
 import { resolveStudentAvatar } from '../utils/studentProgression';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 
 export interface StudentAvatarProps {
   student?: {
@@ -119,6 +120,11 @@ const StudentAvatarInner: React.FC<StudentAvatarProps> = ({
   const { language: currentLang } = useTranslation();
   const isEn = currentLang.startsWith('en');
 
+  // Extra package - avatars and levels: with the switch closed a student is a name and a
+  // plain initial, no frame and no level badge. Read here rather than passed in, because
+  // every student row in the app goes through this one component.
+  const avatarsEnabled = isFeatureEnabled('avatars', getActiveUserId());
+
   const finalName = student?.name || propName || (isEn ? 'Student' : 'طالب');
   const finalPhoto = student?.profilePhoto !== undefined ? student?.profilePhoto : propPhoto;
   const effectiveFileId =
@@ -182,7 +188,7 @@ const StudentAvatarInner: React.FC<StudentAvatarProps> = ({
   const avatarTitle = isEn ? resolvedAvatar.titleEn : resolvedAvatar.titleAr;
   const monogramText = getInitials(finalName, isEn ? 'S' : 'ط');
   const monogramSurfaceClass = getMonogramSurfaceClass(effectiveColor);
-  const shouldShowFrame = showFrame !== false;
+  const shouldShowFrame = showFrame !== false && avatarsEnabled;
   const frameBleedClass = sizeKey === 'xs' || sizeKey === 'sm' ? '-inset-[8%]' : '-inset-[10%]';
 
   const badgeIcon: AppIconName =
@@ -257,7 +263,7 @@ const StudentAvatarInner: React.FC<StudentAvatarProps> = ({
         </div>
       )}
 
-      {showBadge && (
+      {showBadge && avatarsEnabled && (
         <div
           className={`absolute ${badgeConfig.badge} rounded-full flex items-center justify-center ${badgeBg} z-20 animate-in zoom-in duration-150 motion-reduce:animate-none`}
           title={avatarTitle}

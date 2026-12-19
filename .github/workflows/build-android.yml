@@ -27,6 +27,12 @@ jobs:
       - name: Build web app
         run: bun run build
 
+      - name: Type check
+        # tsc --noEmit (the project's own `lint` script). The bundler only parses, so this
+        # is the only type check in CI. Blocking: the tree is clean at this commit, so any
+        # error here is new and should stop the build.
+        run: bun run lint
+
       - name: Verify Web Build Output
         run: |
           echo "Verifying web build output in dist/..."

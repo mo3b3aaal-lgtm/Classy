@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Student, Group, BillingMode, BillingType, StudentAvatarId, Enrollment } from '../types';
 import { db, getActiveUserId } from '../utils/storage';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import { compressImage } from '../utils/imageCompressor';
 import {
   dataUrlToBytesAndMime,
@@ -67,6 +68,12 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
   const isEn = language.startsWith('en');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Extra package - the full student form. Closed by default, this form asks only
+  // name, parent phone, stage, lesson times and subscription type; every other field
+  // keeps exactly the value it starts with today, so a student created here is the
+  // same shape as one created with those fields left blank.
+  const simpleForm = !isFeatureEnabled('fullStudentForm', getActiveUserId());
+
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [school, setSchool] = useState('');
@@ -82,6 +89,9 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
 
   // Subscriptions & Groups selection
   const [subscriptionMode, setSubscriptionMode] = useState<'group' | 'private' | 'both' | 'none'>('group');
+  // Simple mode lets the teacher type this student's own price. Empty means "use the
+  // group's default price", which is exactly what the full form writes today.
+  const [simplePrice, setSimplePrice] = useState('');
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
 
   // Private lesson configuration
@@ -444,6 +454,12 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
         // Save Student Record
         db.saveStudent(studentData);
 
+        // Simple mode: the price typed in the form, if any. Used for whatever enrollment is
+        // created - the group's, the private lesson's, or both - so one field means one price.
+        const simpleTypedPrice = Number(String(simplePrice).replace(/[^0-9.]/g, ''));
+        const hasSimplePrice =
+          simpleForm && String(simplePrice).trim() !== '' && Number.isFinite(simpleTypedPrice);
+
         // Sync Enrollments
         if (!editingStudent) {
           // 1. Group enrollments
@@ -451,12 +467,13 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             selectedGroupIds.forEach((groupId) => {
               const group = allGroups.find((g) => g.id === groupId);
               const defaultPrice = group ? group.defaultPrice : 0;
+              const effectivePrice = hasSimplePrice ? simpleTypedPrice : defaultPrice;
               const billingType = group ? group.billingType : 'monthly';
               db.enrollStudent(studentData.id, groupId, {
                 serviceType: 'group',
                 billingType,
                 billingMode: group?.billingMode || (billingType as any),
-                customPrice: defaultPrice,
+                customPrice: effectivePrice,
                 scheduleDays: canonicalDays.length > 0 ? canonicalDays : undefined,
                 scheduleTimes: canonicalDays.length > 0 ? validTimesMap : undefined,
                 startDate: cleanGroup.startDate,
@@ -471,7 +488,11 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
           if (subscriptionMode === 'private' || subscriptionMode === 'both') {
             db.createPrivateLessonService(studentData.id, {
               subject: privateSubject.trim() || 'درس خاص',
-              sessionPrice: privateBillingMode === 'package' ? (privatePackagePrice || 800) : (privatePrice || 100),
+              sessionPrice: hasSimplePrice
+                ? simpleTypedPrice
+                : privateBillingMode === 'package'
+                ? privatePackagePrice || 800
+                : privatePrice || 100,
               hourlyRate: privateBillingMode === 'hourly' ? (privateHourlyRate || 150) : undefined,
               billingType: privateBillingMode as BillingType,
               billingMode: privateBillingMode,
@@ -695,7 +716,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
           </div>
         )}
         {/* Profile Photo & Frame */}
-        <div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
+        {!simpleForm && (
+<div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
           <div className="flex items-center justify-between">
             <label className="font-black text-navy text-xs sm:text-sm flex items-center gap-2">
               <AppIcon name="edit" size={14} className="text-navy" />
@@ -774,6 +796,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             />
           </div>
         </div>
+)}
 
         {/* Basic Student Info */}
         <div className="p-4 rounded-2xl bg-page border border-line space-y-3 shadow-2xs">
@@ -792,7 +815,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {!simpleForm && (
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="field-label flex items-center gap-1.5">
                 <AppIcon name="phone" size={13} className="text-navy" />
@@ -818,6 +842,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
               />
             </div>
           </div>
+)}
         </div>
 
         {/* Educational Stage & Grade */}
@@ -862,7 +887,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
+            {!simpleForm && (
+<div>
               <label className="field-label">{t('parentName')}</label>
               <input
                 type="text"
@@ -872,6 +898,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
                 className="classy-input"
               />
             </div>
+)}
 
             <div>
               <label className="field-label">{t('parentPhone')}</label>
@@ -906,6 +933,26 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
               { value: 'none', label: t('unassigned') },
             ]}
           />
+
+          {simpleForm && (
+            <div>
+              <label className="field-label">{isEn ? 'Price' : 'السعر'}</label>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                placeholder={isEn ? 'Leave empty to use the group price' : 'سيبه فاضي لسعر المجموعة'}
+                value={simplePrice}
+                onChange={(e) => setSimplePrice(e.target.value)}
+                className="classy-input"
+              />
+              <p className="t-meta text-slate text-[11px] mt-1 leading-snug">
+                {isEn
+                  ? 'Monthly: the whole month. Per session: one lesson.'
+                  : 'شهري: إجمالي الشهر. بالحصة: سعر الحصة الواحدة.'}
+              </p>
+            </div>
+          )}
 
           {(subscriptionMode === 'group' || subscriptionMode === 'both') && (
             <div className="space-y-2 pt-2 border-t border-line">
@@ -958,7 +1005,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             </div>
           )}
 
-          {(subscriptionMode === 'private' || subscriptionMode === 'both') && (
+          {!simpleForm && (subscriptionMode === 'private' || subscriptionMode === 'both') && (
             <div className="space-y-2.5 pt-2 border-t border-line">
               <span className="text-xs font-black text-navy flex items-center gap-1.5">
                 <AppIcon name="sparkles" size={14} weight="fill" className="text-orange" />
@@ -986,9 +1033,13 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
                   >
                     <option value="prepaid">{t('billingPrepaid')}</option>
                     <option value="postpaid">{t('billingPostpaid')}</option>
+                    {(isFeatureEnabled('extraBilling', getActiveUserId()) || privateBillingMode === 'package') && (
                     <option value="package">{t('billingPackage')}</option>
+                    )}
                     <option value="monthly">{t('billingMonthly')}</option>
+                    {(isFeatureEnabled('extraBilling', getActiveUserId()) || privateBillingMode === 'hourly') && (
                     <option value="hourly">{t('billingHourly')}</option>
+                    )}
                   </select>
                 </div>
 
@@ -1113,7 +1164,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
 
         {/* Operational Enrollment Period & Vacations */}
         {subscriptionMode === 'both' ? (
-          <div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
+          !simpleForm ? (
+<div className="p-4 rounded-2xl bg-page border border-line space-y-3.5 shadow-2xs">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs sm:text-sm font-black text-navy flex items-center gap-2">
                 <AppIcon name="calendarRange" size={14} className="text-navy" />
@@ -1189,6 +1241,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
               </div>
             )}
           </div>
+) : null
         ) : (
           <EnrollmentPeriodFields
             value={sharedPeriod}
@@ -1202,7 +1255,8 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
         )}
 
         {/* Notes */}
-        <div className="p-4 rounded-2xl bg-page border border-line space-y-2 shadow-2xs">
+        {!simpleForm && (
+<div className="p-4 rounded-2xl bg-page border border-line space-y-2 shadow-2xs">
           <label className="field-label flex items-center gap-1.5">
             <AppIcon name="edit" size={13} className="text-navy" />
             <span>{t('notes')}</span>
@@ -1215,6 +1269,7 @@ export const AddEditStudentModal: React.FC<AddEditStudentModalProps> = ({
             className="classy-textarea"
           />
         </div>
+)}
       </form>
     </BottomSheet>
   );

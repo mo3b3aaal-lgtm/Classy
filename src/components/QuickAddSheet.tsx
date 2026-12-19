@@ -5,6 +5,8 @@ import { useTranslation } from '../utils/i18n';
 import { useModalLayer } from '../contexts/ModalContext';
 import { triggerLightHaptic } from '../utils/haptics';
 import { useAnimatedPresence } from '../utils/motion';
+import { isFeatureEnabled } from '../utils/featureSwitches';
+import { getActiveUserId } from '../utils/storage';
 
 export interface QuickAddSheetProps {
   isOpen: boolean;
@@ -55,12 +57,17 @@ export const QuickAddSheet: React.FC<QuickAddSheetProps> = ({
       icon: 'student',
       onClick: onAddStudent,
     },
-    {
-      id: 'add_group',
-      label: isEn ? 'Add Group' : 'إضافة مجموعة',
-      icon: 'group',
-      onClick: onAddGroup,
-    },
+    // Groups switch off: no way to create a group that the groups list would not show.
+    ...(isFeatureEnabled('groups', getActiveUserId())
+      ? [
+          {
+            id: 'add_group',
+            label: isEn ? 'Add Group' : 'إضافة مجموعة',
+            icon: 'group' as const,
+            onClick: onAddGroup,
+          },
+        ]
+      : []),
     {
       id: 'add_payment',
       label: isEn ? 'Add Payment' : 'تسجيل دفعة',

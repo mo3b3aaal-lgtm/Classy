@@ -13,6 +13,8 @@ import {
 import { AppIcon, type AppIconName } from './ui/AppIcon';
 import { TeacherIdentityRow } from './TeacherIdentity';
 import { MintCard } from './ui/MintCard';
+import { ExtraPackageSection } from './ExtraPackageSection';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { Toggle } from './ui/Toggle';
 import { Toast, type ToastType } from './ui/Toast';
@@ -717,6 +719,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </header>
 
       {/* =========================================================================
+          EXTRA PACKAGE - every feature beyond the four core screens, closed by default
+          ========================================================================= */}
+      <ExtraPackageSection userId={currentUser?.id} isEn={isEn} />
+
+      {/* =========================================================================
           INTERACTIVE ONBOARDING TUTORIAL & CHAPTER HUB
           ========================================================================= */}
       <section className="space-y-2">
@@ -1304,7 +1311,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* =========================================================================
           GROUP 4: PROFESSIONAL NOTIFICATIONS & MOBILE ALERTS
           ========================================================================= */}
-      <section className="space-y-2">
+      {isFeatureEnabled('notifications', currentUser?.id) && (
+<section className="space-y-2">
         <h2 className="t-caption text-slate uppercase tracking-wider px-1">
           {isEn ? 'Notifications & Alerts' : 'الإشعارات والتنبيهات'}
         </h2>
@@ -2329,6 +2337,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </MintCard>
       </section>
+)}
 
       {/* =========================================================================
           GROUP 5: DANGER ZONE (Clear data, Logout) - CORAL TEXT ONLY

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Session, Group, Student, Enrollment, Attendance, AttendanceStatus, BehaviorRating, HomeworkRating } from '../types';
-import { db } from '../utils/storage';
+import { db, getActiveUserId } from '../utils/storage';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import { resolveConfiguredPrice } from '../utils/money';
 import { StudentAvatar } from './StudentAvatar';
 import { useModalLayer, ModalPortal } from '../contexts/ModalContext';
@@ -203,7 +204,8 @@ const AttendanceStudentRow = React.memo<AttendanceStudentRowProps>(
           )}
 
           {/* Homework toggle */}
-          <button
+          {isFeatureEnabled('homework', getActiveUserId()) && (
+<button
             type="button"
             onClick={() => onToggleHomework(student.id)}
             className={`min-h-[36px] px-3 py-1 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 whitespace-nowrap ${
@@ -223,6 +225,7 @@ const AttendanceStudentRow = React.memo<AttendanceStudentRowProps>(
                 : 'لم يحل'}
             </span>
           </button>
+)}
         </div>
 
         {/* Attendance Status Buttons: 3 selectable tiles with radius 18px */}
@@ -271,7 +274,7 @@ const AttendanceStudentRow = React.memo<AttendanceStudentRowProps>(
         </div>
 
         {/* In-Session Behavior Rating Strip (Present / Late) */}
-        {!isAbsent && !isPrivateSession && (
+        {!isAbsent && !isPrivateSession && isFeatureEnabled('behavior', getActiveUserId()) && (
           <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-line/60">
             <span className="text-[11px] font-semibold text-slate shrink-0">
               {isEn ? 'Behavior:' : 'السلوك:'}

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useMemo, useEffect, useDeferredValue, useRef } from 'react';
 import { Student, Group, Session, Payment, ReportPeriodFilter, Enrollment, Attendance, ActiveTab } from '../types';
-import { db, roundMoney, getArabicMonthName, getSessionLessonQuantity } from '../utils/storage';
+import { db, roundMoney, getArabicMonthName, getSessionLessonQuantity, getActiveUserId } from '../utils/storage';
 import { getLocalizedStageName } from '../utils/stages';
 import { useTranslation } from '../utils/i18n';
 import { toLocalISODate } from '../utils/localDate';
@@ -34,6 +34,7 @@ import {
   saveReportBlob,
   shareReportBlobWithParent,
 } from '../utils/reportExport';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 
 const loadAttendanceTrendsChart = () => import('./AttendanceTrendsChart');
 const loadAttendanceHeatmap = () => import('./AttendanceHeatmap');
@@ -185,6 +186,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     | 'lifetime'
     | 'payments'
   >('overview');
+
+  // Advanced reports switch off: no chart surfaces, and any chart sub-tab falls back to Overview
+  const advancedReportsOn = isFeatureEnabled('advancedReports', getActiveUserId());
+  useEffect(() => {
+    if (!advancedReportsOn && (financialSubTab === 'billing_streams' || financialSubTab === 'attendance_trends' || financialSubTab === 'attendance_heatmap')) {
+      setFinancialSubTab('overview');
+    }
+  }, [advancedReportsOn, financialSubTab]);
   const [serviceTypeFilter, setServiceTypeFilter] = useState<'all' | 'group' | 'private'>('all');
 
   useEffect(() => {
@@ -1195,7 +1204,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   : `المقبوضات (${filteredPayments.length})`,
               },
               { key: 'lifetime', label: isEn ? 'Lifetime' : 'شامل الفترات' },
-            ].map((sub) => (
+            ].filter((sub) => advancedReportsOn || (sub.key !== 'billing_streams' && sub.key !== 'attendance_trends' && sub.key !== 'attendance_heatmap')).map((sub) => (
               <button
                 key={sub.key}
                 type="button"
@@ -1306,7 +1315,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </div>
 
               {/* Student Attendance Consistency Line Chart (Primary Overview Visualization) */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Student Attendance Consistency' : 'منحنى انتظام وحضور الطلاب'}
                   subtitle={
@@ -1340,9 +1350,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
 
               {/* Annual Attendance Heatmap (Highlights High-Absence Days & Seasonal Dips) */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Attendance Heatmap' : 'خريطة الحضور السنوية'}
                   subtitle={
@@ -1374,6 +1386,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
 
               {/* Payment Methods Breakdown */}
               <WhiteCard className="p-4 space-y-3">
@@ -1411,7 +1424,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </WhiteCard>
 
               {/* Billing Streams Comparison Chart */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Billing Streams' : 'مسارات المحاسبة'}
                   subtitle={isEn ? 'Lesson-based vs Hourly comparison' : 'مقارنة الحصص بالساعات'}
@@ -1437,12 +1451,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
             </div>
           )}
 
           {/* Sub-Tab 2: Dedicated Billing Streams Chart */}
-          {financialSubTab === 'billing_streams' && (
-            <WhiteCard className="p-4 space-y-3">
+          {financialSubTab === 'billing_streams' && advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
               <SectionHeader
                 title={isEn ? 'Billing Streams' : 'مسارات المحاسبة'}
                 subtitle={isEn ? 'Lesson-based vs Hourly performance' : 'تفاصيل مسارات الحصص والساعات'}
@@ -1472,7 +1487,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           {/* Sub-Tab 3: Dedicated Attendance Trends Chart */}
           {financialSubTab === 'attendance_trends' && (
             <div className="space-y-4">
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Student Attendance Consistency' : 'منحنيات انتظام وحضور الطلاب'}
                   subtitle={
@@ -1503,6 +1519,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
 
               {/* Attendance metrics grid (2-column MintCards) */}
               <div className="grid grid-cols-2 gap-4">
@@ -1568,7 +1585,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </div>
 
               {/* Annual Attendance Heatmap companion inside Attendance Trends */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Attendance Heatmap' : 'خريطة الحضور السنوية'}
                   subtitle={
@@ -1600,11 +1618,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
             </div>
           )}
 
           {/* Sub-Tab 3B: Dedicated Full Calendar-Year Attendance Heatmap & Seasonal Dips */}
-          {financialSubTab === 'attendance_heatmap' && (
+          {financialSubTab === 'attendance_heatmap' && advancedReportsOn && (
             <WhiteCard className="p-4 space-y-3">
               <SectionHeader
                 title={isEn ? 'Attendance Heatmap' : 'خريطة الحضور والغياب السنوية'}
@@ -2005,7 +2024,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </div>
 
               {/* Group Attendance Trends Chart in WhiteCard with SectionHeader */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Group Attendance Trends' : 'منحنيات حضور المجموعة'}
                   subtitle={`${selectedGroupObj.name} • ${selectedGroupObj.subject}`}
@@ -2033,9 +2053,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
 
               {/* Group Annual Attendance Heatmap */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Group Attendance Heatmap' : 'خريطة حضور المجموعة السنوية'}
                   subtitle={`${selectedGroupObj.name} • ${
@@ -2063,6 +2085,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
             </div>
           )}
         </div>
@@ -2205,7 +2228,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </div>
 
               {/* Student Attendance Trends Chart in WhiteCard with SectionHeader */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Attendance Trends' : 'منحنيات حضور الطالب'}
                   subtitle={selectedStudentObj.name}
@@ -2233,9 +2257,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
 
               {/* Student Annual Attendance Heatmap */}
-              <WhiteCard className="p-4 space-y-3">
+              {advancedReportsOn && (
+<WhiteCard className="p-4 space-y-3">
                 <SectionHeader
                   title={isEn ? 'Student Attendance Heatmap' : 'خريطة حضور الطالب السنوية'}
                   subtitle={`${selectedStudentObj.name} • ${
@@ -2263,6 +2289,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   />
                 </Suspense>
               </WhiteCard>
+)}
             </div>
           )}
         </div>

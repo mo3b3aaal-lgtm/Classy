@@ -96,6 +96,29 @@ export interface TutorialChapterDefinition {
   steps: TutorialStepDefinition[];
 }
 
+/**
+ * Steps whose target only exists while a feature switch is on. When the switch is off the
+ * step is skipped, because its target is deliberately hidden - not missing. Kept as an
+ * explicit map so a step that is supposed to be there still reports a missing target.
+ */
+export const TUTORIAL_STEP_FEATURE: Readonly<Record<string, 'groups' | 'notifications' | 'advancedReports'>> = {
+  'students-segment-control': 'groups',
+  'groups-add-btn': 'groups',
+  'group-modal-form': 'groups',
+  'settings-notifications-card': 'notifications',
+  'header-notifications-btn': 'notifications',
+  'reports-subtab-attendance_trends': 'advancedReports',
+  'reports-subtab-billing_streams': 'advancedReports',
+};
+
+export function isTutorialStepAvailable(
+  step: TutorialStepDefinition | undefined,
+  isEnabled: (key: 'groups' | 'notifications' | 'advancedReports') => boolean
+): boolean {
+  const key = step?.targetId ? TUTORIAL_STEP_FEATURE[step.targetId] : undefined;
+  return !key || isEnabled(key);
+}
+
 export const TUTORIAL_CHAPTERS: readonly TutorialChapterDefinition[] = [
   // =========================================================================
   // CHAPTER A — GETTING TO KNOW CLASSY

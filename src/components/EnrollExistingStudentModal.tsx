@@ -19,6 +19,8 @@ import {
   EnrollmentPeriodFormValue,
   sanitizePeriodForPersistence,
 } from './EnrollmentPeriodFields';
+import { isFeatureEnabled } from '../utils/featureSwitches';
+import { getActiveUserId } from '../utils/storage';
 
 interface EnrollExistingStudentModalProps {
   isOpen: boolean;
@@ -437,9 +439,13 @@ export const EnrollExistingStudentModal: React.FC<EnrollExistingStudentModalProp
                 >
                   <option value="prepaid">{t('billingPrepaid')}</option>
                   <option value="postpaid">{t('billingPostpaid')}</option>
+                  {isFeatureEnabled('extraBilling', getActiveUserId()) && (
                   <option value="package">{t('billingPackage')}</option>
+                  )}
                   <option value="monthly">{t('billingMonthly')}</option>
+                  {isFeatureEnabled('extraBilling', getActiveUserId()) && (
                   <option value="hourly">{t('billingHourly')}</option>
+                  )}
                 </select>
               </div>
 

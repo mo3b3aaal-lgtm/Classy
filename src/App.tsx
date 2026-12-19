@@ -84,6 +84,7 @@ const loadWeeklyTimetableModal = () => import('./components/WeeklyTimetableModal
 const loadPrivateClassIntakeModal = () => import('./components/PrivateClassIntakeModal');
 const loadGuidedTutorial = () => import('./components/tutorial/GuidedTutorial');
 import { BackendTransitionModal } from './components/BackendTransitionModal';
+import { isFeatureEnabled } from './utils/featureSwitches';
 
 const StudentsView = lazy(() => loadStudentsView().then((m) => ({ default: m.StudentsView })));
 const SessionsView = lazy(() => loadSessionsView().then((m) => ({ default: m.SessionsView })));
@@ -1315,6 +1316,8 @@ export default function App() {
     setIsNotificationsModalOpen(true);
   }, []);
 
+  const timetableEnabled = isFeatureEnabled('timetable', currentUser?.id);
+
   const handleOpenTimetableModal = useCallback(() => {
     setHasOpenedTimetable(true);
     setIsTimetableModalOpen(true);
@@ -1403,7 +1406,9 @@ export default function App() {
   const activeMotionClass = navMotion.cls
     ? `${navMotion.cls}${navMotion.parity === 1 ? ' nav-anim-alt' : ''}`
     : '';
-  const resolvedStudentsSegment = activeTab === 'groups' ? 'groups' : studentsSegment;
+  const groupsEnabled = isFeatureEnabled('groups', currentUser?.id);
+  const resolvedStudentsSegment =
+    activeTab === 'groups' && groupsEnabled ? 'groups' : studentsSegment;
 
   // Latch domain props for mounted inactive panels so background mutations do not re-render hidden heavy views,
   // while synchronously delivering the latest domain state on the exact render a tab becomes active or swipe-peeked.
@@ -1520,7 +1525,7 @@ export default function App() {
                   onOpenStudentProfile={studentProfileModal.open}
                   onOpenGroupProfile={groupProfileModal.open}
                   onOpenAttendanceModal={attendanceModal.open}
-                  onOpenTimetableModal={handleOpenTimetableModal}
+                  onOpenTimetableModal={timetableEnabled ? handleOpenTimetableModal : undefined}
                   onOpenNotificationsModal={handleOpenNotificationsModal}
                   unreadNotificationsCount={dashboardUnreadCount}
                   onNavigateToTab={handleTabChange}
@@ -1558,7 +1563,7 @@ export default function App() {
                     onSessionDeleted={refreshData}
                     onDataChanged={refreshData}
                     onNavigateToTab={handleTabChange}
-                    onOpenTimetableModal={handleOpenTimetableModal}
+                    onOpenTimetableModal={timetableEnabled ? handleOpenTimetableModal : undefined}
                     onOpenNotificationsModal={handleOpenNotificationsModal}
                     unreadNotificationsCount={sessionsUnreadCount}
                   />
@@ -1590,7 +1595,7 @@ export default function App() {
                     onOpenAddPayment={handleOpenAddPayment}
                     onOpenStudentProfile={studentProfileModal.open}
                     onNavigateToTab={handleTabChange}
-                    onOpenTimetableModal={handleOpenTimetableModal}
+                    onOpenTimetableModal={timetableEnabled ? handleOpenTimetableModal : undefined}
                     onOpenNotificationsModal={handleOpenNotificationsModal}
                     unreadNotificationsCount={reportsUnreadCount}
                   />
@@ -1620,6 +1625,7 @@ export default function App() {
                     payments={studentsPayments}
                     isLoading={studentsIsLoading}
                     activeSegment={studentsLatchedSegment}
+                    groupsEnabled={groupsEnabled}
                     onSegmentChange={setStudentsSegment}
                     onOpenAddStudent={handleOpenAddStudent}
                     onOpenStudentProfile={studentProfileModal.open}
@@ -1633,7 +1639,7 @@ export default function App() {
                     onOpenGroupProfile={groupProfileModal.open}
                     onDataChanged={refreshData}
                     onNavigateToTab={handleTabChange}
-                    onOpenTimetableModal={handleOpenTimetableModal}
+                    onOpenTimetableModal={timetableEnabled ? handleOpenTimetableModal : undefined}
                     onOpenNotificationsModal={handleOpenNotificationsModal}
                     unreadNotificationsCount={studentsUnreadCount}
                   />
@@ -1848,7 +1854,7 @@ export default function App() {
           </AnimatedPresence>
 
           {/* Fixed Weekly Timetable Modal */}
-          {hasOpenedTimetable && (
+          {hasOpenedTimetable && timetableEnabled && (
             <WeeklyTimetableModal
               isOpen={isTimetableModalOpen}
               onClose={() => setIsTimetableModalOpen(false)}
@@ -1858,7 +1864,7 @@ export default function App() {
               onOpenStudentProfile={(st) => studentProfileModal.open(st)}
               onOpenGroupProfile={(grp) => groupProfileModal.open(grp)}
               onOpenAddStudent={handleOpenAddStudent}
-              onOpenAddGroup={handleOpenAddGroup}
+              onOpenAddGroup={groupsEnabled ? handleOpenAddGroup : undefined}
             />
           )}
 

@@ -15,7 +15,9 @@ import {
   divideMoney,
   formatMoney,
   formatSessionQuantityDisplay,
+  getActiveUserId,
 } from '../utils/storage';
+import { isFeatureEnabled } from '../utils/featureSwitches';
 import { useTranslation } from '../utils/i18n';
 import { toLocalISODate } from '../utils/localDate';
 import { BottomSheet } from './ui/BottomSheet';
@@ -733,7 +735,8 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
         </div>
 
         {/* BEHAVIOR RATING (تقييم السلوك) */}
-        <div className="p-3.5 sm:p-4 rounded-3xl bg-page border border-line shadow-xs space-y-2.5 text-start">
+        {isFeatureEnabled('behavior', getActiveUserId()) && (
+<div className="p-3.5 sm:p-4 rounded-3xl bg-page border border-line shadow-xs space-y-2.5 text-start">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black text-slate block uppercase tracking-wider">
               {isEn ? 'Behavior Rating' : 'تقييم السلوك'}
@@ -790,9 +793,11 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
             })}
           </div>
         </div>
+)}
 
         {/* HOMEWORK RATING (تقييم الواجب) */}
-        <div className="p-3.5 sm:p-4 rounded-3xl bg-page border border-line shadow-xs space-y-2.5 text-start">
+        {isFeatureEnabled('homework', getActiveUserId()) && (
+<div className="p-3.5 sm:p-4 rounded-3xl bg-page border border-line shadow-xs space-y-2.5 text-start">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-black text-slate block uppercase tracking-wider">
               {isEn ? 'Homework Rating' : 'تقييم الواجب'}
@@ -849,6 +854,7 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
             })}
           </div>
         </div>
+)}
 
         {/* B. LIVE FINANCIAL IMPACT PANEL */}
         <div className="p-4 rounded-3xl bg-page border border-line shadow-xs space-y-3">
@@ -901,8 +907,8 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
         </div>
 
         {/* C. BEFORE & AFTER PACKAGE PROGRESS */}
-        {packageProjection && (
-          <div className="p-4 rounded-3xl bg-page border border-line shadow-xs space-y-3">
+        {packageProjection && isFeatureEnabled('fullStudio', getActiveUserId()) && (
+<div className="p-4 rounded-3xl bg-page border border-line shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <AppIcon name="layers" size={16} className="text-navy" />
@@ -962,7 +968,8 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
         )}
 
         {/* Optional Notes */}
-        <div className="space-y-1">
+        {isFeatureEnabled('fullStudio', getActiveUserId()) && (
+<div className="space-y-1">
           <label className="field-label">
             {isEn ? 'Notes (Optional):' : 'ملاحظات (اختياري):'}
           </label>
@@ -974,9 +981,12 @@ export const RecordPrivateSessionModal: React.FC<RecordPrivateSessionModalProps>
             className="classy-textarea"
           />
         </div>
+)}
 
         {/* تنبيهات الطالب — Very bottom section */}
-        <StudentRemindersSection student={student} isEn={isEn} />
+        {isFeatureEnabled('notifications', getActiveUserId()) && (
+<StudentRemindersSection student={student} isEn={isEn} />
+)}
       </form>
     </BottomSheet>
   );

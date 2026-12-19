@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { isFeatureEnabled } from './featureSwitches';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import {
   ActiveTab,
@@ -728,6 +729,8 @@ export async function dispatchImmediateDeviceNotification(params: {
   bypassQuietHours?: boolean;
 }): Promise<boolean> {
   const uid = resolveUserId(params.userId);
+  // Extra package - notifications: with the switch closed nothing is scheduled or shown.
+  if (!isFeatureEnabled('notifications', uid)) return false;
   const settings = normalizeNotificationSettings(db.getNotificationSettings(uid));
 
   if (!settings.enableNotifications || !settings.enableMobileNotifications) {
@@ -1636,6 +1639,15 @@ export async function reconcileScheduledNotifications(options?: {
   const uid = resolveUserId(options?.userId);
   const settings = normalizeNotificationSettings(db.getNotificationSettings(uid));
   const channelId = getChannelIdForSettings(settings);
+  // Extra package - notifications: with the switch closed nothing new is scheduled, and the
+  // alarms already sitting on the phone are cancelled instead of being left to fire. Uses
+  // the same cancel-all path the app already trusts, so the registry is cleared with them.
+  if (!isFeatureEnabled('notifications', uid)) {
+    const existing = getScheduledRegistry(uid);
+    const cancelled = Object.keys(existing).length;
+    await cancelAllScheduledNotificationsForUser(uid);
+    return { scheduledCount: 0, addedCount: 0, cancelledCount: cancelled, unchangedCount: 0, channelId };
+  }
   const existingRegistry = getScheduledRegistry(uid);
   const desiredList = computeDesiredScheduledNotifications(options);
 
